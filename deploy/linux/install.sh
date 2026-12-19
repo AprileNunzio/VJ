@@ -31,9 +31,12 @@ curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${WORK_DIR}/${ARCHIVE}" "${B
 curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${WORK_DIR}/SHA256SUMS" "${BASE_URL}/SHA256SUMS"
 (cd "${WORK_DIR}" && grep -F " ${ARCHIVE}" SHA256SUMS | sha256sum --check --strict -) || fail "checksum non valido"
 
-tar -xzf "${WORK_DIR}/${ARCHIVE}" -C "${WORK_DIR}" vj-headless vj-headless.service ui
+tar -xzf "${WORK_DIR}/${ARCHIVE}" -C "${WORK_DIR}" vj-headless vj-headless.service 99-vj.rules ui
 install -m 0755 -o root -g root "${WORK_DIR}/vj-headless" "${BIN_DIR}/vj-headless"
 install -m 0644 -o root -g root "${WORK_DIR}/vj-headless.service" "${UNIT_PATH}"
+install -m 0644 -o root -g root "${WORK_DIR}/99-vj.rules" /etc/udev/rules.d/99-vj.rules
+udevadm control --reload-rules >/dev/null 2>&1 || true
+udevadm trigger >/dev/null 2>&1 || true
 rm -rf /usr/local/share/vj/ui
 install -d -m 0755 -o root -g root /usr/local/share/vj
 cp -r "${WORK_DIR}/ui" /usr/local/share/vj/ui

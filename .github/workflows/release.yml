@@ -30,9 +30,9 @@ jobs:
       - run: cargo build --release --locked -p vj-headless
       - run: |
           mkdir -p dist
-          cp target/release/vj-headless deploy/linux/vj-headless.service dist/
+          cp target/release/vj-headless deploy/linux/vj-headless.service deploy/linux/99-vj.rules dist/
           cp -r ui/dist dist/ui
-          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service ui
+          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service 99-vj.rules ui
       - uses: actions/upload-artifact@v4
         with:
           name: linux-headless

@@ -27,10 +27,10 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Interfaccia di amministrazione servita dal motore (HTTPS, accesso con token) per browser e Android | Pronto sul motore Debian, incluso nella release |
 | API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto lato motore; sincronizzazione dell'interfaccia da completare |
 | Nodi remoti con abbinamento a certificati reciproci | Da fare |
-| Luci: DMX USB (Enttec Pro, Open DMX/FTDI), Art-Net, sACN, APC mini mk1 e mk2 | Da fare |
+| Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `modules/dmx`, `modules/apcmini`, testati sui pacchetti) | Protocolli pronti; collegamento a porta seriale/MIDI reale da fare |
 | Video: mixer stile vMix, uscite HDMI multiple, video mapping, edge blending | Da fare |
 | Uscite di rete: NDI, SRT, RTMP, WebRTC, Chromecast | Da fare |
-| Installazione automatica di driver e impostazioni per ogni modulo | Da fare |
+| Installazione automatica: gruppi utente e regole udev per Enttec/FTDI e APC mini su Debian | Pronto su Linux; driver Windows da fare |
 
 ## Installazione
 
