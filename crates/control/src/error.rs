@@ -25,6 +25,8 @@ pub enum ControlError {
     Database(#[from] vj_store::StoreError),
     #[error(transparent)]
     Schedule(#[from] vj_schedule::ScheduleError),
+    #[error("remote node failure: {0}")]
+    Remote(#[from] vj_remote::RemoteError),
     #[error("transport failure: {0}")]
     Transport(String),
 }
@@ -42,6 +44,7 @@ impl ControlError {
             | Self::Kernel(KernelError::ModuleNotFound(_))
             | Self::Database(StoreError::NotFound) => StatusCode::NOT_FOUND,
             Self::BadRequest(_)
+            | Self::Remote(vj_remote::RemoteError::Invalid(_))
             | Self::Schedule(_)
             | Self::Kernel(KernelError::InvalidInput { .. } | KernelError::CellOutOfBounds { .. })
             | Self::Database(StoreError::Invalid(_) | StoreError::Kernel(_) | StoreError::Schedule(_)) => {
@@ -50,7 +53,7 @@ impl ControlError {
             Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
                 StatusCode::CONFLICT
             }
-            Self::Kernel(KernelError::ModuleFailure { .. }) => StatusCode::BAD_GATEWAY,
+            Self::Kernel(KernelError::ModuleFailure { .. }) | Self::Remote(_) => StatusCode::BAD_GATEWAY,
             Self::Storage(_) | Self::Transport(_) | Self::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -65,6 +68,7 @@ impl ControlError {
             Self::BadRequest(_) => "bad_request",
             Self::Kernel(error) => error.code(),
             Self::Storage(_) => "storage_failure",
+            Self::Remote(_) => "remote_node_failure",
             Self::Database(StoreError::Invalid(_)) => "invalid_input",
             Self::Database(_) => "database_failure",
             Self::Schedule(_) => "invalid_schedule",

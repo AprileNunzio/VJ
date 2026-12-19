@@ -4294,6 +4294,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "vj-kernel",
+ "vj-remote",
  "vj-schedule",
  "vj-store",
  "vj-vault",
@@ -4356,6 +4357,20 @@ dependencies = [
  "tokio-tungstenite",
  "tracing",
  "vj-kernel",
+ "zeroize",
+]
+
+[[package]]
+name = "vj-remote"
+version = "0.1.0"
+dependencies = [
+ "rcgen",
+ "rustls",
+ "sha2",
+ "subtle",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-rustls",
  "zeroize",
 ]
 

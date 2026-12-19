@@ -1,6 +1,7 @@
 mod devices;
 mod events;
 mod modules;
+mod nodes;
 mod schedules;
 mod settings;
 mod tokens;
@@ -29,6 +30,13 @@ pub fn routes() -> Router<ControlState> {
             axum::routing::put(devices::put).delete(devices::delete),
         )
         .route("/devices/{id}/power", post(devices::power))
+        .route("/nodes", get(nodes::list))
+        .route("/nodes/probe", post(nodes::probe))
+        .route(
+            "/nodes/{id}",
+            axum::routing::put(nodes::put).delete(nodes::delete),
+        )
+        .route("/nodes/{id}/proxy/{*path}", axum::routing::any(nodes::proxy))
         .route("/zones", get(zones::list).put(zones::replace))
         .route("/zones/{id}/command", post(zones::command))
         .route("/schedules", get(schedules::list))

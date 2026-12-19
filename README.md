@@ -26,7 +26,7 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Controllo dispositivi Matter (accensione e spegnimento proiettori) tramite server Matter locale | Pronto, da provare su hardware reale |
 | Interfaccia di amministrazione servita dal motore (HTTPS, accesso con token) per browser e Android | Pronto sul motore Debian, incluso nella release |
 | API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto lato motore; sincronizzazione dell'interfaccia da completare |
-| Nodi remoti con abbinamento a certificati reciproci | Da fare |
+| Nodi remoti: registrazione con certificato fissato (SHA-256), token cifrato, proxy delle API (`/nodes`) | Pronto lato motore, testato con TLS locale; interfaccia di gestione da fare |
 | Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `modules/dmx`, `modules/apcmini`, testati sui pacchetti) | Protocolli pronti; collegamento a porta seriale/MIDI reale da fare |
 | Video: mixer stile vMix, uscite HDMI multiple, video mapping, edge blending | Da fare |
 | Uscite di rete: NDI, SRT, RTMP, WebRTC, Chromecast | Da fare |
@@ -143,6 +143,10 @@ Autenticazione: intestazione `Authorization: Bearer vj_<64 caratteri esadecimali
 | GET | `/api/v1/modules/{id}/matrix` | read |
 | PUT, DELETE | `/api/v1/modules/{id}/matrix/{row}/{column}` | control |
 | GET | `/api/v1/events` (flusso SSE) | read |
+| GET | `/api/v1/nodes` | read |
+| POST | `/api/v1/nodes/probe` | admin |
+| PUT, DELETE | `/api/v1/nodes/{id}` | admin |
+| ANY | `/api/v1/nodes/{id}/proxy/{percorso}` | read (GET) o control |
 | GET | `/api/v1/devices` | read |
 | PUT, DELETE | `/api/v1/devices/{id}` | admin |
 | POST | `/api/v1/devices/matter/commission` | admin |
