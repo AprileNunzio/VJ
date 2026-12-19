@@ -1,0 +1,37 @@
+[Unit]
+Description=VJ headless engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vj
+Group=vj
+SupplementaryGroups=dialout audio
+ExecStart=/usr/local/bin/vj-headless
+Restart=on-failure
+RestartSec=3
+StateDirectory=vj
+ConfigurationDirectory=vj
+Environment=VJ_LOG=info
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=no
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+DeviceAllow=char-ttyUSB rw
+DeviceAllow=char-ttyACM rw
+DeviceAllow=char-alsa rw
+DevicePolicy=closed
+
+[Install]
+WantedBy=multi-user.target

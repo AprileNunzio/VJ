@@ -1,0 +1,87 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  linux-headless:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p vj-headless
+      - run: |
+          mkdir -p dist
+          cp target/release/vj-headless deploy/linux/vj-headless.service dist/
+          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-headless
+          path: vj-headless-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tauri build --bundles nsis
+      - shell: pwsh
+        run: |
+          $installer = Get-ChildItem target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer not found" }
+          Copy-Item $installer.FullName VJ-setup-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: VJ-setup-x64.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [linux-headless, windows-installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          path: assets
+          merge-multiple: true
+      - run: |
+          cp deploy/linux/install.sh assets/install.sh
+          cd assets
+          sha256sum vj-headless-linux-x86_64.tar.gz VJ-setup-x64.exe install.sh > SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v0.1.${{ github.run_number }}
+          TARGET: ${{ github.sha }}
+        run: |
+          gh release create "$TAG" assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$TARGET" \
+            --title "VJ $TAG" \
+            --notes "Installazione Debian senza interfaccia: \`curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | sudo bash\`. Windows: scarica VJ-setup-x64.exe." \
+            --latest
