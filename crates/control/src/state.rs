@@ -29,6 +29,7 @@ pub struct ControlState {
     pub database: Database,
     pub schedule_changed: Arc<Notify>,
     pub devices: Option<DeviceControl>,
+    pub video: Option<Arc<vj_video::VideoRunner>>,
 }
 
 impl ControlState {
@@ -42,6 +43,12 @@ impl ControlState {
         let tokens = TokenStore::open(dir.join("tokens.vault"), Arc::clone(&key))?;
         let database = Database::open(&dir.join("vj.db"), Arc::clone(&key))?;
         Ok((Self::new(registry, events, Arc::new(tokens), database), key))
+    }
+
+    #[must_use]
+    pub fn with_video(mut self, video: Arc<vj_video::VideoRunner>) -> Self {
+        self.video = Some(video);
+        self
     }
 
     #[must_use]
@@ -65,6 +72,7 @@ impl ControlState {
             database,
             schedule_changed: Arc::new(Notify::new()),
             devices: None,
+            video: None,
         }
     }
 }

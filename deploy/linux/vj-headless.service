@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=simple
 User=vj
 Group=vj
-SupplementaryGroups=dialout audio
+SupplementaryGroups=dialout audio video render
 ExecStart=/usr/local/bin/vj-headless
 Restart=on-failure
 RestartSec=3
@@ -31,6 +31,7 @@ CapabilityBoundingSet=
 DeviceAllow=char-ttyUSB rw
 DeviceAllow=char-ttyACM rw
 DeviceAllow=char-alsa rw
+DeviceAllow=char-drm rw
 DevicePolicy=closed
 
 [Install]

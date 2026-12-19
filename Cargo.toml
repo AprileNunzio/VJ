@@ -19,6 +19,7 @@ vj-matter = { path = "modules/matter" }
 vj-engine = { path = "crates/engine" }
 vj-remote = { path = "modules/remote" }
 vj-dmx = { path = "modules/dmx" }
+vj-video = { path = "modules/video" }
 tokio = { version = "1.54", features = ["sync", "rt-multi-thread", "macros", "time"] }
 thiserror = "2.0"
 serde = { version = "1.0", features = ["derive"] }

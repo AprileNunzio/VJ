@@ -4299,6 +4299,7 @@ dependencies = [
  "vj-schedule",
  "vj-store",
  "vj-vault",
+ "vj-video",
  "zeroize",
 ]
 
@@ -4322,6 +4323,7 @@ dependencies = [
  "vj-matter",
  "vj-schedule",
  "vj-store",
+ "vj-video",
 ]
 
 [[package]]
@@ -4415,6 +4417,18 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "zeroize",
+]
+
+[[package]]
+name = "vj-video"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

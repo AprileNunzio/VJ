@@ -27,6 +27,8 @@ pub enum ControlError {
     Schedule(#[from] vj_schedule::ScheduleError),
     #[error("remote node failure: {0}")]
     Remote(#[from] vj_remote::RemoteError),
+    #[error("video failure: {0}")]
+    Video(#[from] vj_video::VideoError),
     #[error("dmx output failure: {0}")]
     Dmx(#[from] vj_dmx::DmxError),
     #[error("transport failure: {0}")]
@@ -41,7 +43,9 @@ impl ControlError {
         match self {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden => StatusCode::FORBIDDEN,
-            Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
+            Self::RateLimited | Self::Video(vj_video::VideoError::TooManyJobs) => {
+                StatusCode::TOO_MANY_REQUESTS
+            }
             Self::NotFound
             | Self::Kernel(KernelError::ModuleNotFound(_))
             | Self::Database(StoreError::NotFound) => StatusCode::NOT_FOUND,
@@ -56,10 +60,19 @@ impl ControlError {
             Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
                 StatusCode::CONFLICT
             }
+            Self::Video(vj_video::VideoError::TooLarge) => StatusCode::PAYLOAD_TOO_LARGE,
+            Self::Video(vj_video::VideoError::MediaNotFound | vj_video::VideoError::JobNotFound) => {
+                StatusCode::NOT_FOUND
+            }
+            Self::Video(vj_video::VideoError::GstreamerMissing) => StatusCode::SERVICE_UNAVAILABLE,
+            Self::Video(vj_video::VideoError::Invalid(_)) => StatusCode::BAD_REQUEST,
             Self::Kernel(KernelError::ModuleFailure { .. })
             | Self::Remote(_)
             | Self::Dmx(vj_dmx::DmxError::Io(_)) => StatusCode::BAD_GATEWAY,
-            Self::Storage(_) | Self::Transport(_) | Self::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Storage(_)
+            | Self::Transport(_)
+            | Self::Database(_)
+            | Self::Video(vj_video::VideoError::Io(_)) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 
@@ -75,6 +88,7 @@ impl ControlError {
             Self::Storage(_) => "storage_failure",
             Self::Remote(_) => "remote_node_failure",
             Self::Dmx(_) => "dmx_failure",
+            Self::Video(_) => "video_failure",
             Self::Database(StoreError::Invalid(_)) => "invalid_input",
             Self::Database(_) => "database_failure",
             Self::Schedule(_) => "invalid_schedule",
@@ -87,7 +101,10 @@ impl ControlError {
         match self {
             Self::Database(StoreError::Invalid(reason)) => format!("invalid {reason}"),
             Self::Database(StoreError::NotFound) => "resource not found".to_owned(),
-            Self::Storage(_) | Self::Transport(_) | Self::Database(_) => "internal error".to_owned(),
+            Self::Storage(_)
+            | Self::Transport(_)
+            | Self::Database(_)
+            | Self::Video(vj_video::VideoError::Io(_)) => "internal error".to_owned(),
             Self::Kernel(KernelError::ModuleFailure { .. }) => "module reported a failure".to_owned(),
             other => other.to_string(),
         }

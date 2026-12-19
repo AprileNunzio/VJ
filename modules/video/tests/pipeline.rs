@@ -1,0 +1,161 @@
+#![allow(clippy::expect_used, clippy::indexing_slicing)]
+
+use std::path::Path;
+use vj_video::{Mapping, Output, PipelineSpec, Source, TestPattern, build_arguments};
+
+fn spec(source: Source, output: Output) -> PipelineSpec {
+    PipelineSpec {
+        source,
+        output,
+        width: 1920,
+        height: 1080,
+        fps: 30,
+        mapping: Mapping::default(),
+    }
+}
+
+#[test]
+fn file_to_display_pipeline() {
+    let arguments = build_arguments(
+        &spec(
+            Source::File {
+                name: "show.mp4".into(),
+            },
+            Output::Display,
+        ),
+        Path::new("/media"),
+    )
+    .expect("pipeline");
+    assert!(arguments.contains(&"filesrc".to_owned()));
+    assert!(arguments.contains(&"location=\"/media/show.mp4\"".to_owned()));
+    assert!(arguments.contains(&"video/x-raw,width=1920,height=1080,framerate=30/1".to_owned()));
+    assert_eq!(arguments.last().map(String::as_str), Some("autovideosink"));
+}
+
+#[test]
+fn srt_output_with_mapping() {
+    let mut chosen = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Ball,
+        },
+        Output::Srt {
+            host: "192.168.1.20".into(),
+            port: 9000,
+            latency_ms: 120,
+            bitrate_kbps: 4000,
+        },
+    );
+    chosen.mapping = Mapping {
+        rotate: 90,
+        crop_left: 10,
+        ..Mapping::default()
+    };
+    let arguments = build_arguments(&chosen, Path::new("/media")).expect("pipeline");
+    assert!(arguments.contains(&"uri=srt://192.168.1.20:9000".to_owned()));
+    assert!(arguments.contains(&"method=clockwise".to_owned()));
+    assert!(arguments.contains(&"left=10".to_owned()));
+    assert!(arguments.contains(&"bitrate=4000".to_owned()));
+}
+
+#[test]
+fn rtmp_output() {
+    let arguments = build_arguments(
+        &spec(
+            Source::TestPattern {
+                pattern: TestPattern::Smpte,
+            },
+            Output::Rtmp {
+                url: "rtmp://live.example.com/app/key".into(),
+                bitrate_kbps: 2500,
+            },
+        ),
+        Path::new("/media"),
+    )
+    .expect("pipeline");
+    assert!(arguments.contains(&"location=\"rtmp://live.example.com/app/key\"".to_owned()));
+}
+
+#[test]
+fn rejects_unsafe_input() {
+    let media = Path::new("/media");
+    for name in [
+        "../etc/passwd.mp4",
+        "a b.mp4",
+        "x.exe",
+        ".hidden.mp4",
+        "a\"b.mp4",
+        "noext",
+    ] {
+        let outcome = build_arguments(&spec(Source::File { name: name.into() }, Output::Display), media);
+        assert!(outcome.is_err(), "{name} must be rejected");
+    }
+    let injection = Output::Srt {
+        host: "a ! b".into(),
+        port: 1,
+        latency_ms: 1,
+        bitrate_kbps: 1000,
+    };
+    assert!(
+        build_arguments(
+            &spec(
+                Source::TestPattern {
+                    pattern: TestPattern::Snow
+                },
+                injection
+            ),
+            media
+        )
+        .is_err()
+    );
+    let bad_url = Output::Rtmp {
+        url: "rtmp://x/y\" ! fakesink".into(),
+        bitrate_kbps: 1000,
+    };
+    assert!(
+        build_arguments(
+            &spec(
+                Source::TestPattern {
+                    pattern: TestPattern::Snow
+                },
+                bad_url
+            ),
+            media
+        )
+        .is_err()
+    );
+    let mut oversized = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Snow,
+        },
+        Output::Display,
+    );
+    oversized.width = 60000;
+    assert!(build_arguments(&oversized, media).is_err());
+}
+
+#[tokio::test]
+async fn media_library_stores_lists_and_rejects_oversize() {
+    let dir = tempfile::tempdir().expect("dir");
+    let library = vj_video::MediaLibrary::open(dir.path().join("media"), 10)
+        .await
+        .expect("open");
+    let mut upload = library.begin_upload("clip.mp4").await.expect("upload");
+    upload.write(b"12345").await.expect("write");
+    assert_eq!(upload.finish().await.expect("finish"), 5);
+    assert_eq!(library.list().await.expect("list").len(), 1);
+    let mut big = library.begin_upload("big.mp4").await.expect("upload");
+    assert!(big.write(&[0; 11]).await.is_err());
+    big.abort().await;
+    assert_eq!(library.list().await.expect("list").len(), 1);
+    library.remove("clip.mp4").await.expect("remove");
+    assert!(library.begin_upload("../x.mp4").await.is_err());
+}
+
+#[test]
+fn spec_deserialises_from_api_json() {
+    let parsed: PipelineSpec = serde_json::from_str(
+        r#"{"source":{"kind":"file","name":"a.mp4"},"output":{"kind":"display"},"width":1280,"height":720,"fps":25}"#,
+    )
+    .expect("json");
+    assert_eq!(parsed.fps, 25);
+}

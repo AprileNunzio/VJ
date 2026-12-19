@@ -7,6 +7,9 @@ use vj_control::{ControlState, DeviceControl, bootstrap, serve};
 use vj_kernel::{Commissioner, EventBus, ModuleRegistry, PowerController};
 use vj_matter::{MatterClient, MatterService};
 use vj_schedule::Scheduler;
+use vj_video::{MediaLibrary, VideoRunner};
+
+const MAX_MEDIA_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 
 #[derive(Debug)]
 pub struct Engine {
@@ -54,6 +57,12 @@ impl Engine {
             commissioner,
         });
 
+        let media = MediaLibrary::open(config.control.state_dir.join("media"), MAX_MEDIA_BYTES)
+            .await
+            .map_err(|e| e.to_string())?;
+        let video = Arc::new(VideoRunner::new(media));
+        let state = state.with_video(Arc::clone(&video));
+
         for (id, starting) in registry.start_all().await {
             if let Err(error) = starting {
                 tracing::error!(module = %id, error = %error, "module failed to start");
@@ -84,6 +93,7 @@ impl Engine {
             tracing::error!(error = %error, "scheduler task failed");
         }
         let outcome = server.await.map_err(|e| e.to_string())?;
+        video.stop_all().await;
         for (id, stopping) in registry.stop_all().await {
             if let Err(error) = stopping {
                 tracing::error!(module = %id, error = %error, "module failed to stop");

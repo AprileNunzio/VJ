@@ -6,6 +6,7 @@ mod nodes;
 mod schedules;
 mod settings;
 mod tokens;
+mod video;
 mod zones;
 
 use crate::state::ControlState;
@@ -31,6 +32,18 @@ pub fn routes() -> Router<ControlState> {
             axum::routing::put(devices::put).delete(devices::delete),
         )
         .route("/devices/{id}/power", post(devices::power))
+        .route("/video/media", get(video::media_list))
+        .route(
+            "/video/media/{name}",
+            axum::routing::put(video::media_upload)
+                .layer(axum::extract::DefaultBodyLimit::max(video::MAX_UPLOAD_BYTES))
+                .delete(video::media_delete),
+        )
+        .route("/video/jobs", get(video::jobs))
+        .route(
+            "/video/jobs/{id}",
+            axum::routing::put(video::start).delete(video::stop),
+        )
         .route("/dmx/{id}/frame", post(dmx::frame))
         .route("/nodes", get(nodes::list))
         .route("/nodes/probe", post(nodes::probe))

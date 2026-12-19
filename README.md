@@ -28,8 +28,10 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto lato motore; sincronizzazione dell'interfaccia da completare |
 | Nodi remoti: registrazione con certificato fissato (SHA-256), token cifrato, proxy delle API (`/nodes`) | Pronto lato motore, testato con TLS locale; pagina «Proiettori» nell'interfaccia web |
 | Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `modules/dmx`, `modules/apcmini`, testati sui pacchetti) | Art-Net e sACN inviabili da API (`POST /api/v1/dmx/{id}/frame`, solo reti private); seriale USB e MIDI reali da fare |
-| Video: mixer stile vMix, uscite HDMI multiple, video mapping, edge blending | Da fare |
-| Uscite di rete: NDI, SRT, RTMP, WebRTC, Chromecast | Da fare |
+| Video con GStreamer: libreria media (upload via API), uscita a schermo/HDMI, SRT, RTMP, rotazione, specchio e ritaglio per zona (`/api/v1/video/...`) | Pronto lato motore, pipeline testate come comando ma non eseguite su un proiettore reale |
+| Mixer stile vMix con preview/program/transizioni, mapping a 4 angoli, edge blending | Da fare |
+| Uscite di rete: SRT e RTMP (GStreamer) | Pronto lato motore |
+| Uscite di rete: WebRTC, Chromecast, NDI (NDI escluso per licenza SDK) | Da fare |
 | Installazione automatica: gruppi utente e regole udev per Enttec/FTDI e APC mini su Debian | Pronto su Linux; driver Windows da fare |
 
 ## Installazione
@@ -143,6 +145,9 @@ Autenticazione: intestazione `Authorization: Bearer vj_<64 caratteri esadecimali
 | GET | `/api/v1/modules/{id}/matrix` | read |
 | PUT, DELETE | `/api/v1/modules/{id}/matrix/{row}/{column}` | control |
 | GET | `/api/v1/events` (flusso SSE) | read |
+| GET | `/api/v1/video/media`, `/api/v1/video/jobs` | read |
+| PUT, DELETE | `/api/v1/video/media/{nome}` (file mp4, mkv, mov, webm, avi, m4v, ts) | control |
+| PUT, DELETE | `/api/v1/video/jobs/{id}` (avvia o ferma una pipeline) | control |
 | POST | `/api/v1/dmx/{id}/frame` | control |
 | GET | `/api/v1/nodes` | read |
 | POST | `/api/v1/nodes/probe` | admin |
