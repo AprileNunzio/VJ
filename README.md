@@ -24,8 +24,8 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Database interno SQLite: impostazioni, zone, pianificazioni, dispositivi, registro audit, segreti cifrati | Pronto |
 | Pianificatore automatico per orario, giorni, settimane, intervalli e periodi, con fusi orari | Pronto |
 | Controllo dispositivi Matter (accensione e spegnimento proiettori) tramite server Matter locale | Pronto, da provare su hardware reale |
-| Interfaccia di amministrazione servita dal motore a browser e Android | Da fare |
-| Sincronizzazione di scalette e zone con motore, API e MCP; azioni di zona nelle pianificazioni | Da fare |
+| Interfaccia di amministrazione servita dal motore (HTTPS, accesso con token) per browser e Android | Pronto sul motore Debian, incluso nella release |
+| API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto lato motore; sincronizzazione dell'interfaccia da completare |
 | Nodi remoti con abbinamento a certificati reciproci | Da fare |
 | Luci: DMX USB (Enttec Pro, Open DMX/FTDI), Art-Net, sACN, APC mini mk1 e mk2 | Da fare |
 | Video: mixer stile vMix, uscite HDMI multiple, video mapping, edge blending | Da fare |

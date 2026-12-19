@@ -21,11 +21,18 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace ui
       - run: cargo build --release --locked -p vj-headless
       - run: |
           mkdir -p dist
           cp target/release/vj-headless deploy/linux/vj-headless.service dist/
-          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service
+          cp -r ui/dist dist/ui
+          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service ui
       - uses: actions/upload-artifact@v4
         with:
           name: linux-headless
