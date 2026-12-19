@@ -1,7 +1,7 @@
 use crate::error::{VideoError, VideoResult};
-use crate::homography;
 use crate::spec::{Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
 use crate::validate::{host, media_name, ndi_name, quote, rtmp_url, whip_url};
+use crate::{blend, homography};
 use std::path::Path;
 
 const MAX_DIMENSION: u16 = 7680;
@@ -234,7 +234,7 @@ fn output(output: &Output) -> VideoResult<Vec<String>> {
     }
 }
 
-fn tail(spec: &PipelineSpec) -> VideoResult<Vec<String>> {
+fn tail(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
     let mut arguments = vec![
         "!".to_owned(),
         "videoconvert".into(),
@@ -249,6 +249,12 @@ fn tail(spec: &PipelineSpec) -> VideoResult<Vec<String>> {
         ),
     ];
     arguments.extend(mapping(spec.mapping, spec.width, spec.height)?);
+    arguments.extend(blend::stages(
+        spec.mapping.blend,
+        spec.width,
+        spec.height,
+        media_dir,
+    )?);
     arguments.extend(["!".into(), "videoconvert".into(), "!".into()]);
     arguments.extend(output(&spec.output)?);
     Ok(arguments)
@@ -266,11 +272,11 @@ pub fn build_arguments(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec
         }
         layers.iter().try_for_each(validate_layer)?;
         arguments.extend(compositor_head(layers));
-        arguments.extend(tail(spec)?);
+        arguments.extend(tail(spec, media_dir)?);
         arguments.extend(layer_branches(layers, media_dir, spec.fps)?);
     } else {
         arguments.extend(source(&spec.source, media_dir)?);
-        arguments.extend(tail(spec)?);
+        arguments.extend(tail(spec, media_dir)?);
     }
     Ok(arguments)
 }

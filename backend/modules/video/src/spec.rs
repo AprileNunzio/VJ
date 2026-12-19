@@ -81,7 +81,18 @@ pub struct Corner {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
+pub struct Blend {
+    pub left: u16,
+    pub right: u16,
+    pub top: u16,
+    pub bottom: u16,
+    pub gamma_tenths: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, default)]
 pub struct Mapping {
+    pub blend: Blend,
     pub corners: Option<[Corner; 4]>,
     pub rotate: u16,
     pub flip_horizontal: bool,

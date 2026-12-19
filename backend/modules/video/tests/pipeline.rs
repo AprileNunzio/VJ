@@ -330,3 +330,40 @@ fn ndi_and_whip_outputs() {
     );
     assert!(build_arguments(&plain, media).is_err());
 }
+
+#[test]
+fn edge_blend_writes_mask_and_overlay_stage() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut spec = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Display,
+    );
+    spec.mapping.blend = vj_video::Blend {
+        left: 100,
+        right: 0,
+        top: 0,
+        bottom: 0,
+        gamma_tenths: 0,
+    };
+    let arguments = vj_video::build_arguments(&spec, dir.path()).expect("arguments");
+    assert!(arguments.iter().any(|argument| argument == "gdkpixbufoverlay"));
+    let masks = std::fs::read_dir(dir.path().join(".blend"))
+        .expect("masks")
+        .count();
+    assert_eq!(masks, 1);
+}
+
+#[test]
+fn edge_blend_rejects_overlapping_edges() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut spec = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Display,
+    );
+    spec.mapping.blend.left = u16::MAX;
+    assert!(vj_video::build_arguments(&spec, dir.path()).is_err());
+}

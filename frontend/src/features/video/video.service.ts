@@ -29,7 +29,16 @@ export type VideoOutput =
   | { readonly kind: "ndi"; readonly name: string }
   | { readonly kind: "whip"; readonly url: string };
 
+export interface Blend {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly gammaTenths: number;
+}
+
 export interface Mapping {
+  readonly blend?: Blend;
   readonly corners?: readonly { readonly x: number; readonly y: number }[];
   readonly rotate: number;
   readonly flipHorizontal: boolean;

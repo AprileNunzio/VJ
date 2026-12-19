@@ -31,6 +31,8 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Video con GStreamer: libreria media (upload via API), uscita a schermo/HDMI, SRT, RTMP, rotazione, specchio e ritaglio per zona (`/api/v1/video/...`) | Pronto, con pagina «Video» nell'interfaccia; pipeline testate come comando ma non eseguite su un proiettore reale |
 | Più video sovrapposti sullo stesso proiettore (livelli con posizione, dimensione e opacità) con editor a trascinamento nell'interfaccia; le modifiche si applicano riavviando l'uscita | Pronto, non provato con GStreamer su un proiettore reale |
 | Mapping a 4 angoli (omografia, elemento `perspective` di GStreamer) con editor a trascinamento; «Applica composizione» riavvia l'uscita con le modifiche | Matematica testata, rendering da provare con GStreamer reale |
+| Edge blending: sfumatura per lato con maschera PNG generata dal motore e applicata con `gdkpixbufoverlay` | Maschera testata, rendering da provare con GStreamer reale |
+| App installabile su Android (manifest web e icone, «Aggiungi a schermata Home» da Chrome) | Richiede HTTPS con certificato accettato dal telefono |
 | Mixer stile vMix con preview/program/transizioni dal vivo, edge blending | Da fare |
 | Uscite di rete: SRT e RTMP (GStreamer) | Pronto lato motore |
 | Uscite di rete: NDI (richiede runtime NDI e plugin `gst-plugin-ndi` installati dall'utente per la licenza) e WebRTC WHIP (plugin `gstreamer1.0-plugins-rs`) | Pipeline generate e validate, non provate con i plugin reali |

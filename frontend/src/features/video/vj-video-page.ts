@@ -52,6 +52,7 @@ export class VjVideoPage extends LitElement {
     outputKind: { state: true },
     mode: { state: true },
     pin: { state: true },
+    blend: { state: true },
     corners: { state: true },
     layers: { state: true },
     target: { state: true },
@@ -111,6 +112,7 @@ export class VjVideoPage extends LitElement {
   declare outputKind: OutputKind;
   declare mode: "single" | "layers";
   declare pin: boolean;
+  declare blend: Record<"left" | "right" | "top" | "bottom", number>;
   declare corners: readonly Point[];
   declare layers: readonly Layer[];
   declare target: string;
@@ -127,6 +129,7 @@ export class VjVideoPage extends LitElement {
     this.outputKind = "display";
     this.mode = "single";
     this.pin = false;
+    this.blend = { left: 0, right: 0, top: 0, bottom: 0 };
     this.corners = DEFAULT_CORNERS;
     this.layers = [];
     this.target = "";
@@ -213,6 +216,7 @@ export class VjVideoPage extends LitElement {
         flipHorizontal: false,
         flipVertical: false,
         ...(this.pin ? { corners: this.corners } : {}),
+        blend: { ...this.blend, gammaTenths: 22 },
       },
     };
   }
@@ -228,6 +232,12 @@ export class VjVideoPage extends LitElement {
       this.jobs = await listJobs();
       this.status = `Uscita ${id} avviata.`;
     });
+  }
+
+  #setBlend(edge: "left" | "right" | "top" | "bottom", value: string): void {
+    const parsed = Math.trunc(Number(value));
+    const clamped = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 0), 1920) : 0;
+    this.blend = { ...this.blend, [edge]: clamped };
   }
 
   #start(): Promise<void> {
@@ -301,6 +311,13 @@ export class VjVideoPage extends LitElement {
         </label>
         ${this.outputKind === "display" ? "" : html`<vj-text-field label="Indirizzo" placeholder=${this.#placeholder()} .value=${this.target} @valuechange=${(e: CustomEvent<string>) => (this.target = e.detail)}></vj-text-field>`}
         <vj-switch label="Mapping a 4 angoli" .checked=${this.pin} @change=${(e: CustomEvent<boolean>) => (this.pin = e.detail)}></vj-switch>
+        ${(["left", "right", "top", "bottom"] as const).map(
+          (edge) => html`<vj-text-field
+            label=${`Sfumatura ${{ left: "sinistra", right: "destra", top: "alto", bottom: "basso" }[edge]} (px)`}
+            .value=${String(this.blend[edge])}
+            @valuechange=${(e: CustomEvent<string>) => this.#setBlend(edge, e.detail)}
+          ></vj-text-field>`,
+        )}
         <vj-button ?disabled=${this.busy} @click=${() => void this.#start()}>Avvia</vj-button>
       </form>
     </vj-card>`;
