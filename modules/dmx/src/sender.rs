@@ -7,11 +7,13 @@ use crate::error::{DmxError, DmxResult};
 use crate::frame::DmxFrame;
 use crate::sacn::encode_sacn;
 
-const ARTNET_PORT: u16 = 6454;
+const DEFAULT_ARTNET_PORT: u16 = 6454;
 const SACN_PORT: u16 = 5568;
 
 async fn bind() -> DmxResult<UdpSocket> {
-    Ok(UdpSocket::bind(("0.0.0.0", 0)).await?)
+    let socket = UdpSocket::bind(("0.0.0.0", 0)).await?;
+    socket.set_broadcast(true)?;
+    Ok(socket)
 }
 
 #[derive(Debug)]
@@ -23,9 +25,13 @@ pub struct ArtNetSender {
 
 impl ArtNetSender {
     pub async fn new(target: IpAddr) -> DmxResult<Self> {
+        Self::with_port(target, DEFAULT_ARTNET_PORT).await
+    }
+
+    pub async fn with_port(target: IpAddr, port: u16) -> DmxResult<Self> {
         Ok(Self {
             socket: bind().await?,
-            target: SocketAddr::new(target, ARTNET_PORT),
+            target: SocketAddr::new(target, port),
             sequence: 0,
         })
     }

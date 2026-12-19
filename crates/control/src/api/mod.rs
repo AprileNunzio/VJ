@@ -1,4 +1,5 @@
 mod devices;
+mod dmx;
 mod events;
 mod modules;
 mod nodes;
@@ -30,6 +31,7 @@ pub fn routes() -> Router<ControlState> {
             axum::routing::put(devices::put).delete(devices::delete),
         )
         .route("/devices/{id}/power", post(devices::power))
+        .route("/dmx/{id}/frame", post(dmx::frame))
         .route("/nodes", get(nodes::list))
         .route("/nodes/probe", post(nodes::probe))
         .route(

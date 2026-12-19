@@ -12,6 +12,7 @@ vj-vault.workspace = true
 vj-store.workspace = true
 vj-schedule.workspace = true
 vj-remote.workspace = true
+vj-dmx.workspace = true
 jiff.workspace = true
 tower-http.workspace = true
 axum.workspace = true

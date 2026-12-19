@@ -27,6 +27,8 @@ pub enum ControlError {
     Schedule(#[from] vj_schedule::ScheduleError),
     #[error("remote node failure: {0}")]
     Remote(#[from] vj_remote::RemoteError),
+    #[error("dmx output failure: {0}")]
+    Dmx(#[from] vj_dmx::DmxError),
     #[error("transport failure: {0}")]
     Transport(String),
 }
@@ -45,6 +47,7 @@ impl ControlError {
             | Self::Database(StoreError::NotFound) => StatusCode::NOT_FOUND,
             Self::BadRequest(_)
             | Self::Remote(vj_remote::RemoteError::Invalid(_))
+            | Self::Dmx(vj_dmx::DmxError::InvalidLength | vj_dmx::DmxError::InvalidUniverse)
             | Self::Schedule(_)
             | Self::Kernel(KernelError::InvalidInput { .. } | KernelError::CellOutOfBounds { .. })
             | Self::Database(StoreError::Invalid(_) | StoreError::Kernel(_) | StoreError::Schedule(_)) => {
@@ -53,7 +56,9 @@ impl ControlError {
             Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
                 StatusCode::CONFLICT
             }
-            Self::Kernel(KernelError::ModuleFailure { .. }) | Self::Remote(_) => StatusCode::BAD_GATEWAY,
+            Self::Kernel(KernelError::ModuleFailure { .. })
+            | Self::Remote(_)
+            | Self::Dmx(vj_dmx::DmxError::Io(_)) => StatusCode::BAD_GATEWAY,
             Self::Storage(_) | Self::Transport(_) | Self::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -69,6 +74,7 @@ impl ControlError {
             Self::Kernel(error) => error.code(),
             Self::Storage(_) => "storage_failure",
             Self::Remote(_) => "remote_node_failure",
+            Self::Dmx(_) => "dmx_failure",
             Self::Database(StoreError::Invalid(_)) => "invalid_input",
             Self::Database(_) => "database_failure",
             Self::Schedule(_) => "invalid_schedule",

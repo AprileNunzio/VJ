@@ -2,6 +2,7 @@ import { LitElement, css, html } from "lit";
 import "../../design-system/components/navigation/vj-adaptive-nav.ts";
 import "../../design-system/components/snackbar/vj-snackbar.ts";
 import "../boot/vj-boot-page.ts";
+import "../nodes/vj-nodes-page.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { startShowSync } from "../animations/show/sync.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
@@ -103,6 +104,8 @@ export class VjShell extends LitElement {
       return html`<vj-placeholder-page headline=${this.route.label} supporting=${this.route.upcoming}></vj-placeholder-page>`;
     }
     switch (this.route.id) {
+      case "nodes":
+        return html`<vj-nodes-page></vj-nodes-page>`;
       case "gallery":
         return html`<vj-gallery-page></vj-gallery-page>`;
       case "show":

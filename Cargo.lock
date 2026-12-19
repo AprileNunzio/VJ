@@ -4293,6 +4293,7 @@ dependencies = [
  "tower",
  "tower-http",
  "tracing",
+ "vj-dmx",
  "vj-kernel",
  "vj-remote",
  "vj-schedule",

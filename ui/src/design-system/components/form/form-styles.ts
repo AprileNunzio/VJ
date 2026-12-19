@@ -3,6 +3,7 @@ import { css } from "lit";
 export const formStyles = css`
   select,
   input[type="text"],
+  input[type="password"],
   input[type="number"] {
     box-sizing: border-box;
     min-height: var(--vj-touch-target);
