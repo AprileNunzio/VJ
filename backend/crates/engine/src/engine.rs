@@ -3,6 +3,7 @@ use crate::{executor, matter};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
+use vj_apcmini::ApcMiniModule;
 use vj_control::{ControlState, DeviceControl, bootstrap, serve};
 use vj_kernel::{Commissioner, EventBus, ModuleRegistry, PowerController};
 use vj_matter::{MatterClient, MatterService};
@@ -56,6 +57,12 @@ impl Engine {
             power: Arc::clone(&power),
             commissioner,
         });
+
+        let controller = ApcMiniModule::new().map_err(|e| e.to_string())?;
+        registry
+            .register(Box::new(controller))
+            .await
+            .map_err(|e| e.to_string())?;
 
         let media = MediaLibrary::open(config.control.state_dir.join("media"), MAX_MEDIA_BYTES)
             .await

@@ -13,6 +13,7 @@ vj-schedule.workspace = true
 vj-store.workspace = true
 vj-matter.workspace = true
 vj-video.workspace = true
+vj-apcmini.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["time"] }
 tracing.workspace = true

@@ -19,6 +19,7 @@ vj-matter = { path = "modules/matter" }
 vj-engine = { path = "crates/engine" }
 vj-remote = { path = "modules/remote" }
 vj-dmx = { path = "modules/dmx" }
+vj-apcmini = { path = "modules/apcmini" }
 vj-video = { path = "modules/video" }
 tokio = { version = "1.54", features = ["sync", "rt-multi-thread", "macros", "time"] }
 thiserror = "2.0"
@@ -39,6 +40,7 @@ jiff = { version = "1.1", features = ["serde"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
 tower-http = { version = "0.6", default-features = false, features = ["fs"] }
+midir = "0.11"
 serialport = { version = "4.10", default-features = false }
 futures-util = { version = "0.3", default-features = false }
 

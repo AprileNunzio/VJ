@@ -50,6 +50,11 @@ for group in dialout audio; do
   getent group "${group}" >/dev/null && usermod -aG "${group}" "${SERVICE_USER}"
 done
 
+install_runtime_libraries() {
+  apt-get update -qq && { apt-get install -y -qq libasound2t64 || apt-get install -y -qq libasound2; } \
+    || printf 'avviso: libreria ALSA non installata, controller MIDI non disponibili\n' >&2
+}
+
 install_video_stack() {
   [[ "${VJ_SKIP_VIDEO:-0}" == "1" ]] && return 0
   apt-get update -qq && apt-get install -y -qq gstreamer1.0-tools gstreamer1.0-plugins-base \
@@ -72,6 +77,7 @@ install_matter_server() {
   fi
 }
 
+install_runtime_libraries
 install_video_stack
 install_matter_server
 
