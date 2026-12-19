@@ -1,10 +1,12 @@
 use crate::error::{VideoError, VideoResult};
-use crate::spec::{Mapping, Output, PipelineSpec, Source, TestPattern};
+use crate::spec::{Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
 use crate::validate::{host, media_name, quote, rtmp_url};
 use std::path::Path;
 
 const MAX_DIMENSION: u16 = 7680;
 const MAX_CROP: u16 = 4000;
+const MAX_OFFSET: i32 = 16_384;
+const MAX_LAYERS: usize = 8;
 
 fn pattern(pattern: TestPattern) -> &'static str {
     match pattern {
@@ -15,27 +17,92 @@ fn pattern(pattern: TestPattern) -> &'static str {
     }
 }
 
+fn file_source(name: &str, media_dir: &Path) -> VideoResult<Vec<String>> {
+    let path = media_dir.join(media_name(name)?);
+    let location = path
+        .to_str()
+        .ok_or(VideoError::Invalid("media path"))?
+        .replace('\\', "/");
+    Ok(vec![
+        "filesrc".into(),
+        format!("location={}", quote(&location)),
+        "!".into(),
+        "decodebin".into(),
+    ])
+}
+
+fn pattern_source(chosen: TestPattern) -> Vec<String> {
+    vec![
+        "videotestsrc".into(),
+        "is-live=true".into(),
+        format!("pattern={}", pattern(chosen)),
+    ]
+}
+
 fn source(source: &Source, media_dir: &Path) -> VideoResult<Vec<String>> {
     match source {
-        Source::File { name } => {
-            let path = media_dir.join(media_name(name)?);
-            let location = path
-                .to_str()
-                .ok_or(VideoError::Invalid("media path"))?
-                .replace('\\', "/");
-            Ok(vec![
-                "filesrc".into(),
-                format!("location={}", quote(&location)),
-                "!".into(),
-                "decodebin".into(),
-            ])
-        }
-        Source::TestPattern { pattern: chosen } => Ok(vec![
-            "videotestsrc".into(),
-            "is-live=true".into(),
-            format!("pattern={}", pattern(*chosen)),
-        ]),
+        Source::File { name } => file_source(name, media_dir),
+        Source::TestPattern { pattern: chosen } => Ok(pattern_source(*chosen)),
+        Source::Layers { .. } => Err(VideoError::Invalid("source")),
     }
+}
+
+fn layer_source(layer: &LayerSource, media_dir: &Path) -> VideoResult<Vec<String>> {
+    match layer {
+        LayerSource::File { name } => file_source(name, media_dir),
+        LayerSource::TestPattern { pattern: chosen } => Ok(pattern_source(*chosen)),
+    }
+}
+
+fn validate_layer(layer: &Layer) -> VideoResult<()> {
+    let sizes = (16..=MAX_DIMENSION).contains(&layer.width) && (16..=MAX_DIMENSION).contains(&layer.height);
+    let positions =
+        (-MAX_OFFSET..=MAX_OFFSET).contains(&layer.x) && (-MAX_OFFSET..=MAX_OFFSET).contains(&layer.y);
+    if sizes && positions && layer.alpha <= 100 {
+        Ok(())
+    } else {
+        Err(VideoError::Invalid("layer"))
+    }
+}
+
+fn compositor_head(layers: &[Layer]) -> Vec<String> {
+    let mut head = vec![
+        "compositor".to_owned(),
+        "name=mix".to_owned(),
+        "background=black".to_owned(),
+    ];
+    for (index, layer) in layers.iter().enumerate() {
+        head.push(format!("sink_{index}::xpos={}", layer.x));
+        head.push(format!("sink_{index}::ypos={}", layer.y));
+        head.push(format!("sink_{index}::zorder={index}"));
+        head.push(format!("sink_{index}::alpha={}", f32::from(layer.alpha) / 100.0));
+    }
+    head
+}
+
+fn layer_branches(layers: &[Layer], media_dir: &Path, fps: u8) -> VideoResult<Vec<String>> {
+    let mut branches = Vec::new();
+    for (index, layer) in layers.iter().enumerate() {
+        branches.extend(layer_source(&layer.source, media_dir)?);
+        branches.extend([
+            "!".into(),
+            "videoconvert".into(),
+            "!".into(),
+            "videoscale".into(),
+            "!".into(),
+            "videorate".into(),
+            "!".into(),
+            format!(
+                "video/x-raw,width={},height={},framerate={fps}/1",
+                layer.width, layer.height
+            ),
+            "!".into(),
+            "queue".into(),
+            "!".into(),
+            format!("mix.sink_{index}"),
+        ]);
+    }
+    Ok(branches)
 }
 
 fn mapping(mapping: Mapping) -> VideoResult<Vec<String>> {
@@ -125,15 +192,9 @@ fn output(output: &Output) -> VideoResult<Vec<String>> {
     }
 }
 
-pub fn build_arguments(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
-    let sizes_ok = (16..=MAX_DIMENSION).contains(&spec.width) && (16..=MAX_DIMENSION).contains(&spec.height);
-    if !sizes_ok || !(1..=120).contains(&spec.fps) {
-        return Err(VideoError::Invalid("video format"));
-    }
-    let mut arguments = vec!["-e".to_owned(), "-q".to_owned()];
-    arguments.extend(source(&spec.source, media_dir)?);
-    arguments.extend([
-        "!".into(),
+fn tail(spec: &PipelineSpec) -> VideoResult<Vec<String>> {
+    let mut arguments = vec![
+        "!".to_owned(),
         "videoconvert".into(),
         "!".into(),
         "videoscale".into(),
@@ -144,9 +205,30 @@ pub fn build_arguments(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec
             "video/x-raw,width={},height={},framerate={}/1",
             spec.width, spec.height, spec.fps
         ),
-    ]);
+    ];
     arguments.extend(mapping(spec.mapping)?);
     arguments.extend(["!".into(), "videoconvert".into(), "!".into()]);
     arguments.extend(output(&spec.output)?);
+    Ok(arguments)
+}
+
+pub fn build_arguments(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
+    let sizes_ok = (16..=MAX_DIMENSION).contains(&spec.width) && (16..=MAX_DIMENSION).contains(&spec.height);
+    if !sizes_ok || !(1..=120).contains(&spec.fps) {
+        return Err(VideoError::Invalid("video format"));
+    }
+    let mut arguments = vec!["-e".to_owned(), "-q".to_owned()];
+    if let Source::Layers { layers } = &spec.source {
+        if layers.is_empty() || layers.len() > MAX_LAYERS {
+            return Err(VideoError::Invalid("layers"));
+        }
+        layers.iter().try_for_each(validate_layer)?;
+        arguments.extend(compositor_head(layers));
+        arguments.extend(tail(spec)?);
+        arguments.extend(layer_branches(layers, media_dir, spec.fps)?);
+    } else {
+        arguments.extend(source(&spec.source, media_dir)?);
+        arguments.extend(tail(spec)?);
+    }
     Ok(arguments)
 }

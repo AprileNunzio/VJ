@@ -1,7 +1,7 @@
 use crate::error::{VideoError, VideoResult};
 use crate::media::MediaLibrary;
 use crate::pipeline::build_arguments;
-use crate::spec::{PipelineSpec, Source};
+use crate::spec::{LayerSource, PipelineSpec, Source};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::process::Stdio;
@@ -54,8 +54,16 @@ impl VideoRunner {
     }
 
     pub async fn start(&self, id: &str, spec: PipelineSpec) -> VideoResult<()> {
-        if let Source::File { name } = &spec.source {
-            self.media.require(name).await?;
+        match &spec.source {
+            Source::File { name } => self.media.require(name).await?,
+            Source::Layers { layers } => {
+                for layer in layers {
+                    if let LayerSource::File { name } = &layer.source {
+                        self.media.require(name).await?;
+                    }
+                }
+            }
+            Source::TestPattern { .. } => {}
         }
         let arguments = build_arguments(&spec, self.media.dir())?;
         let mut jobs = self.jobs.lock().await;

@@ -9,4 +9,4 @@ pub use error::{VideoError, VideoResult};
 pub use media::{MediaFile, MediaLibrary, Upload};
 pub use pipeline::build_arguments;
 pub use runner::{JobState, JobStatus, VideoRunner};
-pub use spec::{Mapping, Output, PipelineSpec, Source, TestPattern};
+pub use spec::{Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};

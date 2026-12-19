@@ -1,7 +1,7 @@
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
 use std::path::Path;
-use vj_video::{Mapping, Output, PipelineSpec, Source, TestPattern, build_arguments};
+use vj_video::{Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern, build_arguments};
 
 fn spec(source: Source, output: Output) -> PipelineSpec {
     PipelineSpec {
@@ -158,4 +158,108 @@ fn spec_deserialises_from_api_json() {
     )
     .expect("json");
     assert_eq!(parsed.fps, 25);
+}
+
+#[test]
+fn layers_compose_two_videos_with_position_and_size() {
+    let layers = vec![
+        Layer {
+            source: LayerSource::File {
+                name: "sfondo.mp4".into(),
+            },
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+            alpha: 100,
+        },
+        Layer {
+            source: LayerSource::TestPattern {
+                pattern: TestPattern::Ball,
+            },
+            x: 1200,
+            y: 600,
+            width: 640,
+            height: 360,
+            alpha: 80,
+        },
+    ];
+    let arguments = build_arguments(
+        &spec(Source::Layers { layers }, Output::Display),
+        Path::new("/media"),
+    )
+    .expect("pipeline");
+    let joined = arguments.join(" ");
+    assert!(joined.starts_with("-e -q compositor name=mix background=black"));
+    assert!(joined.contains("sink_1::xpos=1200 sink_1::ypos=600 sink_1::zorder=1 sink_1::alpha=0.8"));
+    assert!(joined.contains("width=640,height=360,framerate=30/1 ! queue ! mix.sink_1"));
+    assert!(joined.contains("autovideosink filesrc"));
+}
+
+#[test]
+fn rejects_invalid_layers() {
+    let media = Path::new("/media");
+    let none = spec(Source::Layers { layers: Vec::new() }, Output::Display);
+    assert!(build_arguments(&none, media).is_err());
+    let bad = Layer {
+        source: LayerSource::TestPattern {
+            pattern: TestPattern::Snow,
+        },
+        x: 0,
+        y: 0,
+        width: 4,
+        height: 360,
+        alpha: 100,
+    };
+    assert!(
+        build_arguments(
+            &spec(Source::Layers { layers: vec![bad] }, Output::Display),
+            media
+        )
+        .is_err()
+    );
+    let transparent = Layer {
+        source: LayerSource::TestPattern {
+            pattern: TestPattern::Snow,
+        },
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        alpha: 101,
+    };
+    assert!(
+        build_arguments(
+            &spec(
+                Source::Layers {
+                    layers: vec![transparent]
+                },
+                Output::Display
+            ),
+            media
+        )
+        .is_err()
+    );
+    let traversal = Layer {
+        source: LayerSource::File {
+            name: "../x.mp4".into(),
+        },
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        alpha: 100,
+    };
+    assert!(
+        build_arguments(
+            &spec(
+                Source::Layers {
+                    layers: vec![traversal]
+                },
+                Output::Display
+            ),
+            media
+        )
+        .is_err()
+    );
 }

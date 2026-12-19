@@ -7,9 +7,20 @@ export interface MediaFile {
 
 export type Pattern = "smpte" | "ball" | "snow" | "checkers";
 
-export type VideoSource =
+export type LayerSource =
   | { readonly kind: "file"; readonly name: string }
   | { readonly kind: "testPattern"; readonly pattern: Pattern };
+
+export interface Layer {
+  readonly source: LayerSource;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly alpha: number;
+}
+
+export type VideoSource = LayerSource | { readonly kind: "layers"; readonly layers: readonly Layer[] };
 
 export type VideoOutput =
   | { readonly kind: "display" }

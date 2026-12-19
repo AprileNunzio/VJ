@@ -29,7 +29,8 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Nodi remoti: registrazione con certificato fissato (SHA-256), token cifrato, proxy delle API (`/nodes`) | Pronto lato motore, testato con TLS locale; pagina «Proiettori» nell'interfaccia web |
 | Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `backend/modules/dmx`, `backend/modules/apcmini`, testati sui pacchetti) | Art-Net e sACN inviabili da API (`POST /api/v1/dmx/{id}/frame`, solo reti private); Enttec DMX USB Pro su porta seriale (`ttyUSB`, `COM`); controller APC mini mk1/mk2 collegato via MIDI come modulo `apc-mini` (pad → eventi, LED dalla matrice), non provato su un dispositivo reale |
 | Video con GStreamer: libreria media (upload via API), uscita a schermo/HDMI, SRT, RTMP, rotazione, specchio e ritaglio per zona (`/api/v1/video/...`) | Pronto, con pagina «Video» nell'interfaccia; pipeline testate come comando ma non eseguite su un proiettore reale |
-| Mixer stile vMix con preview/program/transizioni, mapping a 4 angoli, edge blending | Da fare |
+| Più video sovrapposti sullo stesso proiettore (livelli con posizione, dimensione e opacità) con editor a trascinamento nell'interfaccia; le modifiche si applicano riavviando l'uscita | Pronto, non provato con GStreamer su un proiettore reale |
+| Mixer stile vMix con preview/program/transizioni dal vivo, mapping a 4 angoli, edge blending | Da fare |
 | Uscite di rete: SRT e RTMP (GStreamer) | Pronto lato motore |
 | Uscite di rete: WebRTC, Chromecast, NDI (NDI escluso per licenza SDK) | Da fare |
 | Aggiornamenti automatici su Debian: aggiornamenti di sistema (`unattended-upgrades`) e di VJ (timer giornaliero `vj-update`, checksum verificato, riavvio del servizio) | Pronto, non provato su una Debian reale |

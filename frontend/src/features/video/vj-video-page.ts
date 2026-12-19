@@ -5,8 +5,10 @@ import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
 import { formStyles } from "../../design-system/components/form/form-styles.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
+import "./vj-layer-editor.ts";
 import {
   type JobStatus,
+  type Layer,
   type MediaFile,
   type PipelineSpec,
   type VideoOutput,
@@ -35,6 +37,8 @@ export class VjVideoPage extends LitElement {
     jobs: { state: true },
     selected: { state: true },
     outputKind: { state: true },
+    mode: { state: true },
+    layers: { state: true },
     target: { state: true },
     outputName: { state: true },
     status: { state: true },
@@ -90,6 +94,8 @@ export class VjVideoPage extends LitElement {
   declare jobs: readonly JobStatus[];
   declare selected: string;
   declare outputKind: OutputKind;
+  declare mode: "single" | "layers";
+  declare layers: readonly Layer[];
   declare target: string;
   declare outputName: string;
   declare status: string;
@@ -102,6 +108,8 @@ export class VjVideoPage extends LitElement {
     this.jobs = [];
     this.selected = "";
     this.outputKind = "display";
+    this.mode = "single";
+    this.layers = [];
     this.target = "";
     this.outputName = "";
     this.status = "";
@@ -172,12 +180,13 @@ export class VjVideoPage extends LitElement {
   #start(): Promise<void> {
     const output = this.#output();
     const id = slug(this.outputName);
-    if (!output || !id || !this.selected) {
-      this.status = "Scegli un file, un nome per l'uscita e una destinazione valida.";
+    const layered = this.mode === "layers";
+    if (!output || !id || (layered ? this.layers.length === 0 : !this.selected)) {
+      this.status = "Scegli i contenuti, un nome per l'uscita e una destinazione valida.";
       return Promise.resolve();
     }
     const spec: PipelineSpec = {
-      source: { kind: "file", name: this.selected },
+      source: layered ? { kind: "layers", layers: this.layers } : { kind: "file", name: this.selected },
       output,
       width: 1920,
       height: 1080,
@@ -232,11 +241,17 @@ export class VjVideoPage extends LitElement {
       <div slot="headline">Nuova uscita</div>
       <form @submit=${(event: Event) => event.preventDefault()}>
         <label>Nome uscita<input type="text" maxlength="32" .value=${this.outputName} @input=${(e: Event) => (this.outputName = (e.target as HTMLInputElement).value)} /></label>
-        <label>File
-          <select .value=${this.selected} @change=${(e: Event) => (this.selected = (e.target as HTMLSelectElement).value)}>
-            ${this.media.map((file) => html`<option value=${file.name} ?selected=${file.name === this.selected}>${file.name}</option>`)}
-          </select>
-        </label>
+        <div class="segmented" role="group" aria-label="Composizione">
+          <button type="button" aria-pressed=${this.mode === "single" ? "true" : "false"} @click=${() => (this.mode = "single")}>Un video</button>
+          <button type="button" aria-pressed=${this.mode === "layers" ? "true" : "false"} @click=${() => (this.mode = "layers")}>Video sovrapposti</button>
+        </div>
+        ${this.mode === "single"
+          ? html`<label>File
+              <select .value=${this.selected} @change=${(e: Event) => (this.selected = (e.target as HTMLSelectElement).value)}>
+                ${this.media.map((file) => html`<option value=${file.name} ?selected=${file.name === this.selected}>${file.name}</option>`)}
+              </select>
+            </label>`
+          : ""}
         <label>Destinazione
           <select .value=${this.outputKind} @change=${(e: Event) => (this.outputKind = (e.target as HTMLSelectElement).value as OutputKind)}>
             <option value="display">Schermo / HDMI</option>
@@ -271,6 +286,18 @@ export class VjVideoPage extends LitElement {
         <p>Carica i file e invia ogni uscita a un proiettore o in rete, in modo indipendente.</p>
       </header>
       <div class="grid">${this.#library()}${this.#launcher()}</div>
+      ${this.mode === "layers"
+        ? html`<vj-card>
+            <div slot="headline">Composizione: trascina per spostare, usa l'angolo per ridimensionare</div>
+            <vj-layer-editor
+              .layers=${this.layers}
+              .media=${this.media}
+              canvasWidth="1920"
+              canvasHeight="1080"
+              @layerschange=${(event: CustomEvent<readonly Layer[]>) => (this.layers = event.detail)}
+            ></vj-layer-editor>
+          </vj-card>`
+        : ""}
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}
       ${this.#running()}`;
   }

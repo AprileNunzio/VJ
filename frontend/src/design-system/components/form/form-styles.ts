@@ -14,6 +14,21 @@ export const formStyles = css`
     color: var(--md-sys-color-on-surface);
     font: var(--md-sys-typescale-body-large);
   }
+  input[type="file"] {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  input[type="file"]::file-selector-button {
+    min-height: var(--vj-touch-target);
+    margin-inline-end: var(--vj-space-3);
+    padding-inline: var(--vj-space-5);
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font: var(--md-sys-typescale-label-large);
+    cursor: pointer;
+  }
   select:focus-visible,
   input:focus-visible {
     outline: 3px solid var(--md-sys-color-primary);
