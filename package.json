@@ -7,9 +7,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "tauri": "tauri",
-    "dev": "tauri dev",
-    "build": "tauri build",
+    "tauri": "cd backend/desktop && tauri",
+    "dev": "cd backend/desktop && tauri dev",
+    "build": "cd backend/desktop && tauri build",
     "check:lines": "node tools/line-limit/check.mjs"
   },
   "devDependencies": {
