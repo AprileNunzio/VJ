@@ -7,7 +7,7 @@ use vj_control::ControlConfig;
 const DEFAULT_STATE_DIR: &str = "./vj-state";
 const DEFAULT_MATTER_URL: &str = "ws://127.0.0.1:5580/ws";
 const INSTALLED_UI_DIR: &str = "/usr/local/share/vj/ui";
-const DEV_UI_DIR: &str = "./ui/dist";
+const DEV_UI_DIR: &str = "./frontend/dist";
 
 #[derive(Debug, Clone)]
 pub struct EngineConfig {

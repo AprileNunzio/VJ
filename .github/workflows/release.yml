@@ -21,17 +21,20 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build --workspace ui
+      - run: npm run build --workspace frontend
       - run: cargo build --release --locked -p vj-headless
+        working-directory: backend
       - run: |
           mkdir -p dist
-          cp target/release/vj-headless deploy/linux/vj-headless.service deploy/linux/99-vj.rules dist/
-          cp -r ui/dist dist/ui
+          cp backend/target/release/vj-headless deploy/linux/vj-headless.service deploy/linux/99-vj.rules dist/
+          cp -r frontend/dist dist/ui
           tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service 99-vj.rules ui
       - uses: actions/upload-artifact@v4
         with:
@@ -47,15 +50,18 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx tauri build --bundles nsis
+        working-directory: backend/desktop
       - shell: pwsh
         run: |
-          $installer = Get-ChildItem target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
+          $installer = Get-ChildItem backend/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
           if (-not $installer) { throw "NSIS installer not found" }
           Copy-Item $installer.FullName VJ-setup-x64.exe
       - uses: actions/upload-artifact@v4

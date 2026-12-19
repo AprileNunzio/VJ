@@ -4,7 +4,7 @@ import { extname } from "node:path";
 
 const LIMIT = 500;
 const CHECKED = new Set([".rs", ".ts", ".mjs", ".js", ".css", ".html", ".json", ".toml", ".yml", ".yaml", ".md"]);
-const EXEMPT = [/(^|\/)package-lock\.json$/, /(^|\/)Cargo\.lock$/, /^app\/gen\//];
+const EXEMPT = [/(^|\/)package-lock\.json$/, /(^|\/)Cargo\.lock$/, /^backend\/desktop\/gen\//];
 
 const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
   encoding: "utf8",

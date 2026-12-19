@@ -27,7 +27,7 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Interfaccia di amministrazione servita dal motore (HTTPS, accesso con token) per browser e Android | Pronto sul motore Debian, incluso nella release |
 | API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto lato motore; sincronizzazione dell'interfaccia da completare |
 | Nodi remoti: registrazione con certificato fissato (SHA-256), token cifrato, proxy delle API (`/nodes`) | Pronto lato motore, testato con TLS locale; pagina «Proiettori» nell'interfaccia web |
-| Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `modules/dmx`, `modules/apcmini`, testati sui pacchetti) | Art-Net e sACN inviabili da API (`POST /api/v1/dmx/{id}/frame`, solo reti private); Enttec DMX USB Pro su porta seriale (`ttyUSB`, `COM`); MIDI APC mini da collegare |
+| Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `backend/modules/dmx`, `backend/modules/apcmini`, testati sui pacchetti) | Art-Net e sACN inviabili da API (`POST /api/v1/dmx/{id}/frame`, solo reti private); Enttec DMX USB Pro su porta seriale (`ttyUSB`, `COM`); MIDI APC mini da collegare |
 | Video con GStreamer: libreria media (upload via API), uscita a schermo/HDMI, SRT, RTMP, rotazione, specchio e ritaglio per zona (`/api/v1/video/...`) | Pronto, con pagina «Video» nell'interfaccia; pipeline testate come comando ma non eseguite su un proiettore reale |
 | Mixer stile vMix con preview/program/transizioni, mapping a 4 angoli, edge blending | Da fare |
 | Uscite di rete: SRT e RTMP (GStreamer) | Pronto lato motore |
@@ -109,7 +109,7 @@ Quindici animazioni generative, ognuna indipendente nella propria cartella, a 60
 | Capodanno | Fuochi d'artificio, Conto alla rovescia (10…0 e auguri), Cannoni di coriandoli, Bollicine di spumante, Auguri in particelle («BUON anno successivo»), Pioggia d'oro |
 | Moderne | Tunnel al neon, Vortice di particelle, Onde al plasma |
 
-Per aggiungerne una nuova basta creare una cartella in `ui/src/features/animations/gallery/<categoria>/<nome>/index.ts` che esporta un `AnimationDefinition` e registrarla in `catalog.ts`.
+Per aggiungerne una nuova basta creare una cartella in `frontend/src/features/animations/gallery/<categoria>/<nome>/index.ts` che esporta un `AnimationDefinition` e registrarla in `catalog.ts`.
 
 ## Scaletta e zone
 
@@ -180,21 +180,25 @@ Strumenti MCP: `list_modules`, `start_module`, `stop_module`, `get_matrix`, `bin
 ## Struttura del repository
 
 ```
-crates/kernel     contratto dei moduli, registro, matrici, bus eventi, validazione
-crates/vault      cifratura, derivazione chiavi, file sigillati
-crates/control    server HTTPS: autenticazione, API REST, MCP, TLS
-crates/store      database SQLite: impostazioni, zone, pianificazioni, dispositivi, audit
-crates/schedule   regole di ripetizione e pianificatore automatico
-headless/         motore senza interfaccia per Debian e Windows
-app/              finestra desktop Tauri 2 sulla stessa interfaccia
-ui/               interfaccia Lit e TypeScript, design system Material 3 Expressive
+backend/                 tutto il Rust, un workspace Cargo indipendente dal frontend
+  crates/kernel          contratto dei moduli, registro, matrici, bus eventi, validazione
+  crates/vault           cifratura, derivazione chiavi, file sigillati
+  crates/control         server HTTPS: autenticazione, API REST, MCP, TLS
+  crates/store           database SQLite: impostazioni, zone, pianificazioni, dispositivi, audit
+  crates/schedule        regole di ripetizione e pianificatore automatico
+  crates/engine          motore completo condiviso da headless e app desktop
+  modules/               un modulo isolato per ogni dispositivo o protocollo
+  headless/              motore senza interfaccia per Debian
+  desktop/               app Windows e desktop Tauri 2 che incorpora il motore
+frontend/                interfaccia Lit e TypeScript, design system Material 3 Expressive
   src/features/animations   motore, galleria, scaletta, zone
-modules/          un modulo isolato per ogni dispositivo o protocollo (matter)
-deploy/linux      unit systemd e script di installazione
-tools/            controlli di progetto
+deploy/linux             unit systemd, regole udev e script di installazione
+tools/                   controlli di progetto
 ```
 
-I moduli di dispositivo e protocollo vivono in `modules/<nome>/`, dipendono solo da `vj-kernel` e non dipendono mai l'uno dall'altro.
+Backend e frontend comunicano solo tramite l'API HTTPS (REST, SSE, MCP) del motore: il frontend non importa codice Rust e il backend serve i file statici compilati del frontend.
+
+I moduli di dispositivo e protocollo vivono in `backend/modules/<nome>/`, dipendono solo da `vj-kernel` e non dipendono mai l'uno dall'altro.
 
 ## Sviluppo
 
@@ -202,16 +206,18 @@ Requisiti: Rust stabile 1.88 o successivo, Node.js 22 o successivo. Su Linux per
 
 ```
 npm install
-npm run dev
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
+npm run dev --workspace frontend   # solo frontend
+npm run dev                        # app desktop completa
+(cd backend && cargo test --workspace)
+(cd backend && cargo clippy --workspace --all-targets -- -D warnings)
 npm run check:lines
 ```
 
 Per provare il motore senza interfaccia in locale:
 
 ```
-VJ_STATE_DIR=./vj-state VJ_BIND=127.0.0.1:8443 cargo run -p vj-headless
+(cd frontend && npm run build)
+cd backend && VJ_STATE_DIR=./vj-state VJ_UI_DIR=../frontend/dist VJ_BIND=127.0.0.1:8443 cargo run -p vj-headless
 ```
 
 Variabili d'ambiente del motore: `VJ_BIND`, `VJ_STATE_DIR`, `VJ_TLS_NAMES` (nomi aggiuntivi per il certificato, separati da virgola), `VJ_MATTER_URL`, `VJ_LOG`.

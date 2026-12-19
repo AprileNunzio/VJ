@@ -2,7 +2,7 @@
   "name": "vj",
   "private": true,
   "type": "module",
-  "workspaces": ["ui"],
+  "workspaces": ["frontend"],
   "engines": {
     "node": ">=22"
   },

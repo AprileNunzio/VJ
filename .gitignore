@@ -1,7 +1,10 @@
-/target
+/backend/target
 node_modules
-/ui/dist
-/app/gen
+/frontend/dist
+/backend/desktop/gen
 *.log
 .env
 .env.*
+*.whl
+node_modules/
+target/

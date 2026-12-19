@@ -5,14 +5,14 @@
   "identifier": "io.github.aprilenunzio.vj",
   "build": {
     "devUrl": "http://127.0.0.1:5173",
-    "frontendDist": "../ui/dist",
+    "frontendDist": "../../frontend/dist",
     "beforeDevCommand": {
-      "script": "npm run dev --workspace ui",
-      "cwd": ".."
+      "script": "npm run dev --workspace frontend",
+      "cwd": "../.."
     },
     "beforeBuildCommand": {
-      "script": "npm run build --workspace ui",
-      "cwd": ".."
+      "script": "npm run build --workspace frontend",
+      "cwd": "../.."
     }
   },
   "app": {
@@ -73,7 +73,7 @@
       "icons/icon.png"
     ],
     "resources": {
-      "../ui/dist": "ui"
+      "../../frontend/dist": "ui"
     },
     "windows": {
       "nsis": {
