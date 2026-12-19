@@ -19,6 +19,7 @@ import {
 } from "../show/actions.ts";
 import { LIMITS, LOOP_LABELS, LOOP_MODES, type LoopMode, type ZoneConfig } from "../show/model.ts";
 import { showStore } from "../show/store.ts";
+import { ZONE_COMMAND_EVENT, type ZoneCommandDetail } from "../show/sync.ts";
 
 export class VjZoneCard extends LitElement {
   static override properties = {
@@ -113,6 +114,39 @@ export class VjZoneCard extends LitElement {
       const { entries, loop, audio } = this.zone;
       this.#config = { entries, loop, audio };
     }
+  }
+
+  readonly #onZoneCommand = (event: Event): void => {
+    const { zone, command } = (event as CustomEvent<ZoneCommandDetail>).detail;
+    if (zone !== this.zone.id) return;
+    const player = this.#stage?.player;
+    switch (command.kind) {
+      case "play":
+        player?.setPlaying(true);
+        break;
+      case "pause":
+        player?.setPlaying(false);
+        break;
+      case "next":
+        player?.next();
+        break;
+      case "previous":
+        player?.previous();
+        break;
+      case "setAudio":
+        showStore.update((s) => setAudio(s, zone, command.enabled));
+        break;
+    }
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener(ZONE_COMMAND_EVENT, this.#onZoneCommand);
+  }
+
+  override disconnectedCallback(): void {
+    window.removeEventListener(ZONE_COMMAND_EVENT, this.#onZoneCommand);
+    super.disconnectedCallback();
   }
 
   get #stage(): VjZoneStage | null {

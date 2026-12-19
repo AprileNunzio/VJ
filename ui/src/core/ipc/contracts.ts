@@ -37,6 +37,13 @@ export interface SystemInfo {
   readonly architecture: string;
 }
 
+export type ZoneCommand =
+  | { readonly kind: "play" }
+  | { readonly kind: "pause" }
+  | { readonly kind: "next" }
+  | { readonly kind: "previous" }
+  | { readonly kind: "setAudio"; readonly enabled: boolean };
+
 export type KernelEvent =
   | { readonly type: "moduleRegistered"; readonly module: string }
   | { readonly type: "moduleStateChanged"; readonly module: string; readonly state: ModuleState }
@@ -46,7 +53,9 @@ export type KernelEvent =
       readonly cell: { readonly row: number; readonly column: number };
       readonly level: number;
     }
-  | { readonly type: "moduleFault"; readonly module: string; readonly message: string };
+  | { readonly type: "moduleFault"; readonly module: string; readonly message: string }
+  | { readonly type: "zoneCommand"; readonly zone: string; readonly command: ZoneCommand }
+  | { readonly type: "zonesChanged" };
 
 export interface CommandMap {
   readonly system_info: { readonly args: Record<string, never>; readonly result: SystemInfo };

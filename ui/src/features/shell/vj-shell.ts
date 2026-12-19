@@ -2,6 +2,8 @@ import { LitElement, css, html } from "lit";
 import "../../design-system/components/navigation/vj-adaptive-nav.ts";
 import "../../design-system/components/snackbar/vj-snackbar.ts";
 import "../boot/vj-boot-page.ts";
+import { errorChannel } from "../../core/errors/error-channel.ts";
+import { startShowSync } from "../animations/show/sync.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
 import "../login/vj-login-page.ts";
 import "../animations/pages/vj-gallery-page.ts";
@@ -60,6 +62,20 @@ export class VjShell extends LitElement {
     super();
     this.boot = undefined;
     this.route = resolveRoute(location.hash);
+  }
+
+  #stopSync: (() => void) | undefined;
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (!changed.has("boot")) return;
+    this.#stopSync?.();
+    this.#stopSync = undefined;
+    if (!this.boot?.online) return;
+    startShowSync()
+      .then((stop) => {
+        this.#stopSync = stop;
+      })
+      .catch((cause: unknown) => errorChannel.report(cause));
   }
 
   readonly #onUnauthorized = (): void => {
