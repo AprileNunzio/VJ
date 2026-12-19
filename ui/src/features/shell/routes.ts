@@ -1,6 +1,6 @@
 import type { NavigationItem } from "../../design-system/components/navigation/navigation-item.ts";
 
-export type RouteId = "devices" | "lights" | "video" | "mapping" | "remote";
+export type RouteId = "devices" | "gallery" | "show" | "lights" | "video";
 
 export interface RouteDefinition extends NavigationItem {
   readonly id: RouteId;
@@ -11,10 +11,10 @@ const DEVICES_ROUTE: RouteDefinition = { id: "devices", label: "Dispositivi", gl
 
 export const ROUTES: readonly RouteDefinition[] = [
   DEVICES_ROUTE,
+  { id: "gallery", label: "Galleria", glyph: "✧" },
+  { id: "show", label: "Scaletta", glyph: "☰" },
   { id: "lights", label: "Luci", glyph: "✦", upcoming: "Universi DMX, fixture, scene e cue." },
-  { id: "video", label: "Video", glyph: "▶", upcoming: "Mixer con preview, program e transizioni." },
-  { id: "mapping", label: "Mapping", glyph: "▦", upcoming: "Deformazione a griglia, maschere ed edge blending." },
-  { id: "remote", label: "Remoto", glyph: "◎", upcoming: "Controllo da telefono e tablet con abbinamento sicuro." },
+  { id: "video", label: "Video", glyph: "▶", upcoming: "Mixer con preview, program, transizioni e mapping." },
 ];
 
 export const resolveRoute = (hash: string): RouteDefinition => {

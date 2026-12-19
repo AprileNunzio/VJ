@@ -3,6 +3,8 @@ import "../../design-system/components/navigation/vj-adaptive-nav.ts";
 import "../../design-system/components/snackbar/vj-snackbar.ts";
 import "../boot/vj-boot-page.ts";
 import type { BootOutcome } from "../boot/vj-boot-page.ts";
+import "../animations/pages/vj-gallery-page.ts";
+import "../animations/pages/vj-show-page.ts";
 import "../modules/vj-modules-page.ts";
 import "../placeholder/vj-placeholder-page.ts";
 import { ROUTES, resolveRoute, type RouteDefinition } from "./routes.ts";
@@ -73,9 +75,17 @@ export class VjShell extends LitElement {
   }
 
   #page(online: boolean) {
-    return this.route.upcoming
-      ? html`<vj-placeholder-page headline=${this.route.label} supporting=${this.route.upcoming}></vj-placeholder-page>`
-      : html`<vj-modules-page ?online=${online}></vj-modules-page>`;
+    if (this.route.upcoming) {
+      return html`<vj-placeholder-page headline=${this.route.label} supporting=${this.route.upcoming}></vj-placeholder-page>`;
+    }
+    switch (this.route.id) {
+      case "gallery":
+        return html`<vj-gallery-page></vj-gallery-page>`;
+      case "show":
+        return html`<vj-show-page></vj-show-page>`;
+      default:
+        return html`<vj-modules-page ?online=${online}></vj-modules-page>`;
+    }
   }
 
   override render() {
