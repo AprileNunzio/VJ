@@ -11,13 +11,8 @@ name = "vj-headless"
 path = "src/main.rs"
 
 [dependencies]
-vj-kernel.workspace = true
-vj-control.workspace = true
-vj-schedule.workspace = true
-vj-store.workspace = true
-vj-matter.workspace = true
-serde_json.workspace = true
-tokio = { workspace = true, features = ["signal", "time"] }
+vj-engine.workspace = true
+tokio = { workspace = true, features = ["signal"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

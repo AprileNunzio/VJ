@@ -4,6 +4,7 @@ mod modules;
 mod schedules;
 mod settings;
 mod tokens;
+mod zones;
 
 use crate::state::ControlState;
 use axum::Router;
@@ -28,6 +29,8 @@ pub fn routes() -> Router<ControlState> {
             axum::routing::put(devices::put).delete(devices::delete),
         )
         .route("/devices/{id}/power", post(devices::power))
+        .route("/zones", get(zones::list).put(zones::replace))
+        .route("/zones/{id}/command", post(zones::command))
         .route("/schedules", get(schedules::list))
         .route(
             "/schedules/{id}",

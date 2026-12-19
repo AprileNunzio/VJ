@@ -12,5 +12,5 @@ pub mod tls;
 
 pub use config::ControlConfig;
 pub use error::{ControlError, ControlResult};
-pub use server::{router, serve};
+pub use server::{router, router_with_ui, serve};
 pub use state::{ControlState, DeviceControl};

@@ -2,11 +2,13 @@ import { LitElement, css, html } from "lit";
 import "../../design-system/components/navigation/vj-adaptive-nav.ts";
 import "../../design-system/components/snackbar/vj-snackbar.ts";
 import "../boot/vj-boot-page.ts";
-import type { BootOutcome } from "../boot/vj-boot-page.ts";
+import type { BootOutcome } from "../boot/boot.service.ts";
+import "../login/vj-login-page.ts";
 import "../animations/pages/vj-gallery-page.ts";
 import "../animations/pages/vj-show-page.ts";
 import "../modules/vj-modules-page.ts";
 import "../placeholder/vj-placeholder-page.ts";
+import { UNAUTHORIZED_EVENT } from "../../core/ipc/session.ts";
 import { ROUTES, resolveRoute, type RouteDefinition } from "./routes.ts";
 
 export class VjShell extends LitElement {
@@ -60,14 +62,20 @@ export class VjShell extends LitElement {
     this.route = resolveRoute(location.hash);
   }
 
+  readonly #onUnauthorized = (): void => {
+    this.boot = { online: false, needsLogin: true };
+  };
+
   override connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener("hashchange", this.#onHashChange);
+    window.addEventListener(UNAUTHORIZED_EVENT, this.#onUnauthorized);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener("hashchange", this.#onHashChange);
+    window.removeEventListener(UNAUTHORIZED_EVENT, this.#onUnauthorized);
   }
 
   #navigate(event: CustomEvent<string>): void {
@@ -92,6 +100,9 @@ export class VjShell extends LitElement {
     const snackbar = html`<vj-snackbar></vj-snackbar>`;
     if (!this.boot) {
       return html`<vj-boot-page @booted=${(event: CustomEvent<BootOutcome>) => (this.boot = event.detail)}></vj-boot-page>${snackbar}`;
+    }
+    if (!this.boot.online && this.boot.needsLogin) {
+      return html`<vj-login-page @booted=${(event: CustomEvent<BootOutcome>) => (this.boot = event.detail)}></vj-login-page>${snackbar}`;
     }
     return html`<div class="layout">
         <vj-adaptive-nav .items=${ROUTES} selected=${this.route.id} @navigate=${this.#navigate}></vj-adaptive-nav>

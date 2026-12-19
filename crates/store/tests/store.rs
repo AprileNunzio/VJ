@@ -83,7 +83,7 @@ async fn zones_keep_order_and_entries() -> TestResult {
     db.replace_zones(zones.clone()).await?;
     assert_eq!(db.list_zones().await?, zones);
     db.replace_zones(Vec::new()).await?;
-    assert!(db.list_zones().await?.is_empty());
+    assert_eq!(db.list_zones().await?, Vec::new());
     let mut invalid = zone("zona-c", &["snowfall"])?;
     invalid.entries[0].seconds = 1;
     assert!(matches!(

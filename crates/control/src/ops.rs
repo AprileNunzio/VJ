@@ -2,7 +2,10 @@ use crate::audit;
 use crate::auth::{Principal, Scope};
 use crate::error::{ControlError, ControlResult};
 use crate::state::ControlState;
-use vj_kernel::{Binding, CellAddress, Identifier, MatrixSnapshot, ModuleDescriptor};
+use vj_kernel::{
+    Binding, CellAddress, Identifier, KernelEvent, MatrixSnapshot, ModuleDescriptor, ZoneCommand,
+};
+use vj_store::ZoneRecord;
 
 pub async fn list_modules(
     state: &ControlState,
@@ -99,5 +102,45 @@ pub async fn set_device_power(
     ))?;
     controls.power.set_power(&device, on).await?;
     audit::record(state, principal, if on { "device.on" } else { "device.off" }, id).await;
+    Ok(())
+}
+
+pub async fn list_zones(state: &ControlState, principal: &Principal) -> ControlResult<Vec<ZoneRecord>> {
+    principal.require(Scope::Read)?;
+    Ok(state.database.list_zones().await?)
+}
+
+pub async fn replace_zones(
+    state: &ControlState,
+    principal: &Principal,
+    zones: Vec<ZoneRecord>,
+) -> ControlResult<()> {
+    principal.require(Scope::Control)?;
+    let count = zones.len();
+    state.database.replace_zones(zones).await?;
+    state.events.publish(KernelEvent::ZonesChanged);
+    audit::record(state, principal, "zones.replace", &format!("{count} zones")).await;
+    Ok(())
+}
+
+pub async fn zone_command(
+    state: &ControlState,
+    principal: &Principal,
+    id: &str,
+    command: ZoneCommand,
+) -> ControlResult<()> {
+    principal.require(Scope::Control)?;
+    let zone = Identifier::parse(id)?;
+    let known = state
+        .database
+        .list_zones()
+        .await?
+        .iter()
+        .any(|record| record.id == zone);
+    if !known {
+        return Err(ControlError::NotFound);
+    }
+    state.events.publish(KernelEvent::ZoneCommand { zone, command });
+    audit::record(state, principal, "zone.command", id).await;
     Ok(())
 }

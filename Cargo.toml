@@ -16,6 +16,7 @@ vj-control = { path = "crates/control" }
 vj-schedule = { path = "crates/schedule" }
 vj-store = { path = "crates/store" }
 vj-matter = { path = "modules/matter" }
+vj-engine = { path = "crates/engine" }
 tokio = { version = "1.54", features = ["sync", "rt-multi-thread", "macros", "time"] }
 thiserror = "2.0"
 serde = { version = "1.0", features = ["derive"] }
@@ -34,6 +35,7 @@ tokio-stream = { version = "0.1", features = ["sync"] }
 jiff = { version = "1.1", features = ["serde"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
+tower-http = { version = "0.6", default-features = false, features = ["fs"] }
 futures-util = { version = "0.3", default-features = false }
 
 [workspace.lints.rust]

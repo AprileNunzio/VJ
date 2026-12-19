@@ -6,6 +6,21 @@ use tokio::sync::broadcast;
 
 const DEFAULT_CAPACITY: usize = 1024;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum ZoneCommand {
+    Play,
+    Pause,
+    Next,
+    Previous,
+    SetAudio { enabled: bool },
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum KernelEvent {
@@ -25,6 +40,11 @@ pub enum KernelEvent {
         module: Identifier,
         message: String,
     },
+    ZoneCommand {
+        zone: Identifier,
+        command: ZoneCommand,
+    },
+    ZonesChanged,
 }
 
 #[derive(Debug, Clone)]

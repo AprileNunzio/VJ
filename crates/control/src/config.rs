@@ -8,6 +8,7 @@ pub struct ControlConfig {
     pub bind: SocketAddr,
     pub state_dir: PathBuf,
     pub tls_names: Vec<String>,
+    pub ui_dir: Option<PathBuf>,
 }
 
 impl ControlConfig {
@@ -19,12 +20,19 @@ impl ControlConfig {
                 .unwrap_or_else(|_| SocketAddr::from(([0, 0, 0, 0], 8443))),
             state_dir,
             tls_names: vec!["localhost".to_owned()],
+            ui_dir: None,
         }
     }
 
     #[must_use]
     pub fn with_bind(mut self, bind: SocketAddr) -> Self {
         self.bind = bind;
+        self
+    }
+
+    #[must_use]
+    pub fn with_ui_dir(mut self, dir: PathBuf) -> Self {
+        self.ui_dir = Some(dir);
         self
     }
 

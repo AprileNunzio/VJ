@@ -7,7 +7,7 @@ pub mod validation;
 
 pub use device::{Commissioned, Commissioner, PowerController};
 pub use error::{KernelError, KernelResult};
-pub use events::{EventBus, KernelEvent};
+pub use events::{EventBus, KernelEvent, ZoneCommand};
 pub use matrix::{Binding, CellAddress, Level, Matrix, MatrixDimensions, MatrixSnapshot};
 pub use module::{
     BoxFuture, Module, ModuleContext, ModuleDescriptor, ModuleKind, ModuleManifest, ModuleRegistry,

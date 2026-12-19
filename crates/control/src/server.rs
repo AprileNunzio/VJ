@@ -16,6 +16,7 @@ use serde_json::json;
 use std::future::Future;
 use std::net::SocketAddr;
 use std::time::Duration;
+use tower_http::services::ServeDir;
 
 const BODY_LIMIT_BYTES: usize = 64 * 1024;
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
@@ -38,7 +39,8 @@ async fn harden(request: Request, next: Next) -> Response {
     for (name, value) in SECURITY_HEADERS {
         response
             .headers_mut()
-            .insert(HeaderName::from_static(name), HeaderValue::from_static(value));
+            .entry(HeaderName::from_static(name))
+            .or_insert(HeaderValue::from_static(value));
     }
     response
 }
@@ -47,15 +49,44 @@ async fn health() -> Json<serde_json::Value> {
     Json(json!({ "status": "ok" }))
 }
 
+const UI_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+async fn ui_headers(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    headers.insert(
+        HeaderName::from_static("content-security-policy"),
+        HeaderValue::from_static(UI_CSP),
+    );
+    headers.insert(
+        HeaderName::from_static("cache-control"),
+        HeaderValue::from_static("no-cache"),
+    );
+    response
+}
+
+fn ui_router(dir: &std::path::Path) -> Router<ControlState> {
+    Router::new()
+        .fallback_service(ServeDir::new(dir).append_index_html_on_directories(true))
+        .layer(middleware::from_fn(ui_headers))
+}
+
 pub fn router(state: ControlState) -> Router {
+    router_with_ui(state, None)
+}
+
+pub fn router_with_ui(state: ControlState, ui_dir: Option<&std::path::Path>) -> Router {
     let protected = Router::new()
         .nest("/api/v1", api::routes())
         .route("/mcp", post(mcp::handle))
         .route_layer(middleware::from_fn_with_state(state.clone(), authenticate));
-    Router::new()
+    let mut app = Router::new()
         .route("/api/v1/health", get(health))
-        .merge(protected)
-        .layer(DefaultBodyLimit::max(BODY_LIMIT_BYTES))
+        .merge(protected);
+    if let Some(dir) = ui_dir {
+        app = app.merge(ui_router(dir));
+    }
+    app.layer(DefaultBodyLimit::max(BODY_LIMIT_BYTES))
         .layer(middleware::from_fn(harden))
         .with_state(state)
 }
@@ -76,7 +107,10 @@ pub async fn serve(
     tracing::info!(address = %config.bind, "control server listening (https)");
     axum_server::bind_rustls(config.bind, tls)
         .handle(handle)
-        .serve(router(state).into_make_service_with_connect_info::<SocketAddr>())
+        .serve(
+            router_with_ui(state, config.ui_dir.as_deref())
+                .into_make_service_with_connect_info::<SocketAddr>(),
+        )
         .await
         .map_err(|error| ControlError::Transport(error.to_string()))
 }

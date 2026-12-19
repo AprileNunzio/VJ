@@ -1,9 +1,5 @@
 import { LitElement, css, html } from "lit";
-import { errorChannel } from "../../core/errors/error-channel.ts";
-import type { SystemInfo } from "../../core/ipc/contracts.ts";
-import { loadSystemInfo } from "./boot.service.ts";
-
-export type BootOutcome = { readonly online: true; readonly info: SystemInfo } | { readonly online: false };
+import { boot, type BootOutcome } from "./boot.service.ts";
 
 export class VjBootPage extends LitElement {
   static override styles = css`
@@ -38,13 +34,7 @@ export class VjBootPage extends LitElement {
   `;
 
   override async firstUpdated(): Promise<void> {
-    const outcome = await loadSystemInfo().then(
-      (info): BootOutcome => ({ online: true, info }),
-      (cause: unknown): BootOutcome => {
-        errorChannel.report(cause);
-        return { online: false };
-      },
-    );
+    const outcome: BootOutcome = await boot();
     this.dispatchEvent(new CustomEvent<BootOutcome>("booted", { detail: outcome, bubbles: true, composed: true }));
   }
 

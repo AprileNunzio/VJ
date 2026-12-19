@@ -25,6 +25,13 @@ struct ModuleArgs {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ZoneArgs {
+    zone: String,
+    command: vj_kernel::ZoneCommand,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct PowerArgs {
     device: String,
     on: bool,
@@ -76,6 +83,10 @@ pub fn list() -> Value {
             "description": "kind is one of dmxChannel (universe, channel), cue (cue), clip (clip), parameter (name)"
         }
     });
+    let zone = json!({
+        "zone": { "type": "string" },
+        "command": { "type": "object", "description": "kind is play, pause, next, previous or setAudio (with enabled)" }
+    });
     let power = json!({ "device": { "type": "string" }, "on": { "type": "boolean" } });
     json!({ "tools": [
         tool("list_modules", "List every module with its state and matrix size", &json!({}), &[]),
@@ -87,6 +98,8 @@ pub fn list() -> Value {
         tool("list_devices", "List registered devices such as Matter projectors", &json!({}), &[]),
         tool("set_device_power", "Switch a device on or off", &power, &["device", "on"]),
         tool("list_schedules", "List automatic start schedules", &json!({}), &[]),
+        tool("list_zones", "List mapper zones with their playlists", &json!({}), &[]),
+        tool("zone_command", "Send play, pause, next, previous or setAudio to a zone", &zone, &["zone", "command"]),
     ]})
 }
 
@@ -157,6 +170,15 @@ pub async fn call(state: &ControlState, principal: &Principal, params: Value) ->
         "list_schedules" => ops::list_schedules(state, principal)
             .await
             .and_then(|items| to_json(&items)),
+        "list_zones" => ops::list_zones(state, principal)
+            .await
+            .and_then(|zones| to_json(&zones)),
+        "zone_command" => {
+            let ZoneArgs { zone, command } = arguments(args)?;
+            ops::zone_command(state, principal, &zone, command)
+                .await
+                .map(|()| json!({ "ok": true }))
+        }
         "set_device_power" => {
             let PowerArgs { device, on } = arguments(args)?;
             ops::set_device_power(state, principal, &device, on)
