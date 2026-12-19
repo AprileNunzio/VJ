@@ -1,0 +1,87 @@
+use axum::Json;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use serde_json::json;
+use vj_kernel::KernelError;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ControlError {
+    #[error("authentication required")]
+    Unauthorized,
+    #[error("insufficient permissions")]
+    Forbidden,
+    #[error("too many requests")]
+    RateLimited,
+    #[error("resource not found")]
+    NotFound,
+    #[error("invalid request: {0}")]
+    BadRequest(&'static str),
+    #[error(transparent)]
+    Kernel(#[from] KernelError),
+    #[error("storage failure")]
+    Storage(#[from] vj_vault::VaultError),
+    #[error("transport failure: {0}")]
+    Transport(String),
+}
+
+pub type ControlResult<T> = Result<T, ControlError>;
+
+impl ControlError {
+    #[must_use]
+    pub const fn status(&self) -> StatusCode {
+        match self {
+            Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Forbidden => StatusCode::FORBIDDEN,
+            Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
+            Self::NotFound | Self::Kernel(KernelError::ModuleNotFound(_)) => StatusCode::NOT_FOUND,
+            Self::BadRequest(_)
+            | Self::Kernel(KernelError::InvalidInput { .. } | KernelError::CellOutOfBounds { .. }) => {
+                StatusCode::BAD_REQUEST
+            }
+            Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
+                StatusCode::CONFLICT
+            }
+            Self::Kernel(KernelError::ModuleFailure { .. }) => StatusCode::BAD_GATEWAY,
+            Self::Storage(_) | Self::Transport(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Unauthorized => "unauthorized",
+            Self::Forbidden => "forbidden",
+            Self::RateLimited => "rate_limited",
+            Self::NotFound => "not_found",
+            Self::BadRequest(_) => "bad_request",
+            Self::Kernel(error) => error.code(),
+            Self::Storage(_) => "storage_failure",
+            Self::Transport(_) => "transport_failure",
+        }
+    }
+
+    #[must_use]
+    pub fn public_message(&self) -> String {
+        match self {
+            Self::Storage(_) | Self::Transport(_) => "internal error".to_owned(),
+            Self::Kernel(KernelError::ModuleFailure { .. }) => "module reported a failure".to_owned(),
+            other => other.to_string(),
+        }
+    }
+}
+
+impl IntoResponse for ControlError {
+    fn into_response(self) -> Response {
+        if self.status().is_server_error() {
+            tracing::error!(error = %self, "request failed");
+        }
+        let body = json!({ "code": self.code(), "message": self.public_message() });
+        let mut response = (self.status(), Json(body)).into_response();
+        if matches!(self, Self::Unauthorized) {
+            response
+                .headers_mut()
+                .insert("www-authenticate", axum::http::HeaderValue::from_static("Bearer"));
+        }
+        response
+    }
+}

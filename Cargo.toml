@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 vj-kernel = { path = "crates/kernel" }
 vj-vault = { path = "crates/vault" }
+vj-control = { path = "crates/control" }
 tokio = { version = "1.54", features = ["sync", "rt-multi-thread", "macros", "time"] }
 thiserror = "2.0"
 serde = { version = "1.0", features = ["derive"] }
@@ -21,6 +22,13 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 chacha20poly1305 = "0.11"
 argon2 = "0.6"
 zeroize = { version = "1.9", features = ["derive"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "tokio", "query", "macros"] }
+axum-server = { version = "0.9", features = ["tls-rustls-ring"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring", "pem"] }
+sha2 = "0.11"
+subtle = "2.6"
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures-util = { version = "0.3", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

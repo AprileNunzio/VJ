@@ -44,4 +44,11 @@ done
 
 systemctl daemon-reload
 systemctl enable --now vj-headless.service
-printf 'VJ installato e avviato. Stato: systemctl status vj-headless\n'
+for _ in $(seq 1 20); do
+  [[ -s /var/lib/vj/bootstrap-admin-token ]] && break
+  sleep 0.5
+done
+printf 'VJ installato e avviato.\n'
+printf 'Interfaccia e API: https://%s:8443\n' "$(hostname -f 2>/dev/null || hostname)"
+printf 'Token amministratore iniziale: sudo cat /var/lib/vj/bootstrap-admin-token\n'
+printf 'Stato del servizio: systemctl status vj-headless\n'
