@@ -138,7 +138,7 @@ async fn each_module_owns_an_independent_matrix() -> KernelResult<()> {
         )
         .await?;
     assert_eq!(registry.matrix(&first).await?.cells.len(), 1);
-    assert!(registry.matrix(&second).await?.cells.is_empty());
+    assert_eq!(registry.matrix(&second).await?.cells, Vec::new());
     Ok(())
 }
 
