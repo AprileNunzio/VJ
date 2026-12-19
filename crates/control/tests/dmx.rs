@@ -46,6 +46,11 @@ async fn dmx_frames_reach_the_artnet_target_and_reject_public_targets() -> TestR
     )
     .await?;
     assert_eq!(empty.status(), StatusCode::BAD_REQUEST);
+    let enttec = r#"{"id":"usb","kind":"dmx","name":"USB","config":{"protocol":"enttec","port":"/etc/passwd"}}"#;
+    let saved = send(&h.app, "PUT", "/api/v1/devices/usb", Some(&admin), Some(enttec)).await?;
+    assert_eq!(saved.status(), StatusCode::NO_CONTENT);
+    let bad_port = send(&h.app, "POST", "/api/v1/dmx/usb/frame", Some(&control), Some(r#"{"slots":[1]}"#)).await?;
+    assert_eq!(bad_port.status(), StatusCode::BAD_REQUEST);
     let Ok(receiver) = tokio::net::UdpSocket::bind("127.0.0.1:6454").await else {
         return Ok(());
     };

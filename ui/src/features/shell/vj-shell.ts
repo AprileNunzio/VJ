@@ -3,6 +3,7 @@ import "../../design-system/components/navigation/vj-adaptive-nav.ts";
 import "../../design-system/components/snackbar/vj-snackbar.ts";
 import "../boot/vj-boot-page.ts";
 import "../nodes/vj-nodes-page.ts";
+import "../video/vj-video-page.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { startShowSync } from "../animations/show/sync.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
@@ -106,6 +107,8 @@ export class VjShell extends LitElement {
     switch (this.route.id) {
       case "nodes":
         return html`<vj-nodes-page></vj-nodes-page>`;
+      case "video":
+        return html`<vj-video-page></vj-video-page>`;
       case "gallery":
         return html`<vj-gallery-page></vj-gallery-page>`;
       case "show":

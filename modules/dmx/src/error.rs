@@ -8,6 +8,12 @@ pub enum DmxError {
     InvalidLength,
     #[error("universe out of range")]
     InvalidUniverse,
+    #[error("invalid serial port")]
+    InvalidPort,
+    #[error("serial error: {0}")]
+    Serial(#[from] serialport::Error),
+    #[error("worker failure")]
+    Worker,
     #[error("network error: {0}")]
     Io(#[from] io::Error),
 }

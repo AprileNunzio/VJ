@@ -15,7 +15,7 @@ export const ROUTES: readonly RouteDefinition[] = [
   { id: "gallery", label: "Galleria", glyph: "✧" },
   { id: "show", label: "Scaletta", glyph: "☰" },
   { id: "lights", label: "Luci", glyph: "✦", upcoming: "Universi DMX, fixture, scene e cue." },
-  { id: "video", label: "Video", glyph: "▶", upcoming: "Mixer con preview, program, transizioni e mapping." },
+  { id: "video", label: "Video", glyph: "▶" },
 ];
 
 export const resolveRoute = (hash: string): RouteDefinition => {

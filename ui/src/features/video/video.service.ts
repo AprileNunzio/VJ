@@ -1,0 +1,60 @@
+import { apiFetch, apiJson } from "../../core/ipc/http-bridge.ts";
+
+export interface MediaFile {
+  readonly name: string;
+  readonly bytes: number;
+}
+
+export type Pattern = "smpte" | "ball" | "snow" | "checkers";
+
+export type VideoSource =
+  | { readonly kind: "file"; readonly name: string }
+  | { readonly kind: "testPattern"; readonly pattern: Pattern };
+
+export type VideoOutput =
+  | { readonly kind: "display" }
+  | { readonly kind: "srt"; readonly host: string; readonly port: number; readonly latencyMs: number; readonly bitrateKbps: number }
+  | { readonly kind: "rtmp"; readonly url: string; readonly bitrateKbps: number };
+
+export interface Mapping {
+  readonly rotate: number;
+  readonly flipHorizontal: boolean;
+  readonly flipVertical: boolean;
+}
+
+export interface PipelineSpec {
+  readonly source: VideoSource;
+  readonly output: VideoOutput;
+  readonly width: number;
+  readonly height: number;
+  readonly fps: number;
+  readonly mapping: Mapping;
+}
+
+export interface JobStatus {
+  readonly id: string;
+  readonly state: "running" | "finished" | "failed";
+  readonly spec: PipelineSpec;
+}
+
+const encode = encodeURIComponent;
+
+export const listMedia = (): Promise<MediaFile[]> => apiJson<MediaFile[]>("/video/media");
+
+export const listJobs = (): Promise<JobStatus[]> => apiJson<JobStatus[]>("/video/jobs");
+
+export const uploadMedia = async (file: File): Promise<void> => {
+  await apiFetch(`/video/media/${encode(file.name)}`, { method: "PUT", body: file });
+};
+
+export const deleteMedia = async (name: string): Promise<void> => {
+  await apiFetch(`/video/media/${encode(name)}`, { method: "DELETE" });
+};
+
+export const startJob = async (id: string, spec: PipelineSpec): Promise<void> => {
+  await apiFetch(`/video/jobs/${encode(id)}`, { method: "PUT", body: JSON.stringify(spec) });
+};
+
+export const stopJob = async (id: string): Promise<void> => {
+  await apiFetch(`/video/jobs/${encode(id)}`, { method: "DELETE" });
+};

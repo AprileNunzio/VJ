@@ -7,7 +7,7 @@ use axum::http::StatusCode;
 use axum::{Extension, Json};
 use serde::Deserialize;
 use std::net::IpAddr;
-use vj_dmx::{ArtNetSender, DmxFrame, SacnSender};
+use vj_dmx::{ArtNetSender, DmxFrame, SacnSender, send_enttec_pro};
 use vj_kernel::Identifier;
 use vj_vault::random_array;
 
@@ -48,7 +48,7 @@ pub async fn frame(
         .get("universe")
         .and_then(serde_json::Value::as_u64)
         .and_then(|value| u16::try_from(value).ok())
-        .ok_or(ControlError::BadRequest("dmx device universe"))?;
+        .unwrap_or(0);
     let protocol = config.get("protocol").and_then(serde_json::Value::as_str);
     let frame = DmxFrame::new(&request.slots)?;
     match protocol {
@@ -72,6 +72,13 @@ pub async fn frame(
                 .await?
                 .send(universe, priority, &frame)
                 .await?;
+        }
+        Some("enttec") => {
+            let port = config
+                .get("port")
+                .and_then(serde_json::Value::as_str)
+                .ok_or(ControlError::BadRequest("dmx device port"))?;
+            send_enttec_pro(port, &frame).await?;
         }
         _ => return Err(ControlError::BadRequest("dmx device protocol")),
     }

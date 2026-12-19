@@ -7,8 +7,9 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-tokio = { workspace = true, features = ["net"] }
+tokio = { workspace = true, features = ["net", "rt"] }
 thiserror.workspace = true
+serialport.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt", "macros", "net", "time"] }

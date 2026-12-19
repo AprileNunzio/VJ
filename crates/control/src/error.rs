@@ -51,7 +51,11 @@ impl ControlError {
             | Self::Database(StoreError::NotFound) => StatusCode::NOT_FOUND,
             Self::BadRequest(_)
             | Self::Remote(vj_remote::RemoteError::Invalid(_))
-            | Self::Dmx(vj_dmx::DmxError::InvalidLength | vj_dmx::DmxError::InvalidUniverse)
+            | Self::Dmx(
+                vj_dmx::DmxError::InvalidLength
+                | vj_dmx::DmxError::InvalidUniverse
+                | vj_dmx::DmxError::InvalidPort,
+            )
             | Self::Schedule(_)
             | Self::Kernel(KernelError::InvalidInput { .. } | KernelError::CellOutOfBounds { .. })
             | Self::Database(StoreError::Invalid(_) | StoreError::Kernel(_) | StoreError::Schedule(_)) => {
@@ -68,7 +72,9 @@ impl ControlError {
             Self::Video(vj_video::VideoError::Invalid(_)) => StatusCode::BAD_REQUEST,
             Self::Kernel(KernelError::ModuleFailure { .. })
             | Self::Remote(_)
-            | Self::Dmx(vj_dmx::DmxError::Io(_)) => StatusCode::BAD_GATEWAY,
+            | Self::Dmx(vj_dmx::DmxError::Io(_) | vj_dmx::DmxError::Serial(_) | vj_dmx::DmxError::Worker) => {
+                StatusCode::BAD_GATEWAY
+            }
             Self::Storage(_)
             | Self::Transport(_)
             | Self::Database(_)
