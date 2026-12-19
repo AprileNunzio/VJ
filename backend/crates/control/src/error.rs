@@ -29,6 +29,8 @@ pub enum ControlError {
     Remote(#[from] vj_remote::RemoteError),
     #[error("video failure: {0}")]
     Video(#[from] vj_video::VideoError),
+    #[error("chromecast failure: {0}")]
+    Cast(#[from] vj_chromecast::CastError),
     #[error("dmx output failure: {0}")]
     Dmx(#[from] vj_dmx::DmxError),
     #[error("transport failure: {0}")]
@@ -51,6 +53,7 @@ impl ControlError {
             | Self::Database(StoreError::NotFound) => StatusCode::NOT_FOUND,
             Self::BadRequest(_)
             | Self::Remote(vj_remote::RemoteError::Invalid(_))
+            | Self::Cast(vj_chromecast::CastError::Invalid(_))
             | Self::Dmx(
                 vj_dmx::DmxError::InvalidLength
                 | vj_dmx::DmxError::InvalidUniverse
@@ -72,6 +75,7 @@ impl ControlError {
             Self::Video(vj_video::VideoError::Invalid(_)) => StatusCode::BAD_REQUEST,
             Self::Kernel(KernelError::ModuleFailure { .. })
             | Self::Remote(_)
+            | Self::Cast(_)
             | Self::Dmx(vj_dmx::DmxError::Io(_) | vj_dmx::DmxError::Serial(_) | vj_dmx::DmxError::Worker) => {
                 StatusCode::BAD_GATEWAY
             }
@@ -94,6 +98,7 @@ impl ControlError {
             Self::Storage(_) => "storage_failure",
             Self::Remote(_) => "remote_node_failure",
             Self::Dmx(_) => "dmx_failure",
+            Self::Cast(_) => "chromecast_failure",
             Self::Video(_) => "video_failure",
             Self::Database(StoreError::Invalid(_)) => "invalid_input",
             Self::Database(_) => "database_failure",

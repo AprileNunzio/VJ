@@ -106,6 +106,18 @@ pub const ENDPOINTS: &[Endpoint] = &[
         "control",
         "Send a DMX frame, body {slots}",
     ),
+    endpoint(
+        "POST",
+        "/cast/play",
+        "control",
+        "Play an HLS stream on a Chromecast, body {address,url}",
+    ),
+    endpoint(
+        "POST",
+        "/cast/stop",
+        "control",
+        "Stop the Chromecast app, body {address}",
+    ),
     endpoint("GET", "/video/media", "read", "Uploaded media files"),
     endpoint("PUT", "/video/media/{name}", "control", "Upload a media file"),
     endpoint("DELETE", "/video/media/{name}", "control", "Delete a media file"),

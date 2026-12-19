@@ -9,6 +9,6 @@ mod validate;
 
 pub use error::{VideoError, VideoResult};
 pub use media::{MediaFile, MediaLibrary, Upload};
-pub use pipeline::build_arguments;
+pub use pipeline::{build_arguments, hls_root};
 pub use runner::{JobState, JobStatus, VideoRunner};
 pub use spec::{Blend, Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};

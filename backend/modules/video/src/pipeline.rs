@@ -1,6 +1,6 @@
 use crate::error::{VideoError, VideoResult};
 use crate::spec::{Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
-use crate::validate::{host, media_name, ndi_name, quote, rtmp_url, whip_url};
+use crate::validate::{hls_name, host, media_name, ndi_name, quote, rtmp_url, whip_url};
 use crate::{blend, homography};
 use std::path::Path;
 
@@ -181,7 +181,31 @@ fn encoder(bitrate_kbps: u32) -> VideoResult<Vec<String>> {
     ])
 }
 
-fn output(output: &Output) -> VideoResult<Vec<String>> {
+#[must_use]
+pub fn hls_root(media_dir: &Path) -> std::path::PathBuf {
+    media_dir.join(".hls")
+}
+
+fn hls_stages(name: &str, bitrate_kbps: u32, media_dir: &Path) -> VideoResult<Vec<String>> {
+    let directory = hls_root(media_dir).join(hls_name(name)?);
+    std::fs::create_dir_all(&directory)?;
+    let base = directory
+        .to_str()
+        .ok_or(VideoError::Invalid("media path"))?
+        .replace('\\', "/");
+    let mut stages = encoder(bitrate_kbps)?;
+    stages.extend([
+        "hlssink2".into(),
+        format!("location={}", quote(&format!("{base}/segment%05d.ts"))),
+        format!("playlist-location={}", quote(&format!("{base}/index.m3u8"))),
+        "target-duration=2".into(),
+        "max-files=6".into(),
+        "playlist-length=4".into(),
+    ]);
+    Ok(stages)
+}
+
+fn output(output: &Output, media_dir: &Path) -> VideoResult<Vec<String>> {
     match output {
         Output::Display => Ok(vec!["autovideosink".into()]),
         Output::Srt {
@@ -227,6 +251,7 @@ fn output(output: &Output) -> VideoResult<Vec<String>> {
             "!".into(),
             "combiner.audio".into(),
         ]),
+        Output::Hls { name, bitrate_kbps } => hls_stages(name, *bitrate_kbps, media_dir),
         Output::Whip { url } => Ok(vec![
             "whipclientsink".into(),
             format!("signaller::whip-endpoint={}", quote(whip_url(url)?)),
@@ -256,7 +281,7 @@ fn tail(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
         media_dir,
     )?);
     arguments.extend(["!".into(), "videoconvert".into(), "!".into()]);
-    arguments.extend(output(&spec.output)?);
+    arguments.extend(output(&spec.output, media_dir)?);
     Ok(arguments)
 }
 

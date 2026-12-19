@@ -92,3 +92,15 @@ pub fn whip_url(url: &str) -> VideoResult<&str> {
         Err(VideoError::Invalid("whip url"))
     }
 }
+
+pub fn hls_name(name: &str) -> VideoResult<&str> {
+    let safe = (16..=64).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    if safe {
+        Ok(name)
+    } else {
+        Err(VideoError::Invalid("hls name"))
+    }
+}

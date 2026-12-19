@@ -27,7 +27,8 @@ export type VideoOutput =
   | { readonly kind: "srt"; readonly host: string; readonly port: number; readonly latencyMs: number; readonly bitrateKbps: number }
   | { readonly kind: "rtmp"; readonly url: string; readonly bitrateKbps: number }
   | { readonly kind: "ndi"; readonly name: string }
-  | { readonly kind: "whip"; readonly url: string };
+  | { readonly kind: "whip"; readonly url: string }
+  | { readonly kind: "hls"; readonly name: string; readonly bitrateKbps: number };
 
 export interface Blend {
   readonly left: number;
@@ -80,4 +81,12 @@ export const startJob = async (id: string, spec: PipelineSpec): Promise<void> =>
 
 export const stopJob = async (id: string): Promise<void> => {
   await apiFetch(`/video/jobs/${encode(id)}`, { method: "DELETE" });
+};
+
+export const castPlay = async (address: string, url: string): Promise<void> => {
+  await apiFetch("/cast/play", { method: "POST", body: JSON.stringify({ address, url }) });
+};
+
+export const castStop = async (address: string): Promise<void> => {
+  await apiFetch("/cast/stop", { method: "POST", body: JSON.stringify({ address }) });
 };

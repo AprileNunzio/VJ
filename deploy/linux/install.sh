@@ -160,5 +160,6 @@ for _ in $(seq 1 20); do
 done
 printf 'VJ installato e avviato.\n'
 printf 'Interfaccia e API: https://%s:8443\n' "$(hostname -f 2>/dev/null || hostname)"
+printf 'Streaming HLS per Chromecast: http://%s:8090 (solo rete locale)\n' "$(hostname -f 2>/dev/null || hostname)"
 printf 'Token amministratore iniziale: sudo cat /var/lib/vj/bootstrap-admin-token\n'
 printf 'Stato del servizio: systemctl status vj-headless\n'

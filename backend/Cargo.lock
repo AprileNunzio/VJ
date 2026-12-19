@@ -4523,6 +4523,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "vj-chromecast"
+version = "0.1.0"
+dependencies = [
+ "rustls",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-rustls",
+]
+
+[[package]]
 name = "vj-control"
 version = "0.1.0"
 dependencies = [
@@ -4543,6 +4555,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+ "vj-chromecast",
  "vj-dmx",
  "vj-kernel",
  "vj-remote",

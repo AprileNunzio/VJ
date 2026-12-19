@@ -70,6 +70,10 @@ pub enum Output {
     Whip {
         url: String,
     },
+    Hls {
+        name: String,
+        bitrate_kbps: u32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

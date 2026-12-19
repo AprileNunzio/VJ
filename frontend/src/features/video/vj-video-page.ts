@@ -24,9 +24,16 @@ import {
   startJob,
   stopJob,
   uploadMedia,
+  castPlay,
+  castStop,
 } from "./video.service.ts";
 
-type OutputKind = VideoOutput["kind"];
+type OutputKind = VideoOutput["kind"] | "chromecast";
+
+const CAST_SETTLE_MS = 6000;
+const HLS_PORT = 8090;
+
+const randomName = (): string => crypto.randomUUID();
 
 const slug = (value: string): string =>
   value
@@ -194,6 +201,7 @@ export class VjVideoPage extends LitElement {
     if (this.outputKind === "display") return { kind: "display" };
     if (this.outputKind === "ndi") return { kind: "ndi", name: this.target.trim() };
     if (this.outputKind === "whip") return { kind: "whip", url: this.target.trim() };
+    if (this.outputKind === "chromecast") return { kind: "hls", name: randomName(), bitrateKbps: 4000 };
     if (this.outputKind === "rtmp") return { kind: "rtmp", url: this.target.trim(), bitrateKbps: 4000 };
     const [host, port] = this.target.trim().split(":");
     const parsed = Number(port);
@@ -229,6 +237,7 @@ export class VjVideoPage extends LitElement {
     }
     return this.#run(async () => {
       await startJob(id, spec);
+      if (spec.output.kind === "hls") await this.#cast(spec.output.name);
       this.jobs = await listJobs();
       this.status = `Uscita ${id} avviata.`;
     });
@@ -244,8 +253,17 @@ export class VjVideoPage extends LitElement {
     return this.#launch(slug(this.outputName));
   }
 
+  async #cast(name: string): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, CAST_SETTLE_MS));
+    const url = `http://${location.hostname}:${HLS_PORT}/${name.replace(/[^a-z0-9-]/g, "")}/index.m3u8`;
+    await castPlay(this.target.trim(), url);
+  }
+
   #stop(job: JobStatus): Promise<void> {
     return this.#run(async () => {
+      if (job.spec.output.kind === "hls" && this.outputKind === "chromecast" && this.target.trim()) {
+        await castStop(this.target.trim());
+      }
       await stopJob(job.id);
       this.jobs = await listJobs();
     });
@@ -264,6 +282,7 @@ export class VjVideoPage extends LitElement {
     if (this.outputKind === "rtmp") return "rtmp://server/app/chiave";
     if (this.outputKind === "ndi") return "Nome della sorgente NDI";
     if (this.outputKind === "whip") return "https://server/whip/chiave";
+    if (this.outputKind === "chromecast") return "Indirizzo IP del Chromecast, per esempio 192.168.1.40";
     return "";
   }
 
@@ -307,6 +326,7 @@ export class VjVideoPage extends LitElement {
             <option value="rtmp">RTMP</option>
             <option value="ndi">NDI</option>
             <option value="whip">WebRTC (WHIP)</option>
+            <option value="chromecast">Chromecast</option>
           </select>
         </label>
         ${this.outputKind === "display" ? "" : html`<vj-text-field label="Indirizzo" placeholder=${this.#placeholder()} .value=${this.target} @valuechange=${(e: CustomEvent<string>) => (this.target = e.detail)}></vj-text-field>`}

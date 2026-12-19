@@ -367,3 +367,35 @@ fn edge_blend_rejects_overlapping_edges() {
     spec.mapping.blend.left = u16::MAX;
     assert!(vj_video::build_arguments(&spec, dir.path()).is_err());
 }
+
+#[test]
+fn hls_output_writes_into_the_hidden_directory() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let spec = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Hls {
+            name: "0123456789abcdef-secret".into(),
+            bitrate_kbps: 2000,
+        },
+    );
+    let arguments = build_arguments(&spec, dir.path()).expect("arguments");
+    assert!(arguments.iter().any(|argument| argument == "hlssink2"));
+    assert!(dir.path().join(".hls/0123456789abcdef-secret").is_dir());
+}
+
+#[test]
+fn hls_output_rejects_guessable_names() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let spec = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Hls {
+            name: "../x".into(),
+            bitrate_kbps: 2000,
+        },
+    );
+    assert!(build_arguments(&spec, dir.path()).is_err());
+}

@@ -94,6 +94,18 @@ impl Engine {
             wait_for_stop(stopped.clone()),
         ));
 
+        let hls_directory = vj_video::hls_root(&config.control.state_dir.join("media"));
+        tokio::fs::create_dir_all(&hls_directory)
+            .await
+            .map_err(|e| e.to_string())?;
+        let hls_address = config.hls_bind;
+        let hls_stop = wait_for_stop(stopped.clone());
+        let hls = tokio::spawn(async move {
+            if let Err(error) = vj_control::hls::serve(hls_address, &hls_directory, hls_stop).await {
+                tracing::error!(error = %error, "hls server stopped");
+            }
+        });
+
         let control = config.control.clone();
         let server = tokio::spawn(async move { serve(&control, state, &key, wait_for_stop(stopped)).await });
 
@@ -101,6 +113,9 @@ impl Engine {
         tracing::info!("shutdown requested");
         if stop.send(true).is_err() {
             tracing::debug!("all shutdown listeners already stopped");
+        }
+        if let Err(error) = hls.await {
+            tracing::error!(error = %error, "hls task failed");
         }
         if let Err(error) = lighting.await {
             tracing::error!(error = %error, "lighting task failed");

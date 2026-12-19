@@ -1,3 +1,4 @@
+mod cast;
 pub mod catalog;
 mod devices;
 mod dmx;
@@ -49,6 +50,8 @@ pub fn routes() -> Router<ControlState> {
             axum::routing::put(video::start).delete(video::stop),
         )
         .route("/dmx/{id}/frame", post(dmx::frame))
+        .route("/cast/play", post(cast::play))
+        .route("/cast/stop", post(cast::stop))
         .route("/nodes", get(nodes::list))
         .route("/nodes/probe", post(nodes::probe))
         .route(

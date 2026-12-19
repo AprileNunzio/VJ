@@ -7,12 +7,14 @@ use vj_control::ControlConfig;
 const DEFAULT_STATE_DIR: &str = "./vj-state";
 const DEFAULT_MATTER_URL: &str = "ws://127.0.0.1:5580/ws";
 const INSTALLED_UI_DIR: &str = "/usr/local/share/vj/ui";
+const DEFAULT_HLS_BIND: &str = "0.0.0.0:8090";
 const DEV_UI_DIR: &str = "./frontend/dist";
 
 #[derive(Debug, Clone)]
 pub struct EngineConfig {
     pub control: ControlConfig,
     pub matter_url: String,
+    pub hls_bind: SocketAddr,
 }
 
 impl EngineConfig {
@@ -25,6 +27,7 @@ impl EngineConfig {
         Self {
             control,
             matter_url: env::var("VJ_MATTER_URL").unwrap_or_else(|_| DEFAULT_MATTER_URL.to_owned()),
+            hls_bind: hls_bind().unwrap_or_else(|_| SocketAddr::from(([0, 0, 0, 0], 8090))),
         }
     }
 
@@ -46,8 +49,15 @@ impl EngineConfig {
         Ok(Self {
             control,
             matter_url: env::var("VJ_MATTER_URL").unwrap_or_else(|_| DEFAULT_MATTER_URL.to_owned()),
+            hls_bind: hls_bind()?,
         })
     }
+}
+
+fn hls_bind() -> Result<SocketAddr, String> {
+    let raw = env::var("VJ_HLS_BIND").unwrap_or_else(|_| DEFAULT_HLS_BIND.to_owned());
+    raw.parse()
+        .map_err(|_| format!("VJ_HLS_BIND is not a socket address: {raw}"))
 }
 
 fn ui_dir() -> Option<PathBuf> {

@@ -5,6 +5,7 @@ pub mod bootstrap;
 pub mod config;
 pub mod dmx_output;
 pub mod error;
+pub mod hls;
 pub mod logs;
 pub mod mcp;
 pub mod ops;
