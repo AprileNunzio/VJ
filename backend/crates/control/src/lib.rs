@@ -3,6 +3,7 @@ pub mod audit;
 pub mod auth;
 pub mod bootstrap;
 pub mod config;
+pub mod dmx_output;
 pub mod error;
 pub mod logs;
 pub mod mcp;

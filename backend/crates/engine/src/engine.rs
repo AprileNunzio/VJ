@@ -1,5 +1,5 @@
 use crate::config::EngineConfig;
-use crate::{executor, matter};
+use crate::{executor, lighting, matter};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -88,6 +88,12 @@ impl Engine {
         .with_signal(Arc::clone(&state.schedule_changed));
         let scheduling = tokio::spawn(scheduler.run(wait_for_stop(stopped.clone())));
 
+        let lighting = tokio::spawn(lighting::run(
+            state.clone(),
+            Arc::clone(&registry),
+            wait_for_stop(stopped.clone()),
+        ));
+
         let control = config.control.clone();
         let server = tokio::spawn(async move { serve(&control, state, &key, wait_for_stop(stopped)).await });
 
@@ -95,6 +101,9 @@ impl Engine {
         tracing::info!("shutdown requested");
         if stop.send(true).is_err() {
             tracing::debug!("all shutdown listeners already stopped");
+        }
+        if let Err(error) = lighting.await {
+            tracing::error!(error = %error, "lighting task failed");
         }
         if let Err(error) = scheduling.await {
             tracing::error!(error = %error, "scheduler task failed");

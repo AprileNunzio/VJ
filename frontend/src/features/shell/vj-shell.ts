@@ -2,6 +2,8 @@ import { LitElement, css, html } from "lit";
 import "../../design-system/components/navigation/vj-adaptive-nav.ts";
 import "../../design-system/components/snackbar/vj-snackbar.ts";
 import "../boot/vj-boot-page.ts";
+import "../controllers/vj-controllers-page.ts";
+import "../lights/vj-lights-page.ts";
 import "../nodes/vj-nodes-page.ts";
 import "../video/vj-video-page.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
@@ -109,6 +111,10 @@ export class VjShell extends LitElement {
         return html`<vj-nodes-page></vj-nodes-page>`;
       case "video":
         return html`<vj-video-page></vj-video-page>`;
+      case "lights":
+        return html`<vj-lights-page></vj-lights-page>`;
+      case "controllers":
+        return html`<vj-controllers-page></vj-controllers-page>`;
       case "gallery":
         return html`<vj-gallery-page></vj-gallery-page>`;
       case "show":

@@ -1,6 +1,6 @@
 import type { NavigationItem } from "../../design-system/components/navigation/navigation-item.ts";
 
-export type RouteId = "devices" | "nodes" | "gallery" | "show" | "lights" | "video";
+export type RouteId = "devices" | "nodes" | "controllers" | "gallery" | "show" | "lights" | "video";
 
 export interface RouteDefinition extends NavigationItem {
   readonly id: RouteId;
@@ -14,7 +14,8 @@ export const ROUTES: readonly RouteDefinition[] = [
   { id: "nodes", label: "Proiettori", glyph: "⌁" },
   { id: "gallery", label: "Galleria", glyph: "✧" },
   { id: "show", label: "Scaletta", glyph: "☰" },
-  { id: "lights", label: "Luci", glyph: "✦", upcoming: "Universi DMX, fixture, scene e cue." },
+  { id: "lights", label: "Luci", glyph: "✦" },
+  { id: "controllers", label: "Controller", glyph: "▦" },
   { id: "video", label: "Video", glyph: "▶" },
 ];
 

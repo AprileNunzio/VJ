@@ -1,6 +1,7 @@
 mod config;
 mod engine;
 mod executor;
+pub mod lighting;
 mod logging;
 mod matter;
 
