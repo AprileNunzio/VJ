@@ -16,6 +16,18 @@ pub struct EngineConfig {
 }
 
 impl EngineConfig {
+    #[must_use]
+    pub fn for_desktop(state_dir: PathBuf, ui_dir: Option<PathBuf>) -> Self {
+        let mut control = ControlConfig::new(state_dir).with_tls_names(tls_names());
+        if let Some(dir) = ui_dir.filter(|dir| dir.join("index.html").is_file()) {
+            control = control.with_ui_dir(dir);
+        }
+        Self {
+            control,
+            matter_url: env::var("VJ_MATTER_URL").unwrap_or_else(|_| DEFAULT_MATTER_URL.to_owned()),
+        }
+    }
+
     pub fn from_env() -> Result<Self, String> {
         let state_dir = env::var_os("STATE_DIRECTORY")
             .or_else(|| env::var_os("VJ_STATE_DIR"))

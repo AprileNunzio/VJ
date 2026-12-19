@@ -4269,6 +4269,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "vj-engine",
  "vj-kernel",
 ]
 

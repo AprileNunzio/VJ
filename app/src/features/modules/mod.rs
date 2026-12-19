@@ -21,11 +21,3 @@ pub async fn modules_stop(state: State<'_, AppState>, id: String) -> CommandResu
     state.registry.stop(&id).await?;
     Ok(())
 }
-
-pub async fn shutdown(state: &AppState) {
-    for (id, outcome) in state.registry.stop_all().await {
-        if let Err(error) = outcome {
-            tracing::error!(module = %id, error = %error, "module failed to stop during shutdown");
-        }
-    }
-}

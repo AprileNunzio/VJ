@@ -4,15 +4,16 @@ mod error;
 mod features;
 mod state;
 
+use features::engine::{self, EngineHandle};
 use features::{diagnostics, events, modules, system};
 use state::AppState;
+use std::sync::Mutex;
 use tauri::{Manager, RunEvent};
+use vj_engine::Engine;
 
 fn main() {
     diagnostics::install();
-    let state = AppState::new();
     let outcome = tauri::Builder::default()
-        .manage(state)
         .invoke_handler(tauri::generate_handler![
             system::system_info,
             modules::modules_list,
@@ -20,7 +21,11 @@ fn main() {
             modules::modules_stop,
         ])
         .setup(|app| {
+            let config = engine::config(app)?;
+            let engine = Engine::new(config);
+            app.manage(AppState::from_engine(&engine));
             events::forward(app.handle().clone());
+            app.manage(Mutex::new(engine::spawn(engine)));
             Ok(())
         })
         .build(tauri::generate_context!());
@@ -32,9 +37,13 @@ fn main() {
         }
     };
     application.run(|handle, event| {
-        if let RunEvent::Exit = event {
-            let state = handle.state::<AppState>();
-            tauri::async_runtime::block_on(modules::shutdown(&state));
+        if !matches!(event, RunEvent::Exit) {
+            return;
+        }
+        if let Some(engine) = handle.try_state::<Mutex<EngineHandle>>()
+            && let Ok(mut engine) = engine.lock()
+        {
+            engine.stop();
         }
     });
 }

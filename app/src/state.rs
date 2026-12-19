@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use vj_engine::Engine;
 use vj_kernel::{EventBus, ModuleRegistry};
 
 #[derive(Debug)]
@@ -8,9 +9,10 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new() -> Self {
-        let events = EventBus::default();
-        let registry = Arc::new(ModuleRegistry::new(events.clone()));
-        Self { events, registry }
+    pub fn from_engine(engine: &Engine) -> Self {
+        Self {
+            events: engine.events.clone(),
+            registry: Arc::clone(&engine.registry),
+        }
     }
 }

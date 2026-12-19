@@ -19,7 +19,7 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Vault cifrato per dati sensibili (XChaCha20-Poly1305, Argon2id) | Pronto |
 | Server di controllo HTTPS: API REST, token con permessi, MCP, flusso eventi | Pronto |
 | Motore senza interfaccia per Debian, servizio systemd isolato, installazione con un comando | Pronto |
-| Installer Windows e release automatiche a ogni push su `main` | Pronto |
+| Installer Windows con motore incorporato (HTTPS su 8443, regola firewall di rete privata) e release automatiche a ogni push su `main` | Pronto, non provato su Windows reale |
 | Galleria di 15 animazioni, scaletta, loop, audio e zone indipendenti (interfaccia) | Pronto, salvataggio locale nel browser |
 | Database interno SQLite: impostazioni, zone, pianificazioni, dispositivi, registro audit, segreti cifrati | Pronto |
 | Pianificatore automatico per orario, giorni, settimane, intervalli e periodi, con fusi orari | Pronto |
