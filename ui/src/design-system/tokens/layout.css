@@ -1,0 +1,38 @@
+:root {
+  --vj-space-1: 4px;
+  --vj-space-2: 8px;
+  --vj-space-3: 12px;
+  --vj-space-4: 16px;
+  --vj-space-5: 24px;
+  --vj-space-6: 32px;
+  --vj-touch-target: 48px;
+  --vj-pane-margin: var(--vj-space-4);
+}
+
+@media (min-width: 600px) {
+  :root {
+    --vj-pane-margin: var(--vj-space-5);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}

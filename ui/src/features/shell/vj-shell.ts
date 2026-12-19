@@ -1,0 +1,100 @@
+import { LitElement, css, html } from "lit";
+import "../../design-system/components/navigation/vj-adaptive-nav.ts";
+import "../../design-system/components/snackbar/vj-snackbar.ts";
+import "../boot/vj-boot-page.ts";
+import type { BootOutcome } from "../boot/vj-boot-page.ts";
+import "../modules/vj-modules-page.ts";
+import "../placeholder/vj-placeholder-page.ts";
+import { ROUTES, resolveRoute, type RouteDefinition } from "./routes.ts";
+
+export class VjShell extends LitElement {
+  static override properties = {
+    boot: { state: true },
+    route: { state: true },
+  };
+
+  static override styles = css`
+    :host {
+      display: block;
+      height: 100dvh;
+    }
+    .layout {
+      display: grid;
+      height: 100%;
+      grid-template-rows: 1fr auto;
+      grid-template-areas: "content" "nav";
+    }
+    vj-adaptive-nav {
+      grid-area: nav;
+    }
+    main {
+      grid-area: content;
+      overflow-y: auto;
+      padding: var(--vj-pane-margin);
+      padding-top: calc(var(--vj-pane-margin) + env(safe-area-inset-top));
+    }
+    .content {
+      max-width: 1440px;
+      margin-inline: auto;
+    }
+    @media (min-width: 600px) {
+      .layout {
+        grid-template-rows: 1fr;
+        grid-template-columns: auto 1fr;
+        grid-template-areas: "nav content";
+      }
+    }
+  `;
+
+  declare boot: BootOutcome | undefined;
+  declare route: RouteDefinition;
+  readonly #onHashChange = (): void => {
+    this.route = resolveRoute(location.hash);
+  };
+
+  constructor() {
+    super();
+    this.boot = undefined;
+    this.route = resolveRoute(location.hash);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener("hashchange", this.#onHashChange);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener("hashchange", this.#onHashChange);
+  }
+
+  #navigate(event: CustomEvent<string>): void {
+    location.hash = `/${event.detail}`;
+  }
+
+  #page(online: boolean) {
+    return this.route.upcoming
+      ? html`<vj-placeholder-page headline=${this.route.label} supporting=${this.route.upcoming}></vj-placeholder-page>`
+      : html`<vj-modules-page ?online=${online}></vj-modules-page>`;
+  }
+
+  override render() {
+    const snackbar = html`<vj-snackbar></vj-snackbar>`;
+    if (!this.boot) {
+      return html`<vj-boot-page @booted=${(event: CustomEvent<BootOutcome>) => (this.boot = event.detail)}></vj-boot-page>${snackbar}`;
+    }
+    return html`<div class="layout">
+        <vj-adaptive-nav .items=${ROUTES} selected=${this.route.id} @navigate=${this.#navigate}></vj-adaptive-nav>
+        <main><div class="content">${this.#page(this.boot.online)}</div></main>
+      </div>
+      ${snackbar}`;
+  }
+}
+
+customElements.define("vj-shell", VjShell);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "vj-shell": VjShell;
+  }
+}

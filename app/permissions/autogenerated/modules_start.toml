@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-modules-start"
+description = "Enables the modules_start command without any pre-configured scope."
+commands.allow = ["modules_start"]
+
+[[permission]]
+identifier = "deny-modules-start"
+description = "Denies the modules_start command without any pre-configured scope."
+commands.deny = ["modules_start"]

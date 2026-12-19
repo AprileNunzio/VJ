@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-modules-stop"
+description = "Enables the modules_stop command without any pre-configured scope."
+commands.allow = ["modules_stop"]
+
+[[permission]]
+identifier = "deny-modules-stop"
+description = "Denies the modules_stop command without any pre-configured scope."
+commands.deny = ["modules_stop"]
