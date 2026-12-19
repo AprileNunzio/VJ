@@ -34,9 +34,9 @@ jobs:
         working-directory: backend
       - run: |
           mkdir -p dist
-          cp backend/target/release/vj-headless deploy/linux/vj-headless.service deploy/linux/99-vj.rules dist/
+          cp backend/target/release/vj-headless deploy/linux/vj-headless.service deploy/linux/99-vj.rules deploy/linux/vj-gst-run.py dist/
           cp -r frontend/dist dist/ui
-          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service 99-vj.rules ui
+          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service 99-vj.rules vj-gst-run.py ui
       - uses: actions/upload-artifact@v4
         with:
           name: linux-headless

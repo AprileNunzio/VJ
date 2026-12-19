@@ -39,10 +39,12 @@ if [[ "${VJ_FORCE:-0}" != "1" && -r "${STATE_FILE}" && "$(cat "${STATE_FILE}")" 
   exit 0
 fi
 
-tar -xzf "${WORK_DIR}/${ARCHIVE}" -C "${WORK_DIR}" vj-headless vj-headless.service 99-vj.rules ui
+tar -xzf "${WORK_DIR}/${ARCHIVE}" -C "${WORK_DIR}" vj-headless vj-headless.service 99-vj.rules vj-gst-run.py ui
 install -m 0755 -o root -g root "${WORK_DIR}/vj-headless" "${BIN_DIR}/vj-headless"
 install -m 0644 -o root -g root "${WORK_DIR}/vj-headless.service" "${UNIT_PATH}"
 install -m 0644 -o root -g root "${WORK_DIR}/99-vj.rules" /etc/udev/rules.d/99-vj.rules
+install -d -m 0755 /usr/local/lib/vj
+install -m 0755 -o root -g root "${WORK_DIR}/vj-gst-run.py" /usr/local/lib/vj/vj-gst-run.py
 udevadm control --reload-rules >/dev/null 2>&1 || true
 udevadm trigger >/dev/null 2>&1 || true
 rm -rf /usr/local/share/vj/ui
@@ -67,6 +69,7 @@ install_video_stack() {
   [[ "${VJ_SKIP_VIDEO:-0}" == "1" ]] && return 0
   apt-get update -qq && apt-get install -y -qq gstreamer1.0-tools gstreamer1.0-plugins-base \
     gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
+    python3-gi gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 \
     || printf 'avviso: GStreamer non installato, uscite video non disponibili\n' >&2
   apt-get install -y -qq gstreamer1.0-plugins-rs >/dev/null 2>&1 \
     || printf 'avviso: plugin GStreamer Rust (WebRTC WHIP, NDI) non disponibile in questa Debian\n' >&2

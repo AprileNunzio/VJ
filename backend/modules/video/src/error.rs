@@ -16,6 +16,8 @@ pub enum VideoError {
     TooManyJobs,
     #[error("gstreamer is not installed on this node")]
     GstreamerMissing,
+    #[error("corner pin helper is not installed on this node")]
+    HelperMissing,
     #[error("io failure: {0}")]
     Io(#[from] io::Error),
 }

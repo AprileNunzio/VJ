@@ -145,7 +145,7 @@ fn mapping(mapping: Mapping, width: u16, height: u16) -> VideoResult<Vec<String>
     Ok(stages)
 }
 
-fn corner_pin(corners: [Corner; 4], width: u16, height: u16) -> VideoResult<Vec<String>> {
+fn pin_matrix_values(corners: [Corner; 4], width: u16, height: u16) -> VideoResult<[f64; 9]> {
     let limit = i32::from(MAX_DIMENSION) * 2;
     if corners
         .iter()
@@ -156,13 +156,24 @@ fn corner_pin(corners: [Corner; 4], width: u16, height: u16) -> VideoResult<Vec<
     let destination = corners.map(|corner| (f64::from(corner.x), f64::from(corner.y)));
     let (w, h) = (f64::from(width), f64::from(height));
     let source = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)];
-    let matrix = homography::solve(destination, source).ok_or(VideoError::Invalid("mapping corners"))?;
+    homography::solve(destination, source).ok_or(VideoError::Invalid("mapping corners"))
+}
+
+pub fn pin_matrix(spec: &PipelineSpec) -> VideoResult<Option<String>> {
+    spec.mapping
+        .corners
+        .map(|corners| pin_matrix_values(corners, spec.width, spec.height).map(homography::csv))
+        .transpose()
+}
+
+fn corner_pin(corners: [Corner; 4], width: u16, height: u16) -> VideoResult<Vec<String>> {
+    pin_matrix_values(corners, width, height)?;
     Ok(vec![
         "!".into(),
         "videoconvert".into(),
         "!".into(),
         "perspective".into(),
-        homography::format(matrix),
+        "name=pin".into(),
     ])
 }
 

@@ -282,7 +282,15 @@ fn corner_pin_adds_a_perspective_stage() {
     ]);
     let arguments = build_arguments(&pinned, Path::new("/media")).expect("pipeline");
     let joined = arguments.join(" ");
-    assert!(joined.contains("perspective matrix=\"<"));
+    assert!(joined.contains("perspective name=pin"));
+    assert_eq!(
+        vj_video::pin_matrix(&pinned)
+            .expect("matrix")
+            .expect("pinned")
+            .split(',')
+            .count(),
+        9
+    );
     pinned.mapping.corners = Some([Corner { x: 10, y: 10 }; 4]);
     assert!(build_arguments(&pinned, Path::new("/media")).is_err());
 }

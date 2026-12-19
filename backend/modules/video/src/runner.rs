@@ -1,6 +1,6 @@
 use crate::error::{VideoError, VideoResult};
 use crate::media::MediaLibrary;
-use crate::pipeline::build_arguments;
+use crate::pipeline::{build_arguments, pin_matrix};
 use crate::spec::{LayerSource, PipelineSpec, Source};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -10,6 +10,8 @@ use tokio::sync::Mutex;
 
 const MAX_JOBS: usize = 8;
 const GSTREAMER: &str = "gst-launch-1.0";
+const PYTHON: &str = "python3";
+const DEFAULT_HELPER: &str = "/usr/local/lib/vj/vj-gst-run.py";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,7 +76,19 @@ impl VideoRunner {
         if jobs.len() >= MAX_JOBS {
             return Err(VideoError::TooManyJobs);
         }
-        let child = Command::new(GSTREAMER)
+        let mut command = match pin_matrix(&spec)? {
+            Some(matrix) => {
+                let helper = std::env::var("VJ_GST_HELPER").unwrap_or_else(|_| DEFAULT_HELPER.to_owned());
+                if !std::path::Path::new(&helper).is_file() {
+                    return Err(VideoError::HelperMissing);
+                }
+                let mut command = Command::new(PYTHON);
+                command.arg(helper).arg("--matrix").arg(matrix).arg("--");
+                command
+            }
+            None => Command::new(GSTREAMER),
+        };
+        let child = command
             .args(&arguments)
             .stdin(Stdio::null())
             .stdout(Stdio::null())

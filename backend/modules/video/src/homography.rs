@@ -46,9 +46,9 @@ pub fn solve(destination: [(f64, f64); 4], source: [(f64, f64); 4]) -> Option<[f
     Some(matrix)
 }
 
-pub fn format(matrix: [f64; 9]) -> String {
+pub fn csv(matrix: [f64; 9]) -> String {
     let parts: Vec<String> = matrix.iter().map(|value| format!("{value:.10}")).collect();
-    format!("matrix=\"<{}>\"", parts.join(","))
+    parts.join(",")
 }
 
 #[cfg(test)]

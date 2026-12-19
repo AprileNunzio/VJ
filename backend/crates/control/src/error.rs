@@ -71,7 +71,9 @@ impl ControlError {
             Self::Video(vj_video::VideoError::MediaNotFound | vj_video::VideoError::JobNotFound) => {
                 StatusCode::NOT_FOUND
             }
-            Self::Video(vj_video::VideoError::GstreamerMissing) => StatusCode::SERVICE_UNAVAILABLE,
+            Self::Video(vj_video::VideoError::GstreamerMissing | vj_video::VideoError::HelperMissing) => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             Self::Video(vj_video::VideoError::Invalid(_)) => StatusCode::BAD_REQUEST,
             Self::Kernel(KernelError::ModuleFailure { .. })
             | Self::Remote(_)
