@@ -18,11 +18,16 @@ impl Fingerprint {
             return Err(RemoteError::Invalid("fingerprint"));
         }
         let mut bytes = [0_u8; 32];
-        for (target, pair) in bytes.iter_mut().zip(cleaned.chunks_exact(2)) {
-            let [high, low] = pair else {
-                return Err(RemoteError::Invalid("fingerprint"));
-            };
-            *target = (nibble(*high)? << 4) | nibble(*low)?;
+        for (index, target) in bytes.iter_mut().enumerate() {
+            let high = cleaned
+                .get(index * 2)
+                .copied()
+                .ok_or(RemoteError::Invalid("fingerprint"))?;
+            let low = cleaned
+                .get(index * 2 + 1)
+                .copied()
+                .ok_or(RemoteError::Invalid("fingerprint"))?;
+            *target = (nibble(high)? << 4) | nibble(low)?;
         }
         Ok(Self(bytes))
     }
