@@ -62,3 +62,33 @@ pub fn quote(value: &str) -> String {
     quoted.push('"');
     quoted
 }
+
+pub fn ndi_name(name: &str) -> VideoResult<&str> {
+    let safe = !name.is_empty()
+        && name.len() <= 63
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'-' | b'_'));
+    if safe {
+        Ok(name)
+    } else {
+        Err(VideoError::Invalid("ndi name"))
+    }
+}
+
+pub fn whip_url(url: &str) -> VideoResult<&str> {
+    let rest = url
+        .strip_prefix("https://")
+        .ok_or(VideoError::Invalid("whip url"))?;
+    let safe = !rest.is_empty()
+        && url.len() <= 512
+        && rest.bytes().all(|b| {
+            b.is_ascii_alphanumeric()
+                || matches!(b, b'.' | b'-' | b'_' | b'/' | b':' | b'?' | b'=' | b'&' | b'%')
+        });
+    if safe {
+        Ok(url)
+    } else {
+        Err(VideoError::Invalid("whip url"))
+    }
+}

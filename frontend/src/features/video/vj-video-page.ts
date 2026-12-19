@@ -189,6 +189,8 @@ export class VjVideoPage extends LitElement {
 
   #output(): VideoOutput | undefined {
     if (this.outputKind === "display") return { kind: "display" };
+    if (this.outputKind === "ndi") return { kind: "ndi", name: this.target.trim() };
+    if (this.outputKind === "whip") return { kind: "whip", url: this.target.trim() };
     if (this.outputKind === "rtmp") return { kind: "rtmp", url: this.target.trim(), bitrateKbps: 4000 };
     const [host, port] = this.target.trim().split(":");
     const parsed = Number(port);
@@ -250,6 +252,8 @@ export class VjVideoPage extends LitElement {
   #placeholder(): string {
     if (this.outputKind === "srt") return "host:porta";
     if (this.outputKind === "rtmp") return "rtmp://server/app/chiave";
+    if (this.outputKind === "ndi") return "Nome della sorgente NDI";
+    if (this.outputKind === "whip") return "https://server/whip/chiave";
     return "";
   }
 
@@ -291,6 +295,8 @@ export class VjVideoPage extends LitElement {
             <option value="display">Schermo / HDMI</option>
             <option value="srt">SRT</option>
             <option value="rtmp">RTMP</option>
+            <option value="ndi">NDI</option>
+            <option value="whip">WebRTC (WHIP)</option>
           </select>
         </label>
         ${this.outputKind === "display" ? "" : html`<vj-text-field label="Indirizzo" placeholder=${this.#placeholder()} .value=${this.target} @valuechange=${(e: CustomEvent<string>) => (this.target = e.detail)}></vj-text-field>`}

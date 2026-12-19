@@ -33,7 +33,8 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Mapping a 4 angoli (omografia, elemento `perspective` di GStreamer) con editor a trascinamento; «Applica composizione» riavvia l'uscita con le modifiche | Matematica testata, rendering da provare con GStreamer reale |
 | Mixer stile vMix con preview/program/transizioni dal vivo, edge blending | Da fare |
 | Uscite di rete: SRT e RTMP (GStreamer) | Pronto lato motore |
-| Uscite di rete: WebRTC, Chromecast, NDI (NDI escluso per licenza SDK) | Da fare |
+| Uscite di rete: NDI (richiede runtime NDI e plugin `gst-plugin-ndi` installati dall'utente per la licenza) e WebRTC WHIP (plugin `gstreamer1.0-plugins-rs`) | Pipeline generate e validate, non provate con i plugin reali |
+| Uscita Chromecast | Da fare |
 | Aggiornamenti automatici su Debian: aggiornamenti di sistema (`unattended-upgrades`) e di VJ (timer giornaliero `vj-update`, checksum verificato, riavvio del servizio) | Pronto, non provato su una Debian reale |
 | Registro errori leggibile da API e MCP (`/logs`, `read_logs`) e catalogo API per agenti (`api_catalog`, `api_request`) | Pronto |
 | Installazione automatica: gruppi utente e regole udev per Enttec/FTDI e APC mini su Debian | Pronto su Linux; driver Windows da fare |

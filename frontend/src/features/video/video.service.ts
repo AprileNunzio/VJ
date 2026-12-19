@@ -25,7 +25,9 @@ export type VideoSource = LayerSource | { readonly kind: "layers"; readonly laye
 export type VideoOutput =
   | { readonly kind: "display" }
   | { readonly kind: "srt"; readonly host: string; readonly port: number; readonly latencyMs: number; readonly bitrateKbps: number }
-  | { readonly kind: "rtmp"; readonly url: string; readonly bitrateKbps: number };
+  | { readonly kind: "rtmp"; readonly url: string; readonly bitrateKbps: number }
+  | { readonly kind: "ndi"; readonly name: string }
+  | { readonly kind: "whip"; readonly url: string };
 
 export interface Mapping {
   readonly corners?: readonly { readonly x: number; readonly y: number }[];

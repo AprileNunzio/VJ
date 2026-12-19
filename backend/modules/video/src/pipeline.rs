@@ -1,7 +1,7 @@
 use crate::error::{VideoError, VideoResult};
 use crate::homography;
 use crate::spec::{Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
-use crate::validate::{host, media_name, quote, rtmp_url};
+use crate::validate::{host, media_name, ndi_name, quote, rtmp_url, whip_url};
 use std::path::Path;
 
 const MAX_DIMENSION: u16 = 7680;
@@ -214,6 +214,23 @@ fn output(output: &Output) -> VideoResult<Vec<String>> {
             ]);
             Ok(stages)
         }
+        Output::Ndi { name } => Ok(vec![
+            "combiner.video".into(),
+            "ndisinkcombiner".into(),
+            "name=combiner".into(),
+            "!".into(),
+            "ndisink".into(),
+            format!("ndi-name={}", quote(ndi_name(name)?)),
+            "audiotestsrc".into(),
+            "wave=silence".into(),
+            "is-live=true".into(),
+            "!".into(),
+            "combiner.audio".into(),
+        ]),
+        Output::Whip { url } => Ok(vec![
+            "whipclientsink".into(),
+            format!("signaller::whip-endpoint={}", quote(whip_url(url)?)),
+        ]),
     }
 }
 

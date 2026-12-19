@@ -286,3 +286,47 @@ fn corner_pin_adds_a_perspective_stage() {
     pinned.mapping.corners = Some([Corner { x: 10, y: 10 }; 4]);
     assert!(build_arguments(&pinned, Path::new("/media")).is_err());
 }
+
+#[test]
+fn ndi_and_whip_outputs() {
+    let media = Path::new("/media");
+    let ndi = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Ndi {
+            name: "Sala 1".into(),
+        },
+    );
+    let joined = build_arguments(&ndi, media).expect("pipeline").join(" ");
+    assert!(joined.contains("! combiner.video ndisinkcombiner name=combiner ! ndisink ndi-name=\"Sala 1\""));
+    assert!(joined.ends_with("audiotestsrc wave=silence is-live=true ! combiner.audio"));
+    let whip = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Whip {
+            url: "https://example.com/whip/abc".into(),
+        },
+    );
+    let joined = build_arguments(&whip, media).expect("pipeline").join(" ");
+    assert!(joined.contains("whipclientsink signaller::whip-endpoint=\"https://example.com/whip/abc\""));
+    let bad_name = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Ndi {
+            name: "a\" ! b".into(),
+        },
+    );
+    assert!(build_arguments(&bad_name, media).is_err());
+    let plain = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Whip {
+            url: "http://example.com/x".into(),
+        },
+    );
+    assert!(build_arguments(&plain, media).is_err());
+}

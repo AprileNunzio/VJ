@@ -64,6 +64,12 @@ pub enum Output {
         url: String,
         bitrate_kbps: u32,
     },
+    Ndi {
+        name: String,
+    },
+    Whip {
+        url: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
