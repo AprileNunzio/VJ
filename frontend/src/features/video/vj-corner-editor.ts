@@ -1,0 +1,140 @@
+import { LitElement, css, html } from "lit";
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+const LIMIT = 0.5;
+
+const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
+
+export class VjCornerEditor extends LitElement {
+  static override properties = {
+    corners: { attribute: false },
+    canvasWidth: { type: Number },
+    canvasHeight: { type: Number },
+  };
+
+  static override styles = css`
+    :host {
+      display: block;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      overflow: visible;
+      border-radius: var(--md-sys-shape-corner-large);
+      background: #000;
+      outline: 1px solid var(--md-sys-color-outline-variant);
+      touch-action: none;
+      user-select: none;
+    }
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    polygon {
+      fill: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+      stroke: var(--md-sys-color-primary);
+      stroke-width: 3;
+      vector-effect: non-scaling-stroke;
+    }
+    .corner {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      translate: -50% -50%;
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      display: grid;
+      place-items: center;
+      font: var(--md-sys-typescale-label-large);
+      cursor: grab;
+      touch-action: none;
+    }
+    .corner:focus-visible {
+      outline: 3px solid var(--md-sys-color-tertiary);
+      outline-offset: 2px;
+    }
+  `;
+
+  declare corners: readonly Point[];
+  declare canvasWidth: number;
+  declare canvasHeight: number;
+  #active = -1;
+
+  constructor() {
+    super();
+    this.corners = [];
+    this.canvasWidth = 1920;
+    this.canvasHeight = 1080;
+  }
+
+  #emit(index: number, point: Point): void {
+    const next = this.corners.map((corner, position) => (position === index ? point : corner));
+    this.dispatchEvent(new CustomEvent<readonly Point[]>("cornerschange", { detail: next }));
+  }
+
+  #down(event: PointerEvent, index: number): void {
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.#active = index;
+  }
+
+  #move(event: PointerEvent): void {
+    if (this.#active < 0) return;
+    const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
+    if (!stage) return;
+    const bounds = stage.getBoundingClientRect();
+    const fx = clamp((event.clientX - bounds.left) / bounds.width, -LIMIT, 1 + LIMIT);
+    const fy = clamp((event.clientY - bounds.top) / bounds.height, -LIMIT, 1 + LIMIT);
+    this.#emit(this.#active, { x: Math.round(fx * this.canvasWidth), y: Math.round(fy * this.canvasHeight) });
+  }
+
+  #up(): void {
+    this.#active = -1;
+  }
+
+  #key(event: KeyboardEvent, index: number): void {
+    const corner = this.corners[index];
+    const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!corner || !delta) return;
+    event.preventDefault();
+    const [dx = 0, dy = 0] = delta;
+    this.#emit(index, { x: corner.x + dx * 10, y: corner.y + dy * 10 });
+  }
+
+  override render() {
+    const points = this.corners.map((corner) => `${corner.x},${corner.y}`).join(" ");
+    return html`<div class="stage" style="aspect-ratio:${this.canvasWidth}/${this.canvasHeight}" role="group" aria-label="Mapping a quattro angoli">
+      <svg viewBox="0 0 ${this.canvasWidth} ${this.canvasHeight}" preserveAspectRatio="none"><polygon points=${points}></polygon></svg>
+      ${this.corners.map(
+        (corner, index) => html`<div
+          class="corner"
+          tabindex="0"
+          role="slider"
+          aria-label=${`Angolo ${index + 1}`}
+          aria-valuetext=${`${corner.x}, ${corner.y}`}
+          style="left:${(corner.x / this.canvasWidth) * 100}%;top:${(corner.y / this.canvasHeight) * 100}%"
+          @pointerdown=${(event: PointerEvent) => this.#down(event, index)}
+          @pointermove=${(event: PointerEvent) => this.#move(event)}
+          @pointerup=${() => this.#up()}
+          @pointercancel=${() => this.#up()}
+          @keydown=${(event: KeyboardEvent) => this.#key(event, index)}
+        >${index + 1}</div>`,
+      )}
+    </div>`;
+  }
+}
+
+customElements.define("vj-corner-editor", VjCornerEditor);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "vj-corner-editor": VjCornerEditor;
+  }
+}

@@ -1,5 +1,6 @@
 use crate::error::{VideoError, VideoResult};
-use crate::spec::{Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
+use crate::homography;
+use crate::spec::{Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
 use crate::validate::{host, media_name, quote, rtmp_url};
 use std::path::Path;
 
@@ -105,7 +106,7 @@ fn layer_branches(layers: &[Layer], media_dir: &Path, fps: u8) -> VideoResult<Ve
     Ok(branches)
 }
 
-fn mapping(mapping: Mapping) -> VideoResult<Vec<String>> {
+fn mapping(mapping: Mapping, width: u16, height: u16) -> VideoResult<Vec<String>> {
     let method = match (mapping.rotate, mapping.flip_horizontal, mapping.flip_vertical) {
         (0, false, false) => None,
         (0, true, false) => Some("horizontal-flip"),
@@ -138,7 +139,31 @@ fn mapping(mapping: Mapping) -> VideoResult<Vec<String>> {
     if let Some(method) = method {
         stages.extend(["!".to_owned(), "videoflip".to_owned(), format!("method={method}")]);
     }
+    if let Some(corners) = mapping.corners {
+        stages.extend(corner_pin(corners, width, height)?);
+    }
     Ok(stages)
+}
+
+fn corner_pin(corners: [Corner; 4], width: u16, height: u16) -> VideoResult<Vec<String>> {
+    let limit = i32::from(MAX_DIMENSION) * 2;
+    if corners
+        .iter()
+        .any(|corner| corner.x.abs() > limit || corner.y.abs() > limit)
+    {
+        return Err(VideoError::Invalid("mapping corners"));
+    }
+    let destination = corners.map(|corner| (f64::from(corner.x), f64::from(corner.y)));
+    let (w, h) = (f64::from(width), f64::from(height));
+    let source = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)];
+    let matrix = homography::solve(destination, source).ok_or(VideoError::Invalid("mapping corners"))?;
+    Ok(vec![
+        "!".into(),
+        "videoconvert".into(),
+        "!".into(),
+        "perspective".into(),
+        homography::format(matrix),
+    ])
 }
 
 fn encoder(bitrate_kbps: u32) -> VideoResult<Vec<String>> {
@@ -206,7 +231,7 @@ fn tail(spec: &PipelineSpec) -> VideoResult<Vec<String>> {
             spec.width, spec.height, spec.fps
         ),
     ];
-    arguments.extend(mapping(spec.mapping)?);
+    arguments.extend(mapping(spec.mapping, spec.width, spec.height)?);
     arguments.extend(["!".into(), "videoconvert".into(), "!".into()]);
     arguments.extend(output(&spec.output)?);
     Ok(arguments)

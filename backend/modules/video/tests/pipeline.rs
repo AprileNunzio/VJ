@@ -1,7 +1,9 @@
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
 use std::path::Path;
-use vj_video::{Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern, build_arguments};
+use vj_video::{
+    Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern, build_arguments,
+};
 
 fn spec(source: Source, output: Output) -> PipelineSpec {
     PipelineSpec {
@@ -262,4 +264,25 @@ fn rejects_invalid_layers() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn corner_pin_adds_a_perspective_stage() {
+    let mut pinned = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Display,
+    );
+    pinned.mapping.corners = Some([
+        Corner { x: 100, y: 50 },
+        Corner { x: 1800, y: 120 },
+        Corner { x: 1700, y: 1000 },
+        Corner { x: 200, y: 900 },
+    ]);
+    let arguments = build_arguments(&pinned, Path::new("/media")).expect("pipeline");
+    let joined = arguments.join(" ");
+    assert!(joined.contains("perspective matrix=\"<"));
+    pinned.mapping.corners = Some([Corner { x: 10, y: 10 }; 4]);
+    assert!(build_arguments(&pinned, Path::new("/media")).is_err());
 }

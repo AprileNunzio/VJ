@@ -5,7 +5,13 @@ import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
 import { formStyles } from "../../design-system/components/form/form-styles.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
+import "../../design-system/components/button-group/vj-button-group.ts";
+import "../../design-system/components/loading/vj-loading-indicator.ts";
+import "../../design-system/components/switch/vj-switch.ts";
+import "../../design-system/components/text-field/vj-text-field.ts";
+import "./vj-corner-editor.ts";
 import "./vj-layer-editor.ts";
+import type { Point } from "./vj-corner-editor.ts";
 import {
   type JobStatus,
   type Layer,
@@ -29,6 +35,13 @@ const slug = (value: string): string =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 32);
 
+const DEFAULT_CORNERS: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: 1920, y: 0 },
+  { x: 1920, y: 1080 },
+  { x: 0, y: 1080 },
+];
+
 const megabytes = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1)} MB`;
 
 export class VjVideoPage extends LitElement {
@@ -38,6 +51,8 @@ export class VjVideoPage extends LitElement {
     selected: { state: true },
     outputKind: { state: true },
     mode: { state: true },
+    pin: { state: true },
+    corners: { state: true },
     layers: { state: true },
     target: { state: true },
     outputName: { state: true },
@@ -95,6 +110,8 @@ export class VjVideoPage extends LitElement {
   declare selected: string;
   declare outputKind: OutputKind;
   declare mode: "single" | "layers";
+  declare pin: boolean;
+  declare corners: readonly Point[];
   declare layers: readonly Layer[];
   declare target: string;
   declare outputName: string;
@@ -109,6 +126,8 @@ export class VjVideoPage extends LitElement {
     this.selected = "";
     this.outputKind = "display";
     this.mode = "single";
+    this.pin = false;
+    this.corners = DEFAULT_CORNERS;
     this.layers = [];
     this.target = "";
     this.outputName = "";
@@ -177,27 +196,40 @@ export class VjVideoPage extends LitElement {
     return { kind: "srt", host, port: parsed, latencyMs: 120, bitrateKbps: 4000 };
   }
 
-  #start(): Promise<void> {
+  #spec(): PipelineSpec | undefined {
     const output = this.#output();
-    const id = slug(this.outputName);
     const layered = this.mode === "layers";
-    if (!output || !id || (layered ? this.layers.length === 0 : !this.selected)) {
-      this.status = "Scegli i contenuti, un nome per l'uscita e una destinazione valida.";
-      return Promise.resolve();
-    }
-    const spec: PipelineSpec = {
+    if (!output || (layered ? this.layers.length === 0 : !this.selected)) return undefined;
+    return {
       source: layered ? { kind: "layers", layers: this.layers } : { kind: "file", name: this.selected },
       output,
       width: 1920,
       height: 1080,
       fps: 30,
-      mapping: { rotate: 0, flipHorizontal: false, flipVertical: false },
+      mapping: {
+        rotate: 0,
+        flipHorizontal: false,
+        flipVertical: false,
+        ...(this.pin ? { corners: this.corners } : {}),
+      },
     };
+  }
+
+  #launch(id: string): Promise<void> {
+    const spec = this.#spec();
+    if (!spec || !id) {
+      this.status = "Scegli i contenuti, un nome per l'uscita e una destinazione valida.";
+      return Promise.resolve();
+    }
     return this.#run(async () => {
       await startJob(id, spec);
       this.jobs = await listJobs();
       this.status = `Uscita ${id} avviata.`;
     });
+  }
+
+  #start(): Promise<void> {
+    return this.#launch(slug(this.outputName));
   }
 
   #stop(job: JobStatus): Promise<void> {
@@ -240,11 +272,13 @@ export class VjVideoPage extends LitElement {
     return html`<vj-card>
       <div slot="headline">Nuova uscita</div>
       <form @submit=${(event: Event) => event.preventDefault()}>
-        <label>Nome uscita<input type="text" maxlength="32" .value=${this.outputName} @input=${(e: Event) => (this.outputName = (e.target as HTMLInputElement).value)} /></label>
-        <div class="segmented" role="group" aria-label="Composizione">
-          <button type="button" aria-pressed=${this.mode === "single" ? "true" : "false"} @click=${() => (this.mode = "single")}>Un video</button>
-          <button type="button" aria-pressed=${this.mode === "layers" ? "true" : "false"} @click=${() => (this.mode = "layers")}>Video sovrapposti</button>
-        </div>
+        <vj-text-field label="Nome uscita" maxlength="32" .value=${this.outputName} @valuechange=${(e: CustomEvent<string>) => (this.outputName = e.detail)}></vj-text-field>
+        <vj-button-group
+          label="Composizione"
+          .value=${this.mode}
+          .options=${[{ value: "single", label: "Un video" }, { value: "layers", label: "Video sovrapposti" }]}
+          @valuechange=${(e: CustomEvent<string>) => (this.mode = e.detail === "layers" ? "layers" : "single")}
+        ></vj-button-group>
         ${this.mode === "single"
           ? html`<label>File
               <select .value=${this.selected} @change=${(e: Event) => (this.selected = (e.target as HTMLSelectElement).value)}>
@@ -259,7 +293,8 @@ export class VjVideoPage extends LitElement {
             <option value="rtmp">RTMP</option>
           </select>
         </label>
-        ${this.outputKind === "display" ? "" : html`<label>Indirizzo<input type="text" placeholder=${this.#placeholder()} .value=${this.target} @input=${(e: Event) => (this.target = (e.target as HTMLInputElement).value)} /></label>`}
+        ${this.outputKind === "display" ? "" : html`<vj-text-field label="Indirizzo" placeholder=${this.#placeholder()} .value=${this.target} @valuechange=${(e: CustomEvent<string>) => (this.target = e.detail)}></vj-text-field>`}
+        <vj-switch label="Mapping a 4 angoli" .checked=${this.pin} @change=${(e: CustomEvent<boolean>) => (this.pin = e.detail)}></vj-switch>
         <vj-button ?disabled=${this.busy} @click=${() => void this.#start()}>Avvia</vj-button>
       </form>
     </vj-card>`;
@@ -271,7 +306,10 @@ export class VjVideoPage extends LitElement {
           (job) => html`<vj-card>
             <div slot="headline">${job.id}</div>
             <p>${job.spec.output.kind.toUpperCase()} · ${job.spec.width}×${job.spec.height} · ${job.state}</p>
-            <div class="actions"><vj-button variant="tonal" ?disabled=${this.busy} @click=${() => void this.#stop(job)}>Ferma</vj-button></div>
+            <div class="actions">
+              <vj-button ?disabled=${this.busy} @click=${() => void this.#launch(job.id)}>Applica composizione</vj-button>
+              <vj-button variant="tonal" ?disabled=${this.busy} @click=${() => void this.#stop(job)}>Ferma</vj-button>
+            </div>
           </vj-card>`,
         )}</div>`
       : html`<vj-empty-state headline="Nessuna uscita attiva" supporting="Carica un video e avvia un'uscita verso lo schermo o la rete."></vj-empty-state>`;
@@ -298,6 +336,19 @@ export class VjVideoPage extends LitElement {
             ></vj-layer-editor>
           </vj-card>`
         : ""}
+      ${this.pin
+        ? html`<vj-card>
+            <div slot="headline">Mapping: trascina i quattro angoli sulla superficie reale</div>
+            <vj-corner-editor
+              .corners=${this.corners}
+              canvasWidth="1920"
+              canvasHeight="1080"
+              @cornerschange=${(event: CustomEvent<readonly Point[]>) => (this.corners = event.detail)}
+            ></vj-corner-editor>
+            <div class="actions"><vj-button variant="text" @click=${() => (this.corners = DEFAULT_CORNERS)}>Ripristina</vj-button></div>
+          </vj-card>`
+        : ""}
+      ${this.busy ? html`<vj-loading-indicator label="Operazione in corso"></vj-loading-indicator>` : ""}
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}
       ${this.#running()}`;
   }

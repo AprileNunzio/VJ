@@ -28,6 +28,7 @@ export type VideoOutput =
   | { readonly kind: "rtmp"; readonly url: string; readonly bitrateKbps: number };
 
 export interface Mapping {
+  readonly corners?: readonly { readonly x: number; readonly y: number }[];
   readonly rotate: number;
   readonly flipHorizontal: boolean;
   readonly flipVertical: boolean;

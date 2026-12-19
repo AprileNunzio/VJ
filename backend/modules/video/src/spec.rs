@@ -66,9 +66,17 @@ pub enum Output {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Corner {
+    pub x: i32,
+    pub y: i32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
 pub struct Mapping {
+    pub corners: Option<[Corner; 4]>,
     pub rotate: u16,
     pub flip_horizontal: bool,
     pub flip_vertical: bool,
