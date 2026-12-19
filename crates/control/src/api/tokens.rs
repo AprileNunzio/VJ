@@ -1,3 +1,4 @@
+use crate::audit;
 use crate::auth::{Principal, Scope, TokenView};
 use crate::error::{ControlError, ControlResult};
 use crate::state::ControlState;
@@ -37,6 +38,7 @@ pub async fn issue(
 ) -> ControlResult<(StatusCode, Json<IssueResponse>)> {
     principal.require(Scope::Admin)?;
     let issued = state.tokens.issue(request.label, request.scope).await?;
+    audit::record(&state, &principal, "token.issue", issued.view.id.as_str()).await;
     Ok((
         StatusCode::CREATED,
         Json(IssueResponse {
@@ -56,10 +58,9 @@ pub async fn revoke(
     if id == principal.id {
         return Err(ControlError::BadRequest("a token cannot revoke itself"));
     }
-    state
-        .tokens
-        .revoke(&id)
-        .await?
+    let removed = state.tokens.revoke(&id).await?;
+    audit::record(&state, &principal, "token.revoke", id.as_str()).await;
+    removed
         .then_some(StatusCode::NO_CONTENT)
         .ok_or(ControlError::NotFound)
 }

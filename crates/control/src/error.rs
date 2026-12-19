@@ -3,6 +3,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 use vj_kernel::KernelError;
+use vj_store::StoreError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ControlError {
@@ -20,6 +21,10 @@ pub enum ControlError {
     Kernel(#[from] KernelError),
     #[error("storage failure")]
     Storage(#[from] vj_vault::VaultError),
+    #[error("database failure")]
+    Database(#[from] vj_store::StoreError),
+    #[error(transparent)]
+    Schedule(#[from] vj_schedule::ScheduleError),
     #[error("transport failure: {0}")]
     Transport(String),
 }
@@ -33,16 +38,20 @@ impl ControlError {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden => StatusCode::FORBIDDEN,
             Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
-            Self::NotFound | Self::Kernel(KernelError::ModuleNotFound(_)) => StatusCode::NOT_FOUND,
+            Self::NotFound
+            | Self::Kernel(KernelError::ModuleNotFound(_))
+            | Self::Database(StoreError::NotFound) => StatusCode::NOT_FOUND,
             Self::BadRequest(_)
-            | Self::Kernel(KernelError::InvalidInput { .. } | KernelError::CellOutOfBounds { .. }) => {
+            | Self::Schedule(_)
+            | Self::Kernel(KernelError::InvalidInput { .. } | KernelError::CellOutOfBounds { .. })
+            | Self::Database(StoreError::Invalid(_) | StoreError::Kernel(_) | StoreError::Schedule(_)) => {
                 StatusCode::BAD_REQUEST
             }
             Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
                 StatusCode::CONFLICT
             }
             Self::Kernel(KernelError::ModuleFailure { .. }) => StatusCode::BAD_GATEWAY,
-            Self::Storage(_) | Self::Transport(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Storage(_) | Self::Transport(_) | Self::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 
@@ -52,10 +61,13 @@ impl ControlError {
             Self::Unauthorized => "unauthorized",
             Self::Forbidden => "forbidden",
             Self::RateLimited => "rate_limited",
-            Self::NotFound => "not_found",
+            Self::NotFound | Self::Database(StoreError::NotFound) => "not_found",
             Self::BadRequest(_) => "bad_request",
             Self::Kernel(error) => error.code(),
             Self::Storage(_) => "storage_failure",
+            Self::Database(StoreError::Invalid(_)) => "invalid_input",
+            Self::Database(_) => "database_failure",
+            Self::Schedule(_) => "invalid_schedule",
             Self::Transport(_) => "transport_failure",
         }
     }
@@ -63,7 +75,9 @@ impl ControlError {
     #[must_use]
     pub fn public_message(&self) -> String {
         match self {
-            Self::Storage(_) | Self::Transport(_) => "internal error".to_owned(),
+            Self::Database(StoreError::Invalid(reason)) => format!("invalid {reason}"),
+            Self::Database(StoreError::NotFound) => "resource not found".to_owned(),
+            Self::Storage(_) | Self::Transport(_) | Self::Database(_) => "internal error".to_owned(),
             Self::Kernel(KernelError::ModuleFailure { .. }) => "module reported a failure".to_owned(),
             other => other.to_string(),
         }

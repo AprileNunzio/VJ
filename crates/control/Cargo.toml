@@ -9,6 +9,9 @@ publish.workspace = true
 [dependencies]
 vj-kernel.workspace = true
 vj-vault.workspace = true
+vj-store.workspace = true
+vj-schedule.workspace = true
+jiff.workspace = true
 axum.workspace = true
 axum-server.workspace = true
 rcgen.workspace = true

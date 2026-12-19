@@ -225,3 +225,95 @@ async fn tokens_survive_restart_and_are_not_stored_in_clear() -> TestResult {
     assert!(reopened.verify(&h.admin).await.is_some());
     Ok(())
 }
+
+fn schedule_body(id: &str) -> String {
+    format!(
+        r#"{{"id":"{id}","name":"Accensione mattina","enabled":true,
+        "recurrence":{{"time":{{"hour":9,"minute":0}},"days":["monday","friday"],"everyWeeks":1,"anchor":"2026-01-05","timezone":"Europe/Rome"}},
+        "actions":[{{"delaySeconds":0,"action":{{"kind":"powerDevice","device":"projector-1","on":true}}}}]}}"#
+    )
+}
+
+#[tokio::test]
+async fn schedules_are_stored_listed_and_audited() -> TestResult {
+    let h = harness().await?;
+    let control = token(&h.state, Scope::Control).await?;
+    let body = schedule_body("mattina");
+    let saved = send(
+        &h.app,
+        "PUT",
+        "/api/v1/schedules/mattina",
+        Some(&control),
+        Some(&body),
+    )
+    .await?;
+    assert_eq!(saved.status(), StatusCode::NO_CONTENT);
+    let mismatch = send(
+        &h.app,
+        "PUT",
+        "/api/v1/schedules/altro",
+        Some(&control),
+        Some(&body),
+    )
+    .await?;
+    assert_eq!(mismatch.status(), StatusCode::BAD_REQUEST);
+    let listed = json_body(send(&h.app, "GET", "/api/v1/schedules", Some(&control), None).await?).await?;
+    assert_eq!(listed.as_array().map(Vec::len), Some(1));
+    assert!(listed[0]["nextRun"].is_string());
+    let bad = body.replace("Europe/Rome", "Mars/Base");
+    let invalid = send(
+        &h.app,
+        "PUT",
+        "/api/v1/schedules/mattina",
+        Some(&control),
+        Some(&bad),
+    )
+    .await?;
+    assert_eq!(invalid.status(), StatusCode::BAD_REQUEST);
+    let audit = json_body(send(&h.app, "GET", "/api/v1/audit", Some(&h.admin), None).await?).await?;
+    assert_eq!(audit[0]["action"], "schedule.save");
+    let forbidden = send(&h.app, "GET", "/api/v1/audit", Some(&control), None).await?;
+    assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
+    let removed = send(
+        &h.app,
+        "DELETE",
+        "/api/v1/schedules/mattina",
+        Some(&control),
+        None,
+    )
+    .await?;
+    assert_eq!(removed.status(), StatusCode::NO_CONTENT);
+    Ok(())
+}
+
+#[tokio::test]
+async fn settings_require_admin_and_validate_keys() -> TestResult {
+    let h = harness().await?;
+    let control = token(&h.state, Scope::Control).await?;
+    let denied = send(&h.app, "GET", "/api/v1/settings", Some(&control), None).await?;
+    assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+    let set = send(
+        &h.app,
+        "PUT",
+        "/api/v1/settings/ui.theme",
+        Some(&h.admin),
+        Some(r#"{"mode":"dark"}"#),
+    )
+    .await?;
+    assert_eq!(set.status(), StatusCode::NO_CONTENT);
+    let read =
+        json_body(send(&h.app, "GET", "/api/v1/settings/ui.theme", Some(&h.admin), None).await?).await?;
+    assert_eq!(read["mode"], "dark");
+    let missing = send(&h.app, "GET", "/api/v1/settings/nothing", Some(&h.admin), None).await?;
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    let bad = send(
+        &h.app,
+        "PUT",
+        "/api/v1/settings/BAD_KEY",
+        Some(&h.admin),
+        Some("{}"),
+    )
+    .await?;
+    assert_eq!(bad.status(), StatusCode::BAD_REQUEST);
+    Ok(())
+}

@@ -1,12 +1,16 @@
 mod diagnostics;
+mod executor;
+mod matter;
 mod settings;
 mod shutdown;
 
 use std::process::ExitCode;
 use std::sync::Arc;
-use tokio::sync::oneshot;
-use vj_control::{ControlState, bootstrap, serve};
-use vj_kernel::{EventBus, ModuleRegistry};
+use tokio::sync::watch;
+use vj_control::{ControlState, DeviceControl, bootstrap, serve};
+use vj_kernel::{Commissioner, EventBus, ModuleRegistry, PowerController};
+use vj_matter::{MatterClient, MatterService};
+use vj_schedule::Scheduler;
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -34,29 +38,45 @@ async fn run() -> Result<(), String> {
     }
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "vj-headless started");
 
+    let matter_client = MatterClient::new(&settings::matter_url()).map_err(|e| e.to_string())?;
+    let matter = Arc::new(MatterService::new(
+        matter_client,
+        Box::new(matter::DatabaseResolver::new(state.database.clone())),
+    ));
+    let power: Arc<dyn PowerController> = matter.clone();
+    let commissioner: Arc<dyn Commissioner> = matter;
+    let state = state.with_devices(DeviceControl {
+        power: Arc::clone(&power),
+        commissioner,
+    });
+
     for (id, starting) in registry.start_all().await {
         if let Err(error) = starting {
             tracing::error!(module = %id, error = %error, "module failed to start");
         }
     }
 
-    let (stop, stopped) = oneshot::channel::<()>();
+    let (stop, stopped) = watch::channel(false);
+    let scheduler = Scheduler::new(
+        Arc::new(state.database.clone()),
+        Arc::new(executor::EngineExecutor::new(Arc::clone(&registry), power)),
+    )
+    .with_signal(Arc::clone(&state.schedule_changed));
+    let scheduling = tokio::spawn(scheduler.run(wait_for_stop(stopped.clone())));
+
     let server_config = config.clone();
-    let server = tokio::spawn(async move {
-        serve(&server_config, state, &key, async {
-            if stopped.await.is_err() {
-                tracing::debug!("shutdown channel dropped");
-            }
-        })
-        .await
-    });
+    let server =
+        tokio::spawn(async move { serve(&server_config, state, &key, wait_for_stop(stopped)).await });
 
     shutdown::wait()
         .await
         .map_err(|e| format!("signal handling failed: {e}"))?;
     tracing::info!("shutdown requested");
-    if stop.send(()).is_err() {
-        tracing::debug!("control server already stopped");
+    if stop.send(true).is_err() {
+        tracing::debug!("all shutdown listeners already stopped");
+    }
+    if let Err(error) = scheduling.await {
+        tracing::error!(error = %error, "scheduler task failed");
     }
     let outcome = server.await.map_err(|e| e.to_string())?;
     for (id, stopping) in registry.stop_all().await {
@@ -65,4 +85,10 @@ async fn run() -> Result<(), String> {
         }
     }
     outcome.map_err(|e| e.to_string())
+}
+
+async fn wait_for_stop(mut stopped: watch::Receiver<bool>) {
+    if stopped.wait_for(|value| *value).await.is_err() {
+        tracing::debug!("shutdown channel dropped");
+    }
 }

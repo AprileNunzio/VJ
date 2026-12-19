@@ -24,6 +24,13 @@ struct ModuleArgs {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PowerArgs {
+    device: String,
+    on: bool,
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct CellArgs {
     module: String,
@@ -69,6 +76,7 @@ pub fn list() -> Value {
             "description": "kind is one of dmxChannel (universe, channel), cue (cue), clip (clip), parameter (name)"
         }
     });
+    let power = json!({ "device": { "type": "string" }, "on": { "type": "boolean" } });
     json!({ "tools": [
         tool("list_modules", "List every module with its state and matrix size", &json!({}), &[]),
         tool("start_module", "Start a module", &module, &["module"]),
@@ -76,6 +84,9 @@ pub fn list() -> Value {
         tool("get_matrix", "Read the matrix of a module", &module, &["module"]),
         tool("bind_cell", "Bind a matrix cell of a module", &bind, &["module", "row", "column", "binding"]),
         tool("unbind_cell", "Clear a matrix cell of a module", &cell, &["module", "row", "column"]),
+        tool("list_devices", "List registered devices such as Matter projectors", &json!({}), &[]),
+        tool("set_device_power", "Switch a device on or off", &power, &["device", "on"]),
+        tool("list_schedules", "List automatic start schedules", &json!({}), &[]),
     ]})
 }
 
@@ -139,6 +150,18 @@ pub async fn call(state: &ControlState, principal: &Principal, params: Value) ->
             ops::unbind_cell(state, principal, &module, CellAddress { row, column })
                 .await
                 .and_then(|previous| to_json(&previous))
+        }
+        "list_devices" => ops::list_devices(state, principal)
+            .await
+            .and_then(|devices| to_json(&devices)),
+        "list_schedules" => ops::list_schedules(state, principal)
+            .await
+            .and_then(|items| to_json(&items)),
+        "set_device_power" => {
+            let PowerArgs { device, on } = arguments(args)?;
+            ops::set_device_power(state, principal, &device, on)
+                .await
+                .map(|()| json!({ "ok": true }))
         }
         _ => return Err((METHOD_NOT_FOUND, "unknown tool".to_owned())),
     };

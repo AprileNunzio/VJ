@@ -2,8 +2,23 @@ use crate::auth::{FailureLimiter, TokenStore};
 use crate::error::ControlResult;
 use std::path::Path;
 use std::sync::Arc;
+use tokio::sync::Notify;
+use vj_kernel::{Commissioner, PowerController};
 use vj_kernel::{EventBus, ModuleRegistry};
+use vj_store::Database;
 use vj_vault::MasterKey;
+
+#[derive(Clone)]
+pub struct DeviceControl {
+    pub power: Arc<dyn PowerController>,
+    pub commissioner: Arc<dyn Commissioner>,
+}
+
+impl std::fmt::Debug for DeviceControl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeviceControl").finish_non_exhaustive()
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct ControlState {
@@ -11,6 +26,9 @@ pub struct ControlState {
     pub events: EventBus,
     pub tokens: Arc<TokenStore>,
     pub limiter: Arc<FailureLimiter>,
+    pub database: Database,
+    pub schedule_changed: Arc<Notify>,
+    pub devices: Option<DeviceControl>,
 }
 
 impl ControlState {
@@ -22,16 +40,31 @@ impl ControlState {
         create_private_dir(dir)?;
         let key = Arc::new(vj_vault::load_or_create_key(&dir.join("master.key"))?);
         let tokens = TokenStore::open(dir.join("tokens.vault"), Arc::clone(&key))?;
-        Ok((Self::new(registry, events, Arc::new(tokens)), key))
+        let database = Database::open(&dir.join("vj.db"), Arc::clone(&key))?;
+        Ok((Self::new(registry, events, Arc::new(tokens), database), key))
     }
 
     #[must_use]
-    pub fn new(registry: Arc<ModuleRegistry>, events: EventBus, tokens: Arc<TokenStore>) -> Self {
+    pub fn with_devices(mut self, devices: DeviceControl) -> Self {
+        self.devices = Some(devices);
+        self
+    }
+
+    #[must_use]
+    pub fn new(
+        registry: Arc<ModuleRegistry>,
+        events: EventBus,
+        tokens: Arc<TokenStore>,
+        database: Database,
+    ) -> Self {
         Self {
             registry,
             events,
             tokens,
             limiter: Arc::new(FailureLimiter::default()),
+            database,
+            schedule_changed: Arc::new(Notify::new()),
+            devices: None,
         }
     }
 }

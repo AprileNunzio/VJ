@@ -8,10 +8,10 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use tower::ServiceExt;
 use vj_control::auth::Scope;
-use vj_control::{ControlState, router};
+use vj_control::{ControlState, DeviceControl, router};
 use vj_kernel::{
-    BoxFuture, EventBus, Identifier, KernelResult, Label, MatrixDimensions, Module, ModuleContext,
-    ModuleKind, ModuleManifest, ModuleRegistry,
+    BoxFuture, Commissioned, Commissioner, EventBus, Identifier, KernelResult, Label, MatrixDimensions,
+    Module, ModuleContext, ModuleKind, ModuleManifest, ModuleRegistry, PowerController,
 };
 
 #[derive(Debug)]
@@ -94,4 +94,38 @@ pub async fn send(
 pub async fn json_body(response: Response<Body>) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     let bytes = axum::body::to_bytes(response.into_body(), 1 << 20).await?;
     Ok(serde_json::from_slice(&bytes)?)
+}
+
+#[derive(Debug, Default)]
+pub struct FakeDevices {
+    pub calls: std::sync::Mutex<Vec<(String, bool)>>,
+}
+
+impl PowerController for FakeDevices {
+    fn set_power<'a>(&'a self, device: &'a Identifier, on: bool) -> BoxFuture<'a, KernelResult<()>> {
+        Box::pin(async move {
+            self.calls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push((device.to_string(), on));
+            Ok(())
+        })
+    }
+}
+
+impl Commissioner for FakeDevices {
+    fn commission(&self, _code: zeroize::Zeroizing<String>) -> BoxFuture<'_, KernelResult<Commissioned>> {
+        Box::pin(async { Ok(Commissioned { node_id: 77 }) })
+    }
+}
+
+pub async fn harness_with_devices() -> Result<(Harness, Arc<FakeDevices>), Box<dyn std::error::Error>> {
+    let mut base = harness().await?;
+    let fake = Arc::new(FakeDevices::default());
+    base.state = base.state.with_devices(DeviceControl {
+        power: fake.clone(),
+        commissioner: fake.clone(),
+    });
+    base.app = router(base.state.clone());
+    Ok((base, fake))
 }

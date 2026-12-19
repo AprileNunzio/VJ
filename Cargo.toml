@@ -13,6 +13,9 @@ publish = false
 vj-kernel = { path = "crates/kernel" }
 vj-vault = { path = "crates/vault" }
 vj-control = { path = "crates/control" }
+vj-schedule = { path = "crates/schedule" }
+vj-store = { path = "crates/store" }
+vj-matter = { path = "modules/matter" }
 tokio = { version = "1.54", features = ["sync", "rt-multi-thread", "macros", "time"] }
 thiserror = "2.0"
 serde = { version = "1.0", features = ["derive"] }
@@ -28,6 +31,9 @@ rcgen = { version = "0.14", default-features = false, features = ["crypto", "rin
 sha2 = "0.11"
 subtle = "2.6"
 tokio-stream = { version = "0.1", features = ["sync"] }
+jiff = { version = "1.1", features = ["serde"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
 futures-util = { version = "0.3", default-features = false }
 
 [workspace.lints.rust]

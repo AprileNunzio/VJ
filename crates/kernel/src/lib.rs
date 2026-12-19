@@ -1,9 +1,11 @@
+pub mod device;
 pub mod error;
 pub mod events;
 pub mod matrix;
 pub mod module;
 pub mod validation;
 
+pub use device::{Commissioned, Commissioner, PowerController};
 pub use error::{KernelError, KernelResult};
 pub use events::{EventBus, KernelEvent};
 pub use matrix::{Binding, CellAddress, Level, Matrix, MatrixDimensions, MatrixSnapshot};

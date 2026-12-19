@@ -1,0 +1,26 @@
+[package]
+name = "vj-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+vj-kernel.workspace = true
+vj-vault.workspace = true
+vj-schedule.workspace = true
+rusqlite.workspace = true
+jiff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

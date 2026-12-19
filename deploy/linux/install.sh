@@ -42,6 +42,23 @@ for group in dialout audio; do
   getent group "${group}" >/dev/null && usermod -aG "${group}" "${SERVICE_USER}"
 done
 
+install_matter_server() {
+  [[ "${VJ_SKIP_MATTER:-0}" == "1" ]] && return 0
+  if ! command -v docker >/dev/null; then
+    apt-get update -qq && apt-get install -y -qq docker.io || { printf 'avviso: Docker non installato, server Matter saltato\n' >&2; return 0; }
+  fi
+  systemctl enable --now docker >/dev/null 2>&1 || true
+  install -d -m 0700 /var/lib/vj-matter
+  if ! docker container inspect vj-matter-server >/dev/null 2>&1; then
+    docker run -d --name vj-matter-server --restart=unless-stopped --network=host \
+      --security-opt apparmor=unconfined -v /var/lib/vj-matter:/data \
+      ghcr.io/home-assistant-libs/python-matter-server:stable --storage-path /data --listen-address 127.0.0.1 \
+      >/dev/null || printf 'avviso: server Matter non avviato\n' >&2
+  fi
+}
+
+install_matter_server
+
 systemctl daemon-reload
 systemctl enable --now vj-headless.service
 for _ in $(seq 1 20); do

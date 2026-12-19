@@ -21,8 +21,11 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Motore senza interfaccia per Debian, servizio systemd isolato, installazione con un comando | Pronto |
 | Installer Windows e release automatiche a ogni push su `main` | Pronto |
 | Galleria di 15 animazioni, scaletta, loop, audio e zone indipendenti (interfaccia) | Pronto, salvataggio locale nel browser |
+| Database interno SQLite: impostazioni, zone, pianificazioni, dispositivi, registro audit, segreti cifrati | Pronto |
+| Pianificatore automatico per orario, giorni, settimane, intervalli e periodi, con fusi orari | Pronto |
+| Controllo dispositivi Matter (accensione e spegnimento proiettori) tramite server Matter locale | Pronto, da provare su hardware reale |
 | Interfaccia di amministrazione servita dal motore a browser e Android | Da fare |
-| Sincronizzazione di scalette e zone con motore, API e MCP | Da fare |
+| Sincronizzazione di scalette e zone con motore, API e MCP; azioni di zona nelle pianificazioni | Da fare |
 | Nodi remoti con abbinamento a certificati reciproci | Da fare |
 | Luci: DMX USB (Enttec Pro, Open DMX/FTDI), Art-Net, sACN, APC mini mk1 e mk2 | Da fare |
 | Video: mixer stile vMix, uscite HDMI multiple, video mapping, edge blending | Da fare |
@@ -46,6 +49,53 @@ sudo cat /var/lib/vj/bootstrap-admin-token
 Windows: scarica `VJ-setup-x64.exe` dall'ultima release.
 
 Ogni push su `main` pubblica una nuova release con installer Windows, archivio Linux, `install.sh` e `SHA256SUMS`.
+
+## Database interno
+
+Il motore ha un proprio database SQLite (`vj.db` nella cartella di stato, permessi 0600, modalità WAL, migrazioni automatiche). Contiene:
+
+- impostazioni di sistema (chiave e valore JSON);
+- zone con le loro scalette;
+- pianificazioni e data dell'ultima esecuzione;
+- dispositivi registrati, con i segreti cifrati campo per campo con XChaCha20-Poly1305;
+- registro audit di ogni azione (token, moduli, dispositivi, pianificazioni, impostazioni), limitato agli ultimi 10.000 eventi.
+
+## Pianificazioni automatiche
+
+Ogni pianificazione ha una regola di ripetizione e fino a 16 azioni, ognuna con un ritardo opzionale (massimo 1 ora).
+
+- **Orario** locale con fuso orario IANA (ad esempio `Europe/Rome`), con gestione dell'ora legale.
+- **Giorni** della settimana a scelta, oppure tutti i giorni.
+- **Settimane**: ogni 1-52 settimane a partire da una data di riferimento.
+- **Periodo** facoltativo con data di inizio e di fine.
+- **Recupero**: se il motore riparte, le esecuzioni mancate negli ultimi 2 minuti vengono recuperate e ogni esecuzione avviene una sola volta.
+
+Azioni disponibili: accendere o spegnere un dispositivo, avviare o fermare un modulo. Le azioni di zona (avvia, pausa, audio) sono definite ma richiedono il collegamento delle zone con il motore, ancora da fare.
+
+Esempio: accendere il proiettore alle 18:00 dal lunedì al venerdì, avviare il video 2 minuti dopo.
+
+```
+PUT /api/v1/schedules/sera
+{"id":"sera","name":"Accensione serale","enabled":true,
+ "recurrence":{"time":{"hour":18,"minute":0},"days":["monday","tuesday","wednesday","thursday","friday"],
+   "everyWeeks":1,"anchor":"2026-01-05","timezone":"Europe/Rome"},
+ "actions":[{"action":{"kind":"powerDevice","device":"proiettore-sala","on":true}},
+            {"delaySeconds":120,"action":{"kind":"startModule","module":"mixer-video"}}]}
+```
+
+## Dispositivi Matter
+
+I proiettori e le prese compatibili con Matter si accendono e si spengono dal motore. Il motore parla con un server Matter locale (python-matter-server) raggiungibile solo da `127.0.0.1`, che l'installer Debian avvia in un container Docker (`VJ_SKIP_MATTER=1` per saltarlo). Per aggiungere un dispositivo si invia il codice di abbinamento una volta sola: il codice non viene salvato, resta solo l'identificativo del nodo.
+
+```
+POST /api/v1/devices/matter/commission
+{"id":"proiettore-sala","name":"Proiettore sala","code":"MT:..."}
+
+POST /api/v1/devices/proiettore-sala/power
+{"on":true}
+```
+
+L'indirizzo del server Matter si cambia con `VJ_MATTER_URL`, ma sono accettati solo indirizzi `ws://` di loopback.
 
 ## Galleria animazioni
 
@@ -93,11 +143,19 @@ Autenticazione: intestazione `Authorization: Bearer vj_<64 caratteri esadecimali
 | GET | `/api/v1/modules/{id}/matrix` | read |
 | PUT, DELETE | `/api/v1/modules/{id}/matrix/{row}/{column}` | control |
 | GET | `/api/v1/events` (flusso SSE) | read |
+| GET | `/api/v1/devices` | read |
+| PUT, DELETE | `/api/v1/devices/{id}` | admin |
+| POST | `/api/v1/devices/matter/commission` | admin |
+| POST | `/api/v1/devices/{id}/power` | control |
+| GET | `/api/v1/schedules` (con ultima e prossima esecuzione) | read |
+| PUT, DELETE | `/api/v1/schedules/{id}` | control |
+| GET, PUT, DELETE | `/api/v1/settings`, `/api/v1/settings/{chiave}` | admin |
+| GET | `/api/v1/audit` | admin |
 | GET, POST | `/api/v1/tokens` | admin |
 | DELETE | `/api/v1/tokens/{id}` | admin |
 | POST | `/mcp` (JSON-RPC 2.0) | secondo lo strumento |
 
-Strumenti MCP: `list_modules`, `start_module`, `stop_module`, `get_matrix`, `bind_cell`, `unbind_cell`.
+Strumenti MCP: `list_modules`, `start_module`, `stop_module`, `get_matrix`, `bind_cell`, `unbind_cell`, `list_devices`, `set_device_power`, `list_schedules`.
 
 ## Sicurezza
 
@@ -115,11 +173,13 @@ Strumenti MCP: `list_modules`, `start_module`, `stop_module`, `get_matrix`, `bin
 crates/kernel     contratto dei moduli, registro, matrici, bus eventi, validazione
 crates/vault      cifratura, derivazione chiavi, file sigillati
 crates/control    server HTTPS: autenticazione, API REST, MCP, TLS
+crates/store      database SQLite: impostazioni, zone, pianificazioni, dispositivi, audit
+crates/schedule   regole di ripetizione e pianificatore automatico
 headless/         motore senza interfaccia per Debian e Windows
 app/              finestra desktop Tauri 2 sulla stessa interfaccia
 ui/               interfaccia Lit e TypeScript, design system Material 3 Expressive
   src/features/animations   motore, galleria, scaletta, zone
-modules/          un modulo isolato per ogni dispositivo o protocollo
+modules/          un modulo isolato per ogni dispositivo o protocollo (matter)
 deploy/linux      unit systemd e script di installazione
 tools/            controlli di progetto
 ```
@@ -144,7 +204,7 @@ Per provare il motore senza interfaccia in locale:
 VJ_STATE_DIR=./vj-state VJ_BIND=127.0.0.1:8443 cargo run -p vj-headless
 ```
 
-Variabili d'ambiente del motore: `VJ_BIND`, `VJ_STATE_DIR`, `VJ_TLS_NAMES` (nomi aggiuntivi per il certificato, separati da virgola), `VJ_LOG`.
+Variabili d'ambiente del motore: `VJ_BIND`, `VJ_STATE_DIR`, `VJ_TLS_NAMES` (nomi aggiuntivi per il certificato, separati da virgola), `VJ_MATTER_URL`, `VJ_LOG`.
 
 ## Regole del progetto
 

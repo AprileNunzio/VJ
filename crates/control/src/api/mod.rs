@@ -1,5 +1,8 @@
+mod devices;
 mod events;
 mod modules;
+mod schedules;
+mod settings;
 mod tokens;
 
 use crate::state::ControlState;
@@ -18,6 +21,24 @@ pub fn routes() -> Router<ControlState> {
             axum::routing::put(modules::bind).delete(modules::unbind),
         )
         .route("/events", get(events::stream))
+        .route("/devices", get(devices::list))
+        .route("/devices/matter/commission", post(devices::commission))
+        .route(
+            "/devices/{id}",
+            axum::routing::put(devices::put).delete(devices::delete),
+        )
+        .route("/devices/{id}/power", post(devices::power))
+        .route("/schedules", get(schedules::list))
+        .route(
+            "/schedules/{id}",
+            axum::routing::put(schedules::put).delete(schedules::delete),
+        )
+        .route("/settings", get(settings::list))
+        .route(
+            "/settings/{key}",
+            get(settings::get).put(settings::put).delete(settings::delete),
+        )
+        .route("/audit", get(settings::audit_log))
         .route("/tokens", get(tokens::list).post(tokens::issue))
         .route("/tokens/{id}", delete(tokens::revoke))
 }

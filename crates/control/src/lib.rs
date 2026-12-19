@@ -1,4 +1,5 @@
 pub mod api;
+pub mod audit;
 pub mod auth;
 pub mod bootstrap;
 pub mod config;
@@ -12,4 +13,4 @@ pub mod tls;
 pub use config::ControlConfig;
 pub use error::{ControlError, ControlResult};
 pub use server::{router, serve};
-pub use state::ControlState;
+pub use state::{ControlState, DeviceControl};

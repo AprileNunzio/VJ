@@ -43,3 +43,9 @@ fn is_valid_name(name: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':'))
 }
+
+const DEFAULT_MATTER_URL: &str = "ws://127.0.0.1:5580/ws";
+
+pub fn matter_url() -> String {
+    env::var("VJ_MATTER_URL").unwrap_or_else(|_| DEFAULT_MATTER_URL.to_owned())
+}
