@@ -19,10 +19,13 @@ fn source(source: &Source, media_dir: &Path) -> VideoResult<Vec<String>> {
     match source {
         Source::File { name } => {
             let path = media_dir.join(media_name(name)?);
-            let location = path.to_str().ok_or(VideoError::Invalid("media path"))?;
+            let location = path
+                .to_str()
+                .ok_or(VideoError::Invalid("media path"))?
+                .replace('\\', "/");
             Ok(vec![
                 "filesrc".into(),
-                format!("location={}", quote(location)),
+                format!("location={}", quote(&location)),
                 "!".into(),
                 "decodebin".into(),
             ])
