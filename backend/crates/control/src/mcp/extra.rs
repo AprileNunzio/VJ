@@ -111,7 +111,7 @@ async fn api_request(
         .with_state(state.clone())
         .oneshot(request)
         .await
-        .map_err(|error| ControlError::Transport(error.to_string()))?;
+        .unwrap_or_else(|never| match never {});
     let status = response.status().as_u16();
     let bytes = axum::body::to_bytes(response.into_body(), MAX_RESPONSE)
         .await
