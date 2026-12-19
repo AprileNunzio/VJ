@@ -1,6 +1,8 @@
+pub mod catalog;
 mod devices;
 mod dmx;
 mod events;
+pub mod logs;
 mod modules;
 mod nodes;
 mod schedules;
@@ -16,6 +18,8 @@ use axum::routing::{delete, get, post};
 pub fn routes() -> Router<ControlState> {
     Router::new()
         .route("/system", get(modules::system))
+        .route("/catalog", get(catalog::list))
+        .route("/logs", get(logs::list))
         .route("/modules", get(modules::list))
         .route("/modules/{id}/start", post(modules::start))
         .route("/modules/{id}/stop", post(modules::stop))

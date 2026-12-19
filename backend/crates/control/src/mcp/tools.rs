@@ -88,19 +88,61 @@ pub fn list() -> Value {
         "command": { "type": "object", "description": "kind is play, pause, next, previous or setAudio (with enabled)" }
     });
     let power = json!({ "device": { "type": "string" }, "on": { "type": "boolean" } });
-    json!({ "tools": [
-        tool("list_modules", "List every module with its state and matrix size", &json!({}), &[]),
+    let mut tools = vec![
+        tool(
+            "list_modules",
+            "List every module with its state and matrix size",
+            &json!({}),
+            &[],
+        ),
         tool("start_module", "Start a module", &module, &["module"]),
         tool("stop_module", "Stop a module", &module, &["module"]),
         tool("get_matrix", "Read the matrix of a module", &module, &["module"]),
-        tool("bind_cell", "Bind a matrix cell of a module", &bind, &["module", "row", "column", "binding"]),
-        tool("unbind_cell", "Clear a matrix cell of a module", &cell, &["module", "row", "column"]),
-        tool("list_devices", "List registered devices such as Matter projectors", &json!({}), &[]),
-        tool("set_device_power", "Switch a device on or off", &power, &["device", "on"]),
-        tool("list_schedules", "List automatic start schedules", &json!({}), &[]),
-        tool("list_zones", "List mapper zones with their playlists", &json!({}), &[]),
-        tool("zone_command", "Send play, pause, next, previous or setAudio to a zone", &zone, &["zone", "command"]),
-    ]})
+        tool(
+            "bind_cell",
+            "Bind a matrix cell of a module",
+            &bind,
+            &["module", "row", "column", "binding"],
+        ),
+        tool(
+            "unbind_cell",
+            "Clear a matrix cell of a module",
+            &cell,
+            &["module", "row", "column"],
+        ),
+        tool(
+            "list_devices",
+            "List registered devices such as Matter projectors",
+            &json!({}),
+            &[],
+        ),
+        tool(
+            "set_device_power",
+            "Switch a device on or off",
+            &power,
+            &["device", "on"],
+        ),
+        tool(
+            "list_schedules",
+            "List automatic start schedules",
+            &json!({}),
+            &[],
+        ),
+        tool(
+            "list_zones",
+            "List mapper zones with their playlists",
+            &json!({}),
+            &[],
+        ),
+        tool(
+            "zone_command",
+            "Send play, pause, next, previous or setAudio to a zone",
+            &zone,
+            &["zone", "command"],
+        ),
+    ];
+    tools.extend(super::extra::definitions());
+    json!({ "tools": tools })
 }
 
 fn arguments<T: for<'de> Deserialize<'de>>(value: Value) -> Result<T, ToolFailure> {
@@ -185,7 +227,10 @@ pub async fn call(state: &ControlState, principal: &Principal, params: Value) ->
                 .await
                 .map(|()| json!({ "ok": true }))
         }
-        _ => return Err((METHOD_NOT_FOUND, "unknown tool".to_owned())),
+        other => match super::extra::call(state, principal, other, args).await {
+            Some(result) => result,
+            None => return Err((METHOD_NOT_FOUND, "unknown tool".to_owned())),
+        },
     };
     Ok(text_result(outcome))
 }

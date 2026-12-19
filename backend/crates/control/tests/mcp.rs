@@ -39,7 +39,7 @@ async fn initialize_and_list_tools() -> TestResult {
         &json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
     )
     .await?;
-    assert_eq!(tools["result"]["tools"].as_array().map(Vec::len), Some(11));
+    assert_eq!(tools["result"]["tools"].as_array().map(Vec::len), Some(14));
     let notification = send(
         &h.app,
         "POST",

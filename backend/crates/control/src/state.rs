@@ -30,6 +30,7 @@ pub struct ControlState {
     pub schedule_changed: Arc<Notify>,
     pub devices: Option<DeviceControl>,
     pub video: Option<Arc<vj_video::VideoRunner>>,
+    pub logs: Arc<crate::logs::LogBuffer>,
 }
 
 impl ControlState {
@@ -73,6 +74,7 @@ impl ControlState {
             schedule_changed: Arc::new(Notify::new()),
             devices: None,
             video: None,
+            logs: crate::logs::LogBuffer::global(),
         }
     }
 }

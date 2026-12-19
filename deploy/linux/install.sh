@@ -31,6 +31,14 @@ curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${WORK_DIR}/${ARCHIVE}" "${B
 curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${WORK_DIR}/SHA256SUMS" "${BASE_URL}/SHA256SUMS"
 (cd "${WORK_DIR}" && grep -F " ${ARCHIVE}" SHA256SUMS | sha256sum --check --strict -) || fail "checksum non valido"
 
+readonly STATE_FILE="/var/lib/vj-install/archive.sha256"
+NEW_HASH="$(sha256sum "${WORK_DIR}/${ARCHIVE}" | cut -d' ' -f1)"
+readonly NEW_HASH
+if [[ "${VJ_FORCE:-0}" != "1" && -r "${STATE_FILE}" && "$(cat "${STATE_FILE}")" == "${NEW_HASH}" ]]; then
+  printf 'VJ è già aggiornato all'"'"'ultima versione.\n'
+  exit 0
+fi
+
 tar -xzf "${WORK_DIR}/${ARCHIVE}" -C "${WORK_DIR}" vj-headless vj-headless.service 99-vj.rules ui
 install -m 0755 -o root -g root "${WORK_DIR}/vj-headless" "${BIN_DIR}/vj-headless"
 install -m 0644 -o root -g root "${WORK_DIR}/vj-headless.service" "${UNIT_PATH}"
@@ -77,12 +85,72 @@ install_matter_server() {
   fi
 }
 
+install_auto_upgrades() {
+  [[ "${VJ_SKIP_AUTO_UPGRADE:-0}" == "1" ]] && return 0
+  if apt-get update -qq && apt-get install -y -qq unattended-upgrades; then
+    cat >/etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+CONF
+    systemctl enable --now unattended-upgrades >/dev/null 2>&1 || true
+  else
+    printf 'avviso: aggiornamenti automatici di Debian non attivati\n' >&2
+  fi
+}
+
+install_self_updater() {
+  [[ "${VJ_SKIP_AUTO_UPDATE:-0}" == "1" ]] && return 0
+  cat >/usr/local/sbin/vj-update <<'UPDATER'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+base="https://github.com/AprileNunzio/VJ/releases/latest/download"
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${work}/install.sh" "${base}/install.sh"
+curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${work}/SHA256SUMS" "${base}/SHA256SUMS"
+(cd "${work}" && grep -F " install.sh" SHA256SUMS | sha256sum --check --strict -)
+VJ_SKIP_MATTER=1 VJ_SKIP_VIDEO=1 VJ_SKIP_AUTO_UPGRADE=1 bash "${work}/install.sh"
+UPDATER
+  chmod 0755 /usr/local/sbin/vj-update
+  cat >/etc/systemd/system/vj-update.service <<'UNIT'
+[Unit]
+Description=Aggiornamento di VJ
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vj-update
+UNIT
+  cat >/etc/systemd/system/vj-update.timer <<'UNIT'
+[Unit]
+Description=Controllo giornaliero degli aggiornamenti di VJ
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now vj-update.timer >/dev/null 2>&1 || printf 'avviso: timer di aggiornamento non attivato\n' >&2
+}
+
 install_runtime_libraries
 install_video_stack
 install_matter_server
 
+install_auto_upgrades
+install_self_updater
+
 systemctl daemon-reload
-systemctl enable --now vj-headless.service
+systemctl enable vj-headless.service
+systemctl restart vj-headless.service
+install -d -m 0755 /var/lib/vj-install
+printf '%s\n' "${NEW_HASH}" >"${STATE_FILE}"
 for _ in $(seq 1 20); do
   [[ -s /var/lib/vj/bootstrap-admin-token ]] && break
   sleep 0.5

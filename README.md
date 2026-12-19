@@ -25,13 +25,15 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 | Pianificatore automatico per orario, giorni, settimane, intervalli e periodi, con fusi orari | Pronto |
 | Controllo dispositivi Matter (accensione e spegnimento proiettori) tramite server Matter locale | Pronto, da provare su hardware reale |
 | Interfaccia di amministrazione servita dal motore (HTTPS, accesso con token) per browser e Android | Pronto sul motore Debian, incluso nella release |
-| API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto lato motore; sincronizzazione dell'interfaccia da completare |
+| API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto, interfaccia sincronizzata col motore |
 | Nodi remoti: registrazione con certificato fissato (SHA-256), token cifrato, proxy delle API (`/nodes`) | Pronto lato motore, testato con TLS locale; pagina «Proiettori» nell'interfaccia web |
 | Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `backend/modules/dmx`, `backend/modules/apcmini`, testati sui pacchetti) | Art-Net e sACN inviabili da API (`POST /api/v1/dmx/{id}/frame`, solo reti private); Enttec DMX USB Pro su porta seriale (`ttyUSB`, `COM`); controller APC mini mk1/mk2 collegato via MIDI come modulo `apc-mini` (pad → eventi, LED dalla matrice), non provato su un dispositivo reale |
 | Video con GStreamer: libreria media (upload via API), uscita a schermo/HDMI, SRT, RTMP, rotazione, specchio e ritaglio per zona (`/api/v1/video/...`) | Pronto, con pagina «Video» nell'interfaccia; pipeline testate come comando ma non eseguite su un proiettore reale |
 | Mixer stile vMix con preview/program/transizioni, mapping a 4 angoli, edge blending | Da fare |
 | Uscite di rete: SRT e RTMP (GStreamer) | Pronto lato motore |
 | Uscite di rete: WebRTC, Chromecast, NDI (NDI escluso per licenza SDK) | Da fare |
+| Aggiornamenti automatici su Debian: aggiornamenti di sistema (`unattended-upgrades`) e di VJ (timer giornaliero `vj-update`, checksum verificato, riavvio del servizio) | Pronto, non provato su una Debian reale |
+| Registro errori leggibile da API e MCP (`/logs`, `read_logs`) e catalogo API per agenti (`api_catalog`, `api_request`) | Pronto |
 | Installazione automatica: gruppi utente e regole udev per Enttec/FTDI e APC mini su Debian | Pronto su Linux; driver Windows da fare |
 
 ## Installazione
@@ -149,6 +151,8 @@ Autenticazione: intestazione `Authorization: Bearer vj_<64 caratteri esadecimali
 | PUT, DELETE | `/api/v1/video/media/{nome}` (file mp4, mkv, mov, webm, avi, m4v, ts) | control |
 | PUT, DELETE | `/api/v1/video/jobs/{id}` (avvia o ferma una pipeline) | control |
 | POST | `/api/v1/dmx/{id}/frame` | control |
+| GET | `/api/v1/logs` (livello, after, limit, contains) | admin |
+| GET | `/api/v1/catalog` | read |
 | GET | `/api/v1/nodes` | read |
 | POST | `/api/v1/nodes/probe` | admin |
 | PUT, DELETE | `/api/v1/nodes/{id}` | admin |
@@ -165,7 +169,13 @@ Autenticazione: intestazione `Authorization: Bearer vj_<64 caratteri esadecimali
 | DELETE | `/api/v1/tokens/{id}` | admin |
 | POST | `/mcp` (JSON-RPC 2.0) | secondo lo strumento |
 
-Strumenti MCP: `list_modules`, `start_module`, `stop_module`, `get_matrix`, `bind_cell`, `unbind_cell`, `list_devices`, `set_device_power`, `list_schedules`.
+Strumenti MCP: `list_modules`, `start_module`, `stop_module`, `get_matrix`, `bind_cell`, `unbind_cell`, `list_devices`, `set_device_power`, `list_schedules`, `list_zones`, `zone_command`, `read_logs`, `api_catalog`, `api_request`.
+
+### Collegare un agente (Claude) per analizzare e correggere gli errori
+
+1. Emetti un token con i permessi che vuoi dare all'agente (`POST /api/v1/tokens`, permesso `admin` per leggere i log).
+2. Aggiungi il server MCP, per esempio con Claude Code: `claude mcp add --transport http vj https://<host>:8443/mcp --header "Authorization: Bearer <token>"`. Il certificato è autofirmato: fai fidare all'agente l'impronta mostrata dal motore, oppure usa un reverse proxy con certificato pubblico.
+3. L'agente usa `read_logs` per leggere errori e avvisi recenti (i token sono oscurati), `api_catalog` per scoprire tutte le API e `api_request` per chiamarle con i permessi del suo token.
 
 ## Sicurezza
 
