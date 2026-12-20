@@ -19,6 +19,7 @@ command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq cur
 
 case "$(uname -m)" in
   x86_64 | amd64) readonly ARCH="x86_64" ;;
+  aarch64 | arm64) readonly ARCH="aarch64" ;;
   *) fail "architettura non supportata: $(uname -m)" ;;
 esac
 
@@ -60,6 +61,38 @@ for group in dialout audio; do
   getent group "${group}" >/dev/null && usermod -aG "${group}" "${SERVICE_USER}"
 done
 
+readonly REBOOT_FLAG="/run/vj-reboot-required"
+
+pi_boot_config() {
+  local candidate
+  for candidate in /boot/firmware/config.txt /boot/config.txt; do
+    [[ -w "${candidate}" ]] && { printf '%s\n' "${candidate}"; return 0; }
+  done
+  return 1
+}
+
+prepare_raspberry_pi() {
+  [[ -r /proc/device-tree/model ]] && grep -aqi 'raspberry pi' /proc/device-tree/model || return 0
+  local config
+  config="$(pi_boot_config)" || { printf 'avviso: config.txt del Raspberry Pi non trovato\n' >&2; return 0; }
+  if grep -Eq '^[[:space:]]*dtoverlay=vc4-kms-v3d' "${config}"; then
+    return 0
+  fi
+  cp -p "${config}" "${config}.vj-backup"
+  sed -i -E 's/^([[:space:]]*dtoverlay=vc4-fkms-v3d.*)$/#\1/' "${config}"
+  printf '\n# VJ: driver grafico 3D completo (richiesto per WebGL e uscita HDMI)\ndtoverlay=vc4-kms-v3d\n' >>"${config}"
+  : >"${REBOOT_FLAG}"
+}
+
+install_graphics_stack() {
+  apt-get update -qq && apt-get install -y -qq libgl1-mesa-dri libegl1 libgles2 libgbm1 libpam-systemd mesa-vulkan-drivers \
+    || printf 'avviso: librerie grafiche non installate, il WebGL potrebbe non funzionare\n' >&2
+}
+
+is_dietpi() {
+  [[ -e /boot/dietpi.txt || -d /boot/dietpi ]]
+}
+
 install_runtime_libraries() {
   apt-get update -qq && { apt-get install -y -qq libasound2t64 || apt-get install -y -qq libasound2; } \
     || printf 'avviso: libreria ALSA non installata, controller MIDI non disponibili\n' >&2
@@ -95,7 +128,10 @@ install_output_display() {
   [[ "${VJ_SKIP_KIOSK:-0}" == "1" ]] && return 0
   apt-get update -qq && apt-get install -y -qq cage seatd chromium openssl \
     || { printf 'avviso: uscita HDMI automatica non installata (cage/chromium non disponibili)\n' >&2; return 0; }
-  getent group video >/dev/null && usermod -aG video,render,seat "${SERVICE_USER}" 2>/dev/null || true
+  local group
+  for group in video render seat _seatd input; do
+    getent group "${group}" >/dev/null && usermod -aG "${group}" "${SERVICE_USER}" 2>/dev/null || true
+  done
   install -d -m 0755 /usr/local/lib/vj
   cat >/usr/local/lib/vj/vj-output-start <<'START'
 #!/usr/bin/env bash
@@ -153,6 +189,7 @@ UNIT
 
 install_auto_upgrades() {
   [[ "${VJ_SKIP_AUTO_UPGRADE:-0}" == "1" ]] && return 0
+  is_dietpi && return 0
   if apt-get update -qq && apt-get install -y -qq unattended-upgrades; then
     cat >/etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
 APT::Periodic::Update-Package-Lists "1";
@@ -205,7 +242,9 @@ UNIT
   systemctl enable --now vj-update.timer >/dev/null 2>&1 || printf 'avviso: timer di aggiornamento non attivato\n' >&2
 }
 
+prepare_raspberry_pi
 install_runtime_libraries
+install_graphics_stack
 install_video_stack
 install_matter_server
 install_output_display
@@ -216,7 +255,7 @@ install_self_updater
 systemctl daemon-reload
 systemctl enable vj-headless.service
 systemctl restart vj-headless.service
-systemctl restart vj-output.service >/dev/null 2>&1 || true
+[[ -e "${REBOOT_FLAG}" ]] || systemctl restart vj-output.service >/dev/null 2>&1 || true
 install -d -m 0755 /var/lib/vj-install
 printf '%s\n' "${NEW_HASH}" >"${STATE_FILE}"
 for _ in $(seq 1 20); do
@@ -229,3 +268,6 @@ printf 'Collega il videoproiettore all HDMI: l uscita parte da sola e mostra il 
 printf 'Streaming HLS per Chromecast: http://%s:8090 (solo rete locale)\n' "$(hostname -f 2>/dev/null || hostname)"
 printf 'Token amministratore iniziale: sudo cat /var/lib/vj/bootstrap-admin-token\n'
 printf 'Stato del servizio: systemctl status vj-headless\n'
+if [[ -e "${REBOOT_FLAG}" ]]; then
+  printf 'IMPORTANTE: attivato il driver grafico del Raspberry Pi. Riavvia ora con: sudo reboot\n'
+fi

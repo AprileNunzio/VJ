@@ -14,7 +14,15 @@ concurrency:
 
 jobs:
   linux-headless:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,11 +44,11 @@ jobs:
           mkdir -p dist
           cp backend/target/release/vj-headless deploy/linux/vj-headless.service deploy/linux/99-vj.rules deploy/linux/vj-gst-run.py dist/
           cp -r frontend/dist dist/ui
-          tar -C dist -czf vj-headless-linux-x86_64.tar.gz vj-headless vj-headless.service 99-vj.rules vj-gst-run.py ui
+          tar -C dist -czf vj-headless-linux-${{ matrix.arch }}.tar.gz vj-headless vj-headless.service 99-vj.rules vj-gst-run.py ui
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-headless
-          path: vj-headless-linux-x86_64.tar.gz
+          name: linux-headless-${{ matrix.arch }}
+          path: vj-headless-linux-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
 
   windows-installer:
@@ -87,7 +95,7 @@ jobs:
       - run: |
           cp deploy/linux/install.sh assets/install.sh
           cd assets
-          sha256sum vj-headless-linux-x86_64.tar.gz VJ-setup-x64.exe install.sh > SHA256SUMS
+          sha256sum vj-headless-linux-x86_64.tar.gz vj-headless-linux-aarch64.tar.gz VJ-setup-x64.exe install.sh > SHA256SUMS
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: v0.1.${{ github.run_number }}
@@ -97,5 +105,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$TARGET" \
             --title "VJ $TAG" \
-            --notes "Installazione Debian senza interfaccia: \`curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | sudo bash\`. Windows: scarica VJ-setup-x64.exe." \
+            --notes "Installazione Debian, Ubuntu e DietPi (x86_64 e Raspberry Pi 4/5 64 bit): \`curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | sudo bash\`. Windows: scarica VJ-setup-x64.exe." \
             --latest
