@@ -4,6 +4,9 @@ import "../../../design-system/components/page/vj-pane.ts";
 import "../../../design-system/components/button/vj-button.ts";
 import { formStyles } from "../../../design-system/components/form/form-styles.ts";
 import "../../../design-system/components/switch/vj-switch.ts";
+import "../../library/vj-library-importer.ts";
+import "../../library/vj-media-gallery.ts";
+import type { VjMediaGallery } from "../../library/vj-media-gallery.ts";
 import { ANIMATIONS, findAnimation } from "../catalog.ts";
 import "../components/vj-zone-stage.ts";
 import type { VjZoneStage } from "../components/vj-zone-stage.ts";
@@ -14,6 +17,13 @@ import type { ShowState } from "../show/model.ts";
 import { showStore } from "../show/store.ts";
 
 type Filter = AnimationCategory | "all";
+type Tab = "animations" | "media" | "add";
+
+const TABS: ReadonlyArray<readonly [Tab, string]> = [
+  ["animations", "Animazioni"],
+  ["media", "Immagini e video"],
+  ["add", "Aggiungi contenuti"],
+];
 
 const FILTERS: ReadonlyArray<readonly [Filter, string]> = [
   ["all", "Tutte"],
@@ -24,6 +34,7 @@ const FILTERS: ReadonlyArray<readonly [Filter, string]> = [
 
 export class VjGalleryPage extends LitElement {
   static override properties = {
+    tab: { state: true },
     filter: { state: true },
     selected: { state: true },
     audio: { state: true },
@@ -110,6 +121,7 @@ export class VjGalleryPage extends LitElement {
     `,
   ];
 
+  declare tab: Tab;
   declare filter: Filter;
   declare selected: string;
   declare audio: boolean;
@@ -120,6 +132,7 @@ export class VjGalleryPage extends LitElement {
 
   constructor() {
     super();
+    this.tab = "animations";
     this.filter = "all";
     this.selected = ANIMATIONS[0]?.id ?? "";
     this.audio = false;
@@ -151,11 +164,10 @@ export class VjGalleryPage extends LitElement {
     if (stage) void stage.requestFullscreen();
   }
 
-  override render() {
+  #animations() {
     const current = findAnimation(this.selected);
     const visible = ANIMATIONS.filter((animation) => this.filter === "all" || animation.category === this.filter);
-    return html`<vj-page heading="Galleria animazioni" subtitle="Quindici animazioni indipendenti, a tema Natale, Capodanno e moderne. Si inseriscono in qualsiasi playlist.">
-      <vj-pane heading="Anteprima"><section class="preview" aria-label="Anteprima">
+    return html`<vj-pane heading="Anteprima"><section class="preview" aria-label="Anteprima">
         <vj-zone-stage .config=${this.#config}></vj-zone-stage>
         <div>
           <strong>${current?.name ?? ""}</strong>
@@ -183,7 +195,25 @@ export class VjGalleryPage extends LitElement {
             <span>${animation.description}</span>
           </button>`,
         )}
-      </div></vj-pane></vj-page>`;
+      </div></vj-pane>`;
+  }
+
+  #refreshMedia(): void {
+    void this.renderRoot.querySelector<VjMediaGallery>("vj-media-gallery")?.refresh();
+  }
+
+  #panel() {
+    if (this.tab === "media") return html`<vj-pane heading="Immagini e video" wide><vj-media-gallery></vj-media-gallery></vj-pane>`;
+    if (this.tab === "add") return html`<vj-pane heading="Aggiungi contenuti" wide><vj-library-importer @imported=${() => this.#refreshMedia()}></vj-library-importer></vj-pane>`;
+    return this.#animations();
+  }
+
+  override render() {
+    return html`<vj-page heading="Galleria" subtitle="Tutto ciò che puoi mettere in una playlist: animazioni, immagini e video.">
+      <div slot="tools" class="segmented" role="tablist" aria-label="Contenuti">
+        ${TABS.map(([value, label]) => html`<button type="button" role="tab" aria-pressed=${this.tab === value ? "true" : "false"} @click=${() => (this.tab = value)}>${label}</button>`)}
+      </div>
+      ${this.#panel()}</vj-page>`;
   }
 }
 

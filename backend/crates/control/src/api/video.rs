@@ -4,7 +4,9 @@ use crate::error::{ControlError, ControlResult};
 use crate::state::ControlState;
 use axum::body::Body;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
+use axum::response::Response;
+use tokio_util::io::ReaderStream;
 use axum::{Extension, Json};
 use futures_util::StreamExt;
 use std::sync::Arc;
@@ -50,6 +52,41 @@ pub async fn media_upload(
     upload.finish().await?;
     audit::record(&state, &principal, "video.media.upload", &name).await;
     Ok(StatusCode::CREATED)
+}
+
+fn content_type(name: &str) -> &'static str {
+    match name.rsplit_once('.').map(|(_, ext)| ext.to_ascii_lowercase()).as_deref() {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        Some("mp4" | "m4v") => "video/mp4",
+        Some("webm") => "video/webm",
+        Some("mov") => "video/quicktime",
+        Some("mkv") => "video/x-matroska",
+        Some("ogv") => "video/ogg",
+        _ => "application/octet-stream",
+    }
+}
+
+pub async fn media_read(
+    State(state): State<ControlState>,
+    Extension(principal): Extension<Principal>,
+    Path(name): Path<String>,
+) -> ControlResult<Response> {
+    principal.require(Scope::Read)?;
+    let (file, length) = runner(&state)?.media().open_read(&name).await?;
+    let stream = ReaderStream::with_capacity(file, 64 * 1024);
+    let response = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, content_type(&name))
+        .header(header::CONTENT_LENGTH, length)
+        .header(header::CACHE_CONTROL, "private, max-age=300")
+        .header(header::CONTENT_SECURITY_POLICY, "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+        .header(header::CONTENT_DISPOSITION, "inline")
+        .body(Body::from_stream(stream))
+        .map_err(|_| ControlError::BadRequest("response"))?;
+    Ok(response)
 }
 
 pub async fn media_delete(

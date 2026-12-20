@@ -1,7 +1,7 @@
-import { Clapperboard, FolderOpen, Grid3x3, Settings, SlidersHorizontal, Sparkles } from "lucide";
+import { Clapperboard, Grid3x3, Settings, SlidersHorizontal, Sparkles } from "lucide";
 import type { NavigationItem } from "../../design-system/components/navigation/navigation-item.ts";
 
-export type RouteId = "stage" | "gallery" | "library" | "mixer" | "controllers" | "system";
+export type RouteId = "stage" | "gallery" | "mixer" | "controllers" | "system";
 
 export type ProjectorTab = "screen" | "zones" | "show" | "video";
 
@@ -29,7 +29,6 @@ const STAGE_ROUTE: RouteDefinition = { id: "stage", label: "Palco", icon: Clappe
 export const ROUTES: readonly RouteDefinition[] = [
   STAGE_ROUTE,
   { id: "gallery", label: "Galleria", icon: Sparkles },
-  { id: "library", label: "Catalogo", icon: FolderOpen },
   { id: "mixer", label: "Mixer", icon: SlidersHorizontal },
   { id: "controllers", label: "Controller", icon: Grid3x3 },
   { id: "system", label: "Sistema", icon: Settings },

@@ -44,7 +44,8 @@ pub fn routes() -> Router<ControlState> {
         .route("/video/media", get(video::media_list))
         .route(
             "/video/media/{name}",
-            axum::routing::put(video::media_upload)
+            get(video::media_read)
+                .put(video::media_upload)
                 .layer(axum::extract::DefaultBodyLimit::max(video::MAX_UPLOAD_BYTES))
                 .delete(video::media_delete),
         )

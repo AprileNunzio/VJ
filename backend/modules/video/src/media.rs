@@ -78,6 +78,19 @@ impl MediaLibrary {
         })
     }
 
+    pub async fn open_read(&self, name: &str) -> VideoResult<(fs::File, u64)> {
+        let path = self.dir.join(media_name(name)?);
+        let file = fs::File::open(path).await.map_err(|error| match error.kind() {
+            std::io::ErrorKind::NotFound => VideoError::MediaNotFound,
+            _ => VideoError::Io(error),
+        })?;
+        let metadata = file.metadata().await?;
+        if !metadata.is_file() {
+            return Err(VideoError::MediaNotFound);
+        }
+        Ok((file, metadata.len()))
+    }
+
     pub async fn require(&self, name: &str) -> VideoResult<()> {
         let path = self.dir.join(media_name(name)?);
         if fs::metadata(path).await.is_ok_and(|m| m.is_file()) {
