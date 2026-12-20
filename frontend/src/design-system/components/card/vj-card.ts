@@ -5,19 +5,16 @@ export class VjCard extends LitElement {
     :host {
       display: block;
       container-type: inline-size;
-      padding: var(--vj-space-4);
-      border-radius: var(--md-sys-shape-corner-extra-large);
-      background: var(--md-sys-color-surface-container);
+      padding: var(--vj-space-3);
+      border-radius: var(--md-sys-shape-corner-large);
+      background: var(--md-sys-color-surface-container-high);
       color: var(--md-sys-color-on-surface);
       transition: border-radius var(--md-sys-motion-spring-default-spatial-duration)
         var(--md-sys-motion-spring-default-spatial);
     }
-    :host(:hover) {
-      border-radius: var(--md-sys-shape-corner-extra-large-increased);
-    }
     ::slotted([slot="headline"]) {
       margin: 0;
-      font: var(--md-sys-typescale-title-large);
+      font: var(--md-sys-typescale-title-medium);
     }
     ::slotted([slot="supporting"]) {
       margin: var(--vj-space-1) 0 0;
@@ -28,7 +25,7 @@ export class VjCard extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: var(--vj-space-2);
-      margin-top: var(--vj-space-4);
+      margin-top: var(--vj-space-3);
     }
   `;
 

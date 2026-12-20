@@ -99,6 +99,7 @@ export class VjDeviceScreen extends LitElement {
     try {
       await saveSelectedDisplay(this.deviceId, display.id);
       this.status = `Uscita scelta: ${display.name}.`;
+      this.dispatchEvent(new CustomEvent<string>("displaychange", { detail: display.id, bubbles: true, composed: true }));
     } catch (cause) {
       this.status = errorChannel.report(cause).message;
     }
@@ -114,11 +115,11 @@ export class VjDeviceScreen extends LitElement {
   }
 
   override render() {
-    return html`<vj-pane heading="Su quale schermo mostrare l'effetto?" wide>
+    return html`<vj-pane heading="Su quale schermo proiettare?" wide>
       ${this.displays.length
         ? html`<div class="grid">${this.displays.map((display) => this.#card(display))}</div>
             <div class="next">
-              <vj-button @click=${() => (globalThis.location.hash = `/device/${this.deviceId}/zones`)}>Avanti: crea le zone</vj-button>
+              <vj-button @click=${() => (globalThis.location.hash = `/stage/projector/${this.deviceId}/zones`)}>Avanti: crea le zone</vj-button>
             </div>`
         : html`<vj-empty-state headline="Nessuno schermo rilevato" supporting="Collega un proiettore o un monitor a questo computer: comparirà qui da solo."></vj-empty-state>`}
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}

@@ -20,9 +20,9 @@ export class VjButton extends LitElement {
       align-items: center;
       justify-content: center;
       gap: var(--vj-space-2);
-      min-height: var(--vj-touch-target);
-      min-width: var(--vj-touch-target);
-      padding-inline: var(--vj-space-5);
+      min-height: var(--vj-control-height);
+      min-width: var(--vj-control-height);
+      padding-inline: var(--vj-space-4);
       font: var(--md-sys-typescale-label-large);
       border-radius: var(--md-sys-shape-corner-full);
       cursor: pointer;

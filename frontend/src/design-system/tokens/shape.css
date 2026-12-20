@@ -3,10 +3,10 @@
   --md-sys-shape-corner-extra-small: 0.25rem;
   --md-sys-shape-corner-small: 0.5rem;
   --md-sys-shape-corner-medium: 0.75rem;
-  --md-sys-shape-corner-large: 1rem;
-  --md-sys-shape-corner-large-increased: 1.25rem;
-  --md-sys-shape-corner-extra-large: 1.75rem;
-  --md-sys-shape-corner-extra-large-increased: 2rem;
-  --md-sys-shape-corner-extra-extra-large: 3rem;
+  --md-sys-shape-corner-large: 0.75rem;
+  --md-sys-shape-corner-large-increased: 0.875rem;
+  --md-sys-shape-corner-extra-large: 1rem;
+  --md-sys-shape-corner-extra-large-increased: 1.125rem;
+  --md-sys-shape-corner-extra-extra-large: 1.25rem;
   --md-sys-shape-corner-full: 624.9375rem;
 }

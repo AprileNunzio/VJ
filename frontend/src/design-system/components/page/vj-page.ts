@@ -10,7 +10,7 @@ export class VjPage extends LitElement {
     :host {
       display: grid;
       grid-template-rows: auto minmax(0, 1fr);
-      gap: var(--vj-space-4);
+      gap: var(--vj-space-3);
       height: 100%;
       min-height: 0;
     }
@@ -19,16 +19,18 @@ export class VjPage extends LitElement {
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: var(--vj-space-3) var(--vj-space-5);
+      gap: var(--vj-space-2) var(--vj-space-4);
     }
     .titles {
-      display: grid;
-      gap: var(--vj-space-1);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--vj-space-1) var(--vj-space-3);
       min-width: 0;
     }
     h1 {
       margin: 0;
-      font: var(--md-sys-typescale-headline-medium);
+      font: var(--md-sys-typescale-title-large);
     }
     p {
       margin: 0;
@@ -43,7 +45,7 @@ export class VjPage extends LitElement {
     }
     .body {
       display: grid;
-      gap: var(--vj-space-4);
+      gap: var(--vj-space-3);
       min-height: 0;
       align-content: start;
     }

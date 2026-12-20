@@ -6,20 +6,20 @@ export const formStyles = css`
   input[type="password"],
   input[type="number"] {
     box-sizing: border-box;
-    min-height: var(--vj-touch-target);
-    padding-inline: var(--vj-space-4);
+    min-height: var(--vj-field-height);
+    padding-inline: var(--vj-space-3);
     border: 1px solid var(--md-sys-color-outline);
     border-radius: var(--md-sys-shape-corner-small);
     background: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface);
-    font: var(--md-sys-typescale-body-large);
+    font: var(--md-sys-typescale-body-medium);
   }
   input[type="file"] {
     font: var(--md-sys-typescale-body-medium);
     color: var(--md-sys-color-on-surface-variant);
   }
   input[type="file"]::file-selector-button {
-    min-height: var(--vj-touch-target);
+    min-height: var(--vj-control-height);
     margin-inline-end: var(--vj-space-3);
     padding-inline: var(--vj-space-5);
     border: none;
@@ -44,7 +44,7 @@ export const formStyles = css`
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    min-height: 2.5rem;
+    min-height: var(--vj-control-height);
     padding-inline: var(--vj-space-4);
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: var(--md-sys-shape-corner-small);

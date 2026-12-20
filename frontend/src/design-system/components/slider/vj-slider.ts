@@ -21,50 +21,51 @@ export class VjSlider extends LitElement {
       -webkit-appearance: none;
       appearance: none;
       margin: 0;
-      width: 10rem;
-      height: 2.75rem;
+      width: 100%;
+      min-width: 6rem;
+      height: 2rem;
       background: transparent;
       cursor: pointer;
       touch-action: none;
     }
     :host([vertical]) input {
-      width: 2.75rem;
-      height: 10rem;
+      width: 2rem;
+      height: 8rem;
       writing-mode: vertical-lr;
       direction: rtl;
     }
     input::-webkit-slider-runnable-track {
-      height: 1rem;
+      height: 0.75rem;
       border-radius: var(--md-sys-shape-corner-small);
       background: var(--md-sys-color-secondary-container);
     }
     :host([vertical]) input::-webkit-slider-runnable-track {
-      width: 1rem;
+      width: 0.75rem;
       height: 100%;
     }
     input::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 0.25rem;
-      height: 2.75rem;
-      margin-top: -14px;
+      height: 1.75rem;
+      margin-top: -0.5rem;
       border-radius: var(--md-sys-shape-corner-full);
       background: var(--md-sys-color-primary);
     }
     :host([vertical]) input::-webkit-slider-thumb {
-      width: 2.75rem;
+      width: 1.75rem;
       height: 0.25rem;
       margin-top: 0;
-      margin-left: -14px;
+      margin-left: -0.5rem;
     }
     input::-moz-range-track {
-      height: 1rem;
+      height: 0.75rem;
       border-radius: var(--md-sys-shape-corner-small);
       background: var(--md-sys-color-secondary-container);
     }
     input::-moz-range-thumb {
       width: 0.25rem;
-      height: 2.75rem;
+      height: 1.75rem;
       border: none;
       border-radius: var(--md-sys-shape-corner-full);
       background: var(--md-sys-color-primary);

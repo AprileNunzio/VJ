@@ -1,3 +1,4 @@
+import { AppError } from "../../core/errors/app-error.ts";
 import { apiFetch, apiJson } from "../../core/ipc/http-bridge.ts";
 
 export interface DisplayInfo {
@@ -17,9 +18,13 @@ const settingKey = (deviceId: string): string => `output-display-${deviceId}`;
 export const listDisplays = (): Promise<DisplayInfo[]> => apiJson<DisplayInfo[]>("/displays");
 
 export const loadSelectedDisplay = async (deviceId: string): Promise<string | undefined> => {
-  const response = await apiFetch(`/settings/${encodeURIComponent(settingKey(deviceId))}`).catch(() => undefined);
-  if (!response?.ok) return undefined;
-  const value: unknown = await response.json();
+  let value: unknown;
+  try {
+    value = await apiJson<unknown>(`/settings/${encodeURIComponent(settingKey(deviceId))}`);
+  } catch (cause) {
+    if (AppError.from(cause).code === "not_found") return undefined;
+    throw cause;
+  }
   return typeof value === "string" ? value : undefined;
 };
 

@@ -21,7 +21,7 @@ export class VjTextField extends LitElement {
     .field {
       position: relative;
       display: block;
-      min-height: var(--vj-field-height);
+      min-height: 2.875rem;
       border-radius: var(--md-sys-shape-corner-extra-small);
       border: 1px solid var(--md-sys-color-outline);
       background: var(--md-sys-color-surface-container-highest);
@@ -37,26 +37,26 @@ export class VjTextField extends LitElement {
       all: unset;
       box-sizing: border-box;
       width: 100%;
-      min-height: var(--vj-field-height);
-      padding: calc(var(--vj-field-height) - 1.75rem) var(--vj-space-4) 0.375rem;
-      font: var(--md-sys-typescale-body-large);
+      min-height: 2.875rem;
+      padding: 1.25rem var(--vj-space-3) 0.25rem;
+      font: var(--md-sys-typescale-body-medium);
       color: var(--md-sys-color-on-surface);
     }
     .label {
       position: absolute;
-      inset-inline-start: var(--vj-space-4);
+      inset-inline-start: var(--vj-space-3);
       top: 50%;
       translate: 0 -50%;
       pointer-events: none;
-      font: var(--md-sys-typescale-body-large);
+      font: var(--md-sys-typescale-body-medium);
       color: var(--md-sys-color-on-surface-variant);
       transition:
         top var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
         font-size var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial);
     }
     .raised .label {
-      top: 0.875rem;
-      font-size: 0.75rem;
+      top: 0.75rem;
+      font-size: 0.6875rem;
     }
     .field:focus-within .label {
       color: var(--md-sys-color-primary);

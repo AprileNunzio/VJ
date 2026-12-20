@@ -1,45 +1,65 @@
 import type { NavigationItem } from "../../design-system/components/navigation/navigation-item.ts";
 
-export type RouteId = "devices" | "gallery" | "library" | "video" | "mixer" | "lights" | "controllers";
+export type RouteId = "stage" | "gallery" | "library" | "mixer" | "controllers" | "system";
 
-export type DeviceStep = "screen" | "zones" | "show";
+export type ProjectorTab = "screen" | "zones" | "show" | "video";
+
+export type StageSelection =
+  | { readonly kind: "projector"; readonly id: string; readonly tab: ProjectorTab }
+  | { readonly kind: "light"; readonly id: string; readonly editing: boolean }
+  | { readonly kind: "new-light" }
+  | { readonly kind: "new-projector" };
 
 export interface RouteDefinition extends NavigationItem {
   readonly id: RouteId;
-  readonly upcoming?: string;
 }
 
 export interface AppLocation {
   readonly route: RouteDefinition;
-  readonly device?: { readonly id: string; readonly step: DeviceStep };
+  readonly selection?: StageSelection;
 }
 
-const DEVICES_ROUTE: RouteDefinition = { id: "devices", label: "Dispositivi", glyph: "◆" };
+const STAGE_ROUTE: RouteDefinition = { id: "stage", label: "Palco", glyph: "◆" };
 
 export const ROUTES: readonly RouteDefinition[] = [
-  DEVICES_ROUTE,
+  STAGE_ROUTE,
   { id: "gallery", label: "Galleria", glyph: "✧" },
   { id: "library", label: "Catalogo", glyph: "❖" },
-  { id: "video", label: "Video", glyph: "▶" },
   { id: "mixer", label: "Mixer", glyph: "⧉" },
-  { id: "lights", label: "Luci", glyph: "✦" },
   { id: "controllers", label: "Controller", glyph: "▦" },
+  { id: "system", label: "Sistema", glyph: "⚙" },
 ];
 
-export const DEVICE_STEPS: readonly { readonly id: DeviceStep; readonly label: string }[] = [
-  { id: "screen", label: "Schermo" },
-  { id: "zones", label: "Zone" },
+export const PROJECTOR_TABS: readonly { readonly id: ProjectorTab; readonly label: string }[] = [
+  { id: "screen", label: "Uscita" },
+  { id: "zones", label: "Zone e mapping" },
   { id: "show", label: "Scaletta" },
+  { id: "video", label: "Video avanzato" },
 ];
 
-const DEVICE_ID = /^[a-z0-9-]{1,48}$/;
+const ID = /^[a-z0-9-]{1,48}$/;
+const LEGACY_STEPS: Readonly<Record<string, ProjectorTab>> = { screen: "screen", zones: "zones", show: "show" };
+
+const projectorTab = (value: string | undefined): ProjectorTab =>
+  PROJECTOR_TABS.find((tab) => tab.id === value)?.id ?? "screen";
+
+const stage = (selection?: StageSelection): AppLocation => (selection ? { route: STAGE_ROUTE, selection } : { route: STAGE_ROUTE });
+
+export const projectorHash = (id: string, tab: ProjectorTab): string => `#/stage/projector/${id}/${tab}`;
+
+export const lightHash = (id: string): string => `#/stage/light/${id}`;
 
 export const resolveLocation = (hash: string): AppLocation => {
-  const path = hash.replace(/^#\/?/, "");
-  const [head, id, step] = path.split("/");
-  if (head === "device" && id && DEVICE_ID.test(id)) {
-    const found = DEVICE_STEPS.find((candidate) => candidate.id === step)?.id ?? "screen";
-    return { route: DEVICES_ROUTE, device: { id, step: found } };
+  const [head, kind, id, extra] = hash.replace(/^#\/?/, "").split("/");
+  if (head === "device" && kind && ID.test(kind)) return stage({ kind: "projector", id: kind, tab: LEGACY_STEPS[id ?? ""] ?? "screen" });
+  if (head === "video") return stage({ kind: "projector", id: "local", tab: "video" });
+  if (head === "stage") {
+    if (kind === "projector" && id && ID.test(id)) return stage({ kind: "projector", id, tab: projectorTab(extra) });
+    if (kind === "light" && id && ID.test(id)) return stage({ kind: "light", id, editing: extra === "edit" });
+    if (kind === "new-light") return stage({ kind: "new-light" });
+    if (kind === "new-projector") return stage({ kind: "new-projector" });
+    return stage();
   }
-  return { route: ROUTES.find((route) => route.id === head) ?? DEVICES_ROUTE };
+  const route = ROUTES.find((candidate) => candidate.id === head);
+  return route ? { route } : stage();
 };

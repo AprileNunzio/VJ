@@ -1,14 +1,16 @@
 :root {
   --md-ref-typeface-brand: "Roboto Flex", "Google Sans Flex", system-ui, sans-serif;
   --md-ref-typeface-plain: "Roboto Flex", system-ui, sans-serif;
-  --md-sys-typescale-display-medium: 600 2.8125rem/3.25rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-headline-large: 600 2rem/2.5rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-headline-medium: 600 1.75rem/2.25rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-headline-small: 600 1.5rem/2rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-title-large: 500 1.375rem/1.75rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-title-medium: 600 1rem/1.5rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-body-large: 400 1rem/1.5rem var(--md-ref-typeface-plain);
+  --md-ref-typeface-mono: ui-monospace, "Cascadia Mono", "Roboto Mono", monospace;
+  --md-sys-typescale-display-medium: 600 2rem/2.5rem var(--md-ref-typeface-brand);
+  --md-sys-typescale-headline-large: 600 1.375rem/1.75rem var(--md-ref-typeface-brand);
+  --md-sys-typescale-headline-medium: 600 1.25rem/1.625rem var(--md-ref-typeface-brand);
+  --md-sys-typescale-headline-small: 600 1.125rem/1.5rem var(--md-ref-typeface-brand);
+  --md-sys-typescale-title-large: 600 1rem/1.375rem var(--md-ref-typeface-brand);
+  --md-sys-typescale-title-medium: 600 0.9375rem/1.25rem var(--md-ref-typeface-plain);
+  --md-sys-typescale-body-large: 400 0.9375rem/1.375rem var(--md-ref-typeface-plain);
   --md-sys-typescale-body-medium: 400 0.875rem/1.25rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-label-large: 600 0.875rem/1.25rem var(--md-ref-typeface-plain);
+  --md-sys-typescale-label-large: 600 0.8125rem/1.125rem var(--md-ref-typeface-plain);
   --md-sys-typescale-label-medium: 600 0.75rem/1rem var(--md-ref-typeface-plain);
+  --md-sys-typescale-mono: 500 0.8125rem/1.125rem var(--md-ref-typeface-mono);
 }

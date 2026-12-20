@@ -12,7 +12,7 @@ export class VjPane extends LitElement {
       grid-template-rows: auto minmax(0, 1fr);
       min-height: 0;
       min-width: 0;
-      border-radius: var(--md-sys-shape-corner-extra-large);
+      border-radius: var(--md-sys-shape-corner-large);
       background: var(--md-sys-color-surface-container);
       overflow: hidden;
     }
@@ -24,20 +24,20 @@ export class VjPane extends LitElement {
       align-items: center;
       justify-content: space-between;
       gap: var(--vj-space-3);
-      padding: var(--vj-space-4) var(--vj-space-5) var(--vj-space-2);
+      padding: var(--vj-space-3) var(--vj-space-4) var(--vj-space-1);
     }
     h2 {
       margin: 0;
-      font: var(--md-sys-typescale-title-large);
+      font: var(--md-sys-typescale-title-medium);
     }
     .content {
       display: grid;
-      gap: var(--vj-space-4);
+      gap: var(--vj-space-3);
       grid-template-columns: minmax(0, 1fr);
       align-content: start;
       min-height: 0;
       overflow: auto;
-      padding: var(--vj-space-2) var(--vj-space-5) var(--vj-space-5);
+      padding: var(--vj-space-2) var(--vj-space-4) var(--vj-space-4);
       overscroll-behavior: contain;
     }
     @media (max-width: 899px) {
