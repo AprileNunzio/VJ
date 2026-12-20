@@ -1,7 +1,7 @@
 import { findAnimation } from "../catalog.ts";
 import { randomSeed } from "../engine/random.ts";
-import { clampSeconds, cleanName } from "./sanitize.ts";
-import { LIMITS, type LoopMode, type PlaylistEntry, type ShowState, type ZoneConfig, type ZoneMapping } from "./model.ts";
+import { clampSeconds, cleanName, isMediaName } from "./sanitize.ts";
+import { LIMITS, MEDIA_ENTRY, type LoopMode, type PlaylistEntry, type ShowState, type ZoneConfig, type ZoneMapping } from "./model.ts";
 
 const mapZone = (state: ShowState, zoneId: string, change: (zone: ZoneConfig) => ZoneConfig): ShowState => ({
   ...state,
@@ -31,6 +31,21 @@ export const addEntry = (state: ShowState, zoneId: string, animation: string, se
           : { ...zone, entries: [...zone.entries, { animation, seconds: clampSeconds(seconds) }] },
       )
     : state;
+
+export const addMediaEntry = (state: ShowState, zoneId: string, media: string, seconds = LIMITS.defaultSeconds): ShowState =>
+  isMediaName(media)
+    ? mapZone(state, zoneId, (zone) =>
+        zone.entries.length >= LIMITS.entries
+          ? zone
+          : { ...zone, entries: [...zone.entries, { animation: MEDIA_ENTRY, media, repeatMedia: false, seconds: clampSeconds(seconds) }] },
+      )
+    : state;
+
+export const setEntryRepeat = (state: ShowState, zoneId: string, index: number, repeatMedia: boolean): ShowState =>
+  mapZone(state, zoneId, (zone) => ({
+    ...zone,
+    entries: zone.entries.map((entry, i) => (i === index && entry.media ? { ...entry, repeatMedia } : entry)),
+  }));
 
 export const removeEntry = (state: ShowState, zoneId: string, index: number): ShowState =>
   mapZone(state, zoneId, (zone) => ({ ...zone, entries: zone.entries.filter((_, i) => i !== index) }));

@@ -1,5 +1,7 @@
 import { errorChannel } from "../../../core/errors/error-channel.ts";
 import { findAnimation } from "../catalog.ts";
+import { MEDIA_ENTRY } from "../show/model.ts";
+import { MediaInstance } from "./media-instance.ts";
 import type { LoopMode, PlaylistEntry } from "../show/model.ts";
 import { AudioBus } from "./audio-bus.ts";
 import { randomSeed, seededRandom } from "./random.ts";
@@ -125,16 +127,26 @@ export class ZonePlayer {
       this.#loadedId = "";
       return;
     }
-    if (!force && entry.animation === this.#loadedId && this.#instance) return;
-    const definition = findAnimation(entry.animation);
+    const key = entry.animation === MEDIA_ENTRY ? `${MEDIA_ENTRY}:${entry.media ?? ""}:${entry.repeatMedia === true}` : entry.animation;
+    if (!force && key === this.#loadedId && this.#instance) return;
     this.#instance?.dispose();
-    this.#instance = definition?.create({
-      width: this.#width,
-      height: this.#height,
-      audio: this.#audio,
-      random: seededRandom(randomSeed()),
-    });
-    this.#loadedId = entry.animation;
+    if (entry.animation === MEDIA_ENTRY && entry.media) {
+      this.#instance = new MediaInstance({
+        name: entry.media,
+        repeat: entry.repeatMedia === true,
+        audio: this.#config.audio,
+        width: this.#width,
+        height: this.#height,
+      });
+    } else {
+      this.#instance = findAnimation(entry.animation)?.create({
+        width: this.#width,
+        height: this.#height,
+        audio: this.#audio,
+        random: seededRandom(randomSeed()),
+      });
+    }
+    this.#loadedId = key;
     this.#g.globalCompositeOperation = "source-over";
     this.#g.globalAlpha = 1;
     this.#g.fillStyle = "#000";

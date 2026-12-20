@@ -2,6 +2,7 @@ import { findAnimation } from "../catalog.ts";
 import {
   LIMITS,
   LOOP_MODES,
+  MEDIA_ENTRY,
   type LoopMode,
   type MapPoint,
   type PlaylistEntry,
@@ -11,6 +12,9 @@ import {
 } from "./model.ts";
 
 const ID_PATTERN = /^[a-z0-9-]{1,32}$/;
+const MEDIA_PATTERN = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._-]{1,94}\.[A-Za-z0-9]{2,5}$/;
+
+export const isMediaName = (value: unknown): value is string => typeof value === "string" && MEDIA_PATTERN.test(value);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -31,8 +35,13 @@ export const clampSeconds = (value: unknown): number => {
 };
 
 const sanitizeEntry = (value: unknown): PlaylistEntry | undefined => {
-  if (!isRecord(value) || typeof value["animation"] !== "string" || !findAnimation(value["animation"])) return undefined;
-  return { animation: value["animation"], seconds: clampSeconds(value["seconds"]) };
+  if (!isRecord(value) || typeof value["animation"] !== "string") return undefined;
+  const seconds = clampSeconds(value["seconds"]);
+  if (value["animation"] === MEDIA_ENTRY) {
+    const media = value["media"];
+    return isMediaName(media) ? { animation: MEDIA_ENTRY, seconds, media, repeatMedia: value["repeatMedia"] === true } : undefined;
+  }
+  return findAnimation(value["animation"]) ? { animation: value["animation"], seconds } : undefined;
 };
 
 const sanitizePoints = (value: unknown, count: number): readonly MapPoint[] | undefined => {

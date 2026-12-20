@@ -4,16 +4,21 @@ import "../../../design-system/components/card/vj-card.ts";
 import { formStyles } from "../../../design-system/components/form/form-styles.ts";
 import "../../../design-system/components/switch/vj-switch.ts";
 import { ANIMATIONS, findAnimation } from "../catalog.ts";
+import { errorChannel } from "../../../core/errors/error-channel.ts";
+import { type LibraryItem, listItems } from "../../library/library.service.ts";
+import { displayTitle } from "../../library/media-url.ts";
 import "../components/vj-zone-stage.ts";
 import type { VjZoneStage } from "../components/vj-zone-stage.ts";
 import type { PlayerConfig, PlayerState } from "../engine/zone-player.ts";
 import {
   addEntry,
+  addMediaEntry,
   moveEntry,
   removeEntry,
   removeZone,
   renameZone,
   setAudio,
+  setEntryRepeat,
   setEntrySeconds,
   setLoop,
 } from "../show/actions.ts";
@@ -26,6 +31,7 @@ export class VjZoneCard extends LitElement {
     zone: { attribute: false },
     state: { state: true },
     pick: { state: true },
+    media: { state: true },
   };
 
   static override styles = [
@@ -92,6 +98,12 @@ export class VjZoneCard extends LitElement {
       .row input[type="number"] {
         width: 5.75rem;
       }
+      .repeat {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--vj-space-2);
+        font: var(--md-sys-typescale-label-large);
+      }
       .add select {
         flex: 1 1 11.25rem;
       }
@@ -101,12 +113,14 @@ export class VjZoneCard extends LitElement {
   declare zone: ZoneConfig;
   declare state: PlayerState;
   declare pick: string;
+  declare media: readonly LibraryItem[];
   #config: PlayerConfig = { entries: [], loop: "playlist", audio: false };
 
   constructor() {
     super();
     this.state = { index: 0, elapsed: 0, playing: true };
     this.pick = ANIMATIONS[0]?.id ?? "";
+    this.media = [];
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
@@ -141,6 +155,7 @@ export class VjZoneCard extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    listItems().then((items) => (this.media = items), (cause: unknown) => errorChannel.report(cause));
     window.addEventListener(ZONE_COMMAND_EVENT, this.#onZoneCommand);
   }
 
@@ -160,11 +175,19 @@ export class VjZoneCard extends LitElement {
     else void stage.requestFullscreen();
   }
 
+  #label(entry: ZoneConfig["entries"][number]): string | undefined {
+    if (entry.media) {
+      const item = this.media.find((candidate) => candidate.name === entry.media);
+      return `${item?.kind === "video" ? "Video" : "Immagine"}: ${displayTitle(item?.title ?? "", entry.media)}`;
+    }
+    return findAnimation(entry.animation)?.name;
+  }
+
   #now() {
     const entry = this.zone.entries[this.state.index];
-    const definition = entry ? findAnimation(entry.animation) : undefined;
+    const label = entry ? this.#label(entry) : undefined;
     const progress = entry ? Math.min(100, (this.state.elapsed / entry.seconds) * 100) : 0;
-    return html`<div class="now">${definition ? `${this.state.index + 1}/${this.zone.entries.length} · ${definition.name}` : "Playlist vuota"}</div>
+    return html`<div class="now">${label ? `${this.state.index + 1}/${this.zone.entries.length} · ${label}` : "Playlist vuota"}</div>
       <div class="bar" role="progressbar" aria-valuenow=${Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div>`;
   }
 
@@ -172,10 +195,11 @@ export class VjZoneCard extends LitElement {
     const id = this.zone.id;
     return html`<ol>
       ${this.zone.entries.map((entry, index) => {
-        const definition = findAnimation(entry.animation);
+        const isVideo = this.media.find((item) => item.name === entry.media)?.kind === "video";
         return html`<li aria-current=${index === this.state.index ? "true" : "false"}>
           <div class="row">
-            <span class="name">${index + 1}. ${definition?.name ?? entry.animation}</span>
+            <span class="name">${index + 1}. ${this.#label(entry) ?? entry.animation}</span>
+            ${entry.media && isVideo ? html`<label class="repeat"><input type="checkbox" .checked=${entry.repeatMedia === true} @change=${(event: Event) => showStore.update((s) => setEntryRepeat(s, id, index, (event.target as HTMLInputElement).checked))} />Ripeti video</label>` : ""}
             <input
               type="number"
               min=${LIMITS.minSeconds}
@@ -230,9 +254,10 @@ export class VjZoneCard extends LitElement {
         ${this.#entries()}
         <div class="add">
           <select aria-label="Animazione da aggiungere" .value=${this.pick} @change=${(event: Event) => (this.pick = (event.target as HTMLSelectElement).value)}>
-            ${ANIMATIONS.map((animation) => html`<option value=${animation.id}>${animation.name}</option>`)}
+            <optgroup label="Animazioni">${ANIMATIONS.map((animation) => html`<option value=${animation.id}>${animation.name}</option>`)}</optgroup>
+            ${this.media.length ? html`<optgroup label="Immagini e video">${this.media.map((item) => html`<option value=${`media:${item.name}`}>${displayTitle(item.title, item.name)}</option>`)}</optgroup>` : ""}
           </select>
-          <vj-button variant="tonal" @click=${() => showStore.update((s) => addEntry(s, id, this.pick))}>Aggiungi alla playlist</vj-button>
+          <vj-button variant="tonal" @click=${() => showStore.update((s) => (this.pick.startsWith("media:") ? addMediaEntry(s, id, this.pick.slice(6)) : addEntry(s, id, this.pick)))}>Aggiungi alla playlist</vj-button>
         </div>
       </div>
     </vj-card>`;

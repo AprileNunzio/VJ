@@ -1,9 +1,13 @@
 import { LitElement, css, html } from "lit";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
+import { addMediaEntry } from "../animations/show/actions.ts";
+import type { ShowState } from "../animations/show/model.ts";
+import { showStore } from "../animations/show/store.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { type LibraryItem, listItems, removeItem } from "./library.service.ts";
 import { displayTitle, forgetMedia, formatBytes } from "./media-url.ts";
+import { formStyles } from "../../design-system/components/form/form-styles.ts";
 import "./vj-media-thumb.ts";
 
 export class VjMediaGallery extends LitElement {
@@ -11,9 +15,11 @@ export class VjMediaGallery extends LitElement {
     items: { state: true },
     selected: { state: true },
     status: { state: true },
+    show: { state: true },
+    zoneId: { state: true },
   };
 
-  static override styles = css`
+  static override styles = [formStyles, css`
     :host {
       display: grid;
       gap: var(--vj-space-4);
@@ -65,22 +71,36 @@ export class VjMediaGallery extends LitElement {
       gap: var(--vj-space-2);
       flex-wrap: wrap;
     }
-  `;
+  `];
 
   declare items: readonly LibraryItem[];
   declare selected: string;
   declare status: string;
+  declare show: ShowState;
+  declare zoneId: string;
+  #unsubscribe: (() => void) | undefined;
 
   constructor() {
     super();
     this.items = [];
     this.selected = "";
     this.status = "";
+    this.show = showStore.state;
+    this.zoneId = showStore.state.zones[0]?.id ?? "";
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     void this.refresh();
+    this.#unsubscribe = showStore.subscribe((state) => {
+      this.show = state;
+      if (!state.zones.some((zone) => zone.id === this.zoneId)) this.zoneId = state.zones[0]?.id ?? "";
+    });
+  }
+
+  override disconnectedCallback(): void {
+    this.#unsubscribe?.();
+    super.disconnectedCallback();
   }
 
   async refresh(): Promise<void> {
@@ -108,7 +128,13 @@ export class VjMediaGallery extends LitElement {
       <vj-media-thumb .name=${item.name} .kind=${item.kind} controls></vj-media-thumb>
       <strong>${displayTitle(item.title, item.name)}</strong>
       <p>${item.kind === "image" ? "Immagine" : "Video"} · ${formatBytes(item.bytes)} · ${item.license}${item.author ? ` · ${item.author}` : ""}${item.sourceUrl ? html` · <a href=${item.sourceUrl} target="_blank" rel="noopener noreferrer">fonte</a>` : ""}</p>
-      <div class="actions"><vj-button variant="text" @click=${() => void this.#remove(item)}>Rimuovi dalla galleria</vj-button></div>
+      <div class="actions">
+        <select aria-label="Zona di destinazione" .value=${this.zoneId} @change=${(event: Event) => (this.zoneId = (event.target as HTMLSelectElement).value)}>
+          ${this.show.zones.map((zone) => html`<option value=${zone.id}>${zone.name}</option>`)}
+        </select>
+        <vj-button ?disabled=${!this.zoneId} @click=${() => showStore.update((state) => addMediaEntry(state, this.zoneId, item.name))}>Aggiungi alla playlist</vj-button>
+        <vj-button variant="text" @click=${() => void this.#remove(item)}>Rimuovi dalla galleria</vj-button>
+      </div>
     </div>`;
   }
 

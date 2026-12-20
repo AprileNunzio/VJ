@@ -1,8 +1,12 @@
 export type LoopMode = "off" | "entry" | "playlist";
 
+export const MEDIA_ENTRY = "media";
+
 export interface PlaylistEntry {
   readonly animation: string;
   readonly seconds: number;
+  readonly media?: string;
+  readonly repeatMedia?: boolean;
 }
 
 export interface MapPoint {
