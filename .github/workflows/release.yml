@@ -32,6 +32,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          prefix-key: v2-${{ matrix.runner }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
