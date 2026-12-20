@@ -1,6 +1,7 @@
-import { LitElement, html } from "lit";
+import { LitElement, css, html } from "lit";
 import { ArrowLeft, LampCeiling } from "lucide";
 import "../../design-system/components/icon/vj-icon.ts";
+import "../effects/vj-effects-bar.ts";
 import "../groups/vj-group-form.ts";
 import "../groups/vj-group-inspector.ts";
 import "../scenes/vj-scene-bar.ts";
@@ -15,7 +16,17 @@ export class VjLightsArea extends LitElement {
     selection: { attribute: false },
   };
 
-  static override styles = areaStyles;
+  static override styles = [
+    areaStyles,
+    css`
+      .tools {
+        grid-column: 1 / -1;
+        display: grid;
+        gap: var(--vj-space-2);
+        min-width: 0;
+      }
+    `,
+  ];
 
   declare selection: StageSelection | undefined;
 
@@ -56,7 +67,10 @@ export class VjLightsArea extends LitElement {
         <a href="#/stage"><vj-icon .icon=${ArrowLeft}></vj-icon>Palco</a>
         <h1><vj-icon .icon=${LampCeiling}></vj-icon>Luci</h1>
       </header>
-      <vj-scene-bar .selection=${this.selection}></vj-scene-bar>
+      <div class="tools">
+        <vj-scene-bar .selection=${this.selection}></vj-scene-bar>
+        <vj-effects-bar .selection=${this.selection}></vj-effects-bar>
+      </div>
       <aside aria-label="Gruppi e luci"><vj-lights-sidebar .selection=${this.selection}></vj-lights-sidebar></aside>
       <section class="inspector" aria-label="Modifica">
         <a class="back" href="#/stage/lights">← Elenco</a>

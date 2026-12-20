@@ -1,6 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { Power } from "lucide";
 import "../../design-system/components/icon/vj-icon.ts";
+import { effectEngine } from "../effects/effect-engine.ts";
 import { lightsStore } from "../lights/lights.store.ts";
 import { dmxUniverse } from "../lights/universe.ts";
 import { ROUTES, type RouteId } from "./routes.ts";
@@ -154,6 +155,7 @@ export class VjTopBar extends LitElement {
   }
 
   #blackout(): void {
+    effectEngine.halt();
     dmxUniverse.blackout(lightsStore.state.outputs.map((output) => output.id));
   }
 
