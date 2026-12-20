@@ -12,7 +12,11 @@ use tokio::sync::Mutex;
 
 const MAX_JOBS: usize = 8;
 const GSTREAMER: &str = "gst-launch-1.0";
-const PYTHON: &str = "python3";
+const PYTHON: &str = if cfg!(windows) {
+    "python"
+} else {
+    "/usr/bin/python3"
+};
 const MAX_FADE_MS: u16 = 10_000;
 const MAX_PREVIEW_BYTES: u64 = 2 * 1024 * 1024;
 const DEFAULT_HELPER: &str = "/usr/local/lib/vj/vj-gst-run.py";
@@ -132,7 +136,8 @@ impl VideoRunner {
             if !std::path::Path::new(&helper).is_file() {
                 return Err(VideoError::HelperMissing);
             }
-            let mut command = Command::new(PYTHON);
+            let python = std::env::var("VJ_PYTHON").unwrap_or_else(|_| PYTHON.to_owned());
+            let mut command = Command::new(python);
             command.arg(helper);
             for matrix in &plan.matrices {
                 command.arg("--matrix").arg(matrix);
@@ -198,9 +203,14 @@ impl VideoRunner {
             .ok_or(VideoError::Invalid("mixer command"))?;
         let mut line = serde_json::to_vec(&command).map_err(|_| VideoError::Invalid("mixer command"))?;
         line.push(b'\n');
-        stdin.write_all(&line).await?;
-        stdin.flush().await?;
-        Ok(())
+        let written = async {
+            stdin.write_all(&line).await?;
+            stdin.flush().await
+        };
+        written.await.map_err(|error| match error.kind() {
+            std::io::ErrorKind::BrokenPipe => VideoError::JobNotFound,
+            _ => VideoError::Io(error),
+        })
     }
 
     pub async fn mixer_preview(&self, id: &str) -> VideoResult<Vec<u8>> {

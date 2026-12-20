@@ -11,6 +11,26 @@ Piattaforma per Windows e Linux che trasforma un server o un PC con uno o più v
 - **Tutto automatizzabile.** Ogni funzione è esposta da API REST protette e da un endpoint MCP, quindi script, agenti e altri software possono pilotare il sistema.
 - **Installazione automatica.** Driver, servizi e impostazioni vengono installati da un solo comando o da un solo installer.
 
+## Schermate
+
+Le immagini sono acquisite dall'interfaccia reale, con il motore avviato e dati di prova.
+
+| Sezione | Schermata |
+| --- | --- |
+| **Dispositivi**: moduli del motore, con avvio e stop di ciascuno | ![Dispositivi](docs/screenshots/devices.png) |
+| **Proiettori**: nodi remoti accoppiati, ognuno gestibile da qui | ![Proiettori](docs/screenshots/nodes.png) |
+| **Galleria**: animazioni di Natale e Capodanno con anteprima | ![Galleria](docs/screenshots/gallery.png) |
+| **Scaletta**: zone, playlist, loop e audio | ![Scaletta](docs/screenshots/show.png) |
+| **Luci**: dispositivi DMX, fader e blackout | ![Luci](docs/screenshots/lights.png) |
+| **Controller**: matrice 8x8 dell'APC mini e associazione pad e canali DMX | ![Controller](docs/screenshots/controllers.png) |
+| **Video**: libreria, layer, mapping a 4 angoli e a griglia, edge blending, uscite | ![Video](docs/screenshots/video.png) |
+| **Mixer**: ingressi, anteprima, programma, Take con dissolvenza | ![Mixer](docs/screenshots/mixer.png) |
+| **Catalogo**: importazione di file liberi con autore e licenza | ![Catalogo](docs/screenshots/library.png) |
+
+Sul telefono la stessa interfaccia si adatta allo schermo e si può installare come app da Chrome:
+
+<img src="docs/screenshots/mobile-mixer.png" alt="Mixer su telefono" width="260">
+
 ## Stato del progetto
 
 | Area | Stato |
