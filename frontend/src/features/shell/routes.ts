@@ -20,6 +20,7 @@ export interface RouteDefinition extends NavigationItem {
 }
 
 export interface AppLocation {
+  readonly output?: true;
   readonly route: RouteDefinition;
   readonly selection?: StageSelection;
 }
@@ -57,6 +58,7 @@ export const groupHash = (id: string): string => `#/stage/group/${id}`;
 
 export const resolveLocation = (hash: string): AppLocation => {
   const [head, kind, id, extra] = hash.replace(/^#\/?/, "").split("/");
+  if (head === "output") return { route: STAGE_ROUTE, output: true };
   if (head === "device" && kind && ID.test(kind)) return stage({ kind: "projector", id: kind, tab: LEGACY_STEPS[id ?? ""] ?? "screen" });
   if (head === "video") return stage({ kind: "projector", id: "local", tab: "video" });
   if (head === "stage") {

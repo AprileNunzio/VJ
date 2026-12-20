@@ -11,6 +11,7 @@ import { startShowSync } from "../animations/show/sync.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
 import { startLightSync } from "../lights/light-sync.ts";
 import "../login/vj-login-page.ts";
+import "../output/vj-output-page.ts";
 import "../animations/pages/vj-gallery-page.ts";
 import { UNAUTHORIZED_EVENT } from "../../core/ipc/session.ts";
 import { resolveLocation, type AppLocation } from "./routes.ts";
@@ -110,6 +111,7 @@ export class VjShell extends LitElement {
     if (!this.boot.online && this.boot.needsLogin) {
       return html`<vj-login-page @booted=${(event: CustomEvent<BootOutcome>) => (this.boot = event.detail)}></vj-login-page>${snackbar}`;
     }
+    if (this.location.output && this.boot.online) return html`<vj-output-page></vj-output-page>${snackbar}`;
     return html`<div class="layout">
         <vj-top-bar selected=${this.location.route.id} ?online=${this.boot.online}></vj-top-bar>
         <main>${this.#page(this.boot.online)}</main>

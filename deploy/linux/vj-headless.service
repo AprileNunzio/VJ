@@ -14,6 +14,7 @@ RestartSec=3
 StateDirectory=vj
 ConfigurationDirectory=vj
 Environment=VJ_LOG=info
+Environment=VJ_REDIRECT_BIND=0.0.0.0:80
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -27,7 +28,8 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native
-CapabilityBoundingSet=
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
 DeviceAllow=char-ttyUSB rw
 DeviceAllow=char-ttyACM rw
 DeviceAllow=char-alsa rw

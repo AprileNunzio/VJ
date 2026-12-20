@@ -10,6 +10,7 @@ pub struct ControlConfig {
     pub tls_names: Vec<String>,
     pub ui_dir: Option<PathBuf>,
     pub loopback: Option<SocketAddr>,
+    pub redirect: Option<SocketAddr>,
 }
 
 impl ControlConfig {
@@ -23,6 +24,7 @@ impl ControlConfig {
             tls_names: vec!["localhost".to_owned()],
             ui_dir: None,
             loopback: None,
+            redirect: None,
         }
     }
 
@@ -35,6 +37,12 @@ impl ControlConfig {
     #[must_use]
     pub fn with_loopback(mut self, address: SocketAddr) -> Self {
         self.loopback = Some(address);
+        self
+    }
+
+    #[must_use]
+    pub fn with_redirect(mut self, address: SocketAddr) -> Self {
+        self.redirect = Some(address);
         self
     }
 

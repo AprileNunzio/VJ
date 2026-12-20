@@ -51,6 +51,12 @@ impl EngineConfig {
                 .map_err(|_| format!("VJ_LOOPBACK_BIND is not a socket address: {raw}"))?;
             control = control.with_loopback(address);
         }
+        if let Ok(raw) = env::var("VJ_REDIRECT_BIND") {
+            let address: SocketAddr = raw
+                .parse()
+                .map_err(|_| format!("VJ_REDIRECT_BIND is not a socket address: {raw}"))?;
+            control = control.with_redirect(address);
+        }
         control = control.with_tls_names(tls_names());
         if let Some(dir) = ui_dir() {
             control = control.with_ui_dir(dir);

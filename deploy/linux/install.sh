@@ -91,6 +91,66 @@ install_matter_server() {
   fi
 }
 
+install_output_display() {
+  [[ "${VJ_SKIP_KIOSK:-0}" == "1" ]] && return 0
+  apt-get update -qq && apt-get install -y -qq cage seatd chromium openssl \
+    || { printf 'avviso: uscita HDMI automatica non installata (cage/chromium non disponibili)\n' >&2; return 0; }
+  getent group video >/dev/null && usermod -aG video,render,seat "${SERVICE_USER}" 2>/dev/null || true
+  install -d -m 0755 /usr/local/lib/vj
+  cat >/usr/local/lib/vj/vj-output-start <<'START'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+state="/var/lib/vj"
+for _ in $(seq 1 60); do
+  [[ -s "${state}/bootstrap-admin-token" && -s "${state}/tls-cert.pem" ]] && break
+  sleep 1
+done
+token="$(tr -d '[:space:]' <"${state}/bootstrap-admin-token")"
+pin="$(openssl x509 -in "${state}/tls-cert.pem" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"
+exec cage -s -- chromium --kiosk --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
+  --ozone-platform=wayland --user-data-dir=/var/lib/vj/kiosk-profile \
+  --ignore-certificate-errors-spki-list="${pin}" --autoplay-policy=no-user-gesture-required \
+  "https://localhost:8443/?token=${token}#/output"
+START
+  chmod 0755 /usr/local/lib/vj/vj-output-start
+  cat >/etc/systemd/system/vj-output.service <<'UNIT'
+[Unit]
+Description=Uscita video VJ su HDMI
+After=vj-headless.service systemd-user-sessions.service seatd.service
+Wants=vj-headless.service
+
+[Service]
+User=vj
+Group=vj
+PAMName=login
+TTYPath=/dev/tty7
+StandardInput=tty-fail
+TTYReset=yes
+TTYVHangup=yes
+UtmpIdentifier=tty7
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland
+ExecStart=/usr/local/lib/vj/vj-output-start
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectProc=invisible
+ProcSubset=pid
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/vj
+LockPersonality=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=graphical.target multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable seatd.service vj-output.service >/dev/null 2>&1 || true
+}
+
 install_auto_upgrades() {
   [[ "${VJ_SKIP_AUTO_UPGRADE:-0}" == "1" ]] && return 0
   if apt-get update -qq && apt-get install -y -qq unattended-upgrades; then
@@ -148,6 +208,7 @@ UNIT
 install_runtime_libraries
 install_video_stack
 install_matter_server
+install_output_display
 
 install_auto_upgrades
 install_self_updater
@@ -155,6 +216,7 @@ install_self_updater
 systemctl daemon-reload
 systemctl enable vj-headless.service
 systemctl restart vj-headless.service
+systemctl restart vj-output.service >/dev/null 2>&1 || true
 install -d -m 0755 /var/lib/vj-install
 printf '%s\n' "${NEW_HASH}" >"${STATE_FILE}"
 for _ in $(seq 1 20); do
@@ -162,7 +224,8 @@ for _ in $(seq 1 20); do
   sleep 0.5
 done
 printf 'VJ installato e avviato.\n'
-printf 'Interfaccia e API: https://%s:8443\n' "$(hostname -f 2>/dev/null || hostname)"
+printf 'Interfaccia: http://%s (porta 80, reindirizza in modo sicuro a https://%s:8443)\n' "$(hostname -f 2>/dev/null || hostname)" "$(hostname -f 2>/dev/null || hostname)"
+printf 'Collega il videoproiettore all HDMI: l uscita parte da sola e mostra il mapping mentre lo modifichi.\n'
 printf 'Streaming HLS per Chromecast: http://%s:8090 (solo rete locale)\n' "$(hostname -f 2>/dev/null || hostname)"
 printf 'Token amministratore iniziale: sudo cat /var/lib/vj/bootstrap-admin-token\n'
 printf 'Stato del servizio: systemctl status vj-headless\n'

@@ -6,9 +6,9 @@ use crate::mcp;
 use crate::state::ControlState;
 use crate::tls;
 use axum::extract::{DefaultBodyLimit, Request};
-use axum::http::{HeaderName, HeaderValue};
+use axum::http::{HeaderName, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use axum_server::Handle;
@@ -49,7 +49,7 @@ async fn health() -> Json<serde_json::Value> {
     Json(json!({ "status": "ok" }))
 }
 
-const UI_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const UI_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 async fn ui_headers(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
@@ -69,6 +69,36 @@ fn ui_router(dir: &std::path::Path) -> Router<ControlState> {
     Router::new()
         .fallback_service(ServeDir::new(dir).append_index_html_on_directories(true))
         .layer(middleware::from_fn(ui_headers))
+}
+
+fn redirect_host(request: &Request) -> Option<&str> {
+    let raw = request.headers().get(header::HOST)?.to_str().ok()?;
+    let host = raw
+        .rsplit_once(':')
+        .filter(|(_, port)| port.bytes().all(|b| b.is_ascii_digit()))
+        .map_or(raw, |(name, _)| name);
+    let safe = !host.is_empty()
+        && host.len() <= 253
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'));
+    safe.then_some(host)
+}
+
+fn redirect_router(https_port: u16) -> Router {
+    Router::new()
+        .fallback(move |request: Request| async move {
+            let Some(host) = redirect_host(&request) else {
+                return StatusCode::BAD_REQUEST.into_response();
+            };
+            let location = format!("https://{host}:{https_port}/");
+            let mut response = StatusCode::PERMANENT_REDIRECT.into_response();
+            if let Ok(value) = HeaderValue::from_str(&location) {
+                response.headers_mut().insert(header::LOCATION, value);
+            }
+            response
+        })
+        .layer(middleware::from_fn(harden))
 }
 
 pub fn router(state: ControlState) -> Router {
@@ -116,6 +146,15 @@ pub async fn serve(
                 .await;
             if let Err(error) = outcome {
                 tracing::error!(error = %error, "loopback listener stopped");
+            }
+        });
+    }
+    if let Some(address) = config.redirect {
+        let router = redirect_router(config.bind.port());
+        tokio::spawn(async move {
+            tracing::info!(address = %address, "http to https redirect listener");
+            if let Err(error) = axum_server::bind(address).serve(router.into_make_service()).await {
+                tracing::error!(error = %error, "redirect listener stopped");
             }
         });
     }

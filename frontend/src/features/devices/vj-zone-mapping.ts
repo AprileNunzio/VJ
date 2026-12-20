@@ -8,7 +8,11 @@ import { LIMITS, type MapPoint, type ShowState, type ZoneConfig, type ZoneMappin
 import { showStore } from "../animations/show/store.ts";
 import "../video/vj-corner-editor.ts";
 import { flatMesh } from "../video/vj-mesh-panel.ts";
+import { apiFetch } from "../../core/ipc/http-bridge.ts";
+import { errorChannel } from "../../core/errors/error-channel.ts";
 import { DEFAULT_CANVAS } from "./display.service.ts";
+
+const GUIDE_BEAT_MS = 3000;
 
 type Kind = ZoneMapping["kind"];
 
@@ -87,6 +91,11 @@ export class VjZoneMapping extends LitElement {
   declare height: number;
   declare show: ShowState;
   #unsubscribe: (() => void) | undefined;
+  #beat: number | undefined;
+
+  #announce(): void {
+    apiFetch("/settings/output-guides", { method: "PUT", body: JSON.stringify(Date.now()) }).catch((cause: unknown) => errorChannel.report(cause));
+  }
 
   constructor() {
     super();
@@ -99,10 +108,13 @@ export class VjZoneMapping extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#unsubscribe = showStore.subscribe((state) => (this.show = state));
+    this.#announce();
+    this.#beat = window.setInterval(() => this.#announce(), GUIDE_BEAT_MS);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.clearInterval(this.#beat);
     this.#unsubscribe?.();
   }
 
