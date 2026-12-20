@@ -151,7 +151,7 @@ export class VjLightForm extends LitElement {
   }
 
   #cancel(): void {
-    globalThis.location.hash = this.fixtureId ? `/stage/light/${this.fixtureId}` : "/stage";
+    globalThis.location.hash = this.fixtureId ? `/stage/light/${this.fixtureId}` : "/stage/lights";
   }
 
   override render() {

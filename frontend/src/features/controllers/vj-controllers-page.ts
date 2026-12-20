@@ -335,7 +335,7 @@ export class VjControllersPage extends LitElement {
       <div class="bar">${this.#controllerBar()} ${fixture ? html`${this.#lightBar(fixture)} ${this.#mappingBar()}` : nothing}</div>
       ${fixture
         ? this.#workspace(fixture)
-        : html`<p>Aggiungi prima una luce dal <a href="#/stage/new-light">Palco</a>: la mappatura si prepara da sola.</p>`}
+        : html`<p>Aggiungi prima una luce dal <a href="#/stage/new-light">Palco &gt; Luci</a>: la mappatura si prepara da sola.</p>`}
     `;
   }
 }

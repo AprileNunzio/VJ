@@ -62,5 +62,3 @@ export const runScene = (targets: ReadonlyMap<Fixture, readonly number[]>, durat
   }, FRAME_MS);
 };
 
-export const snapshot = (fixtures: readonly Fixture[]): Record<string, number[]> =>
-  Object.fromEntries(fixtures.map((fixture) => [fixture.id, current(fixture, findProfile(fixture.profile).channels.length)]));

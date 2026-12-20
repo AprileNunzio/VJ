@@ -163,7 +163,7 @@ export class VjProjectorInspector extends LitElement {
     try {
       await removeNode(projector.id);
       await projectorsStore.refresh();
-      globalThis.location.hash = "/stage";
+      globalThis.location.hash = "/stage/projectors";
     } catch (cause) {
       errorChannel.report(cause);
     }

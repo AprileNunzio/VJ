@@ -1,151 +1,114 @@
 import { LitElement, css, html } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
-import { Clapperboard, Plus, Timer, X } from "lucide";
+import { Clapperboard, Crosshair, Palette, Timer } from "lucide";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import "../../design-system/components/icon/vj-icon.ts";
+import type { LightGroup } from "../groups/groups.service.ts";
+import { type GroupsState, groupsStore } from "../groups/groups.store.ts";
 import type { Fixture } from "../lights/fixtures.service.ts";
 import { type LightsState, lightsStore } from "../lights/lights.store.ts";
-import { BUILTIN_SCENES, type BuiltinScene, builtinTarget } from "./builtin-scenes.ts";
-import { runScene, snapshot } from "./scene-runner.ts";
-import { MAX_SCENES, SCENE_NAME_MAX, type Scene, loadScenes, saveScenes, sceneId } from "./scenes.service.ts";
+import type { StageSelection } from "../shell/routes.ts";
+import { BUILTIN_COLORS, BUILTIN_POSITIONS } from "./builtin-scenes.ts";
+import { captureValues, hasCapable, runBuiltinColor, runBuiltinPosition, runSaved } from "./scene-actions.ts";
+import { parseScope, resolveScope } from "./scene-scope.ts";
+import { MAX_SCENES, type Scene, type SceneKind, type SceneScope, loadScenes, saveScenes, sceneId } from "./scenes.service.ts";
+import "./vj-scene-strip.ts";
 
 const FADES: readonly number[] = [0, 0.5, 1, 2, 3, 5, 10];
 
+const scopeFromSelection = (selection: StageSelection | undefined): string => {
+  if (selection?.kind === "light") return `light:${selection.id}`;
+  if (selection?.kind === "group") return `group:${selection.id}`;
+  return "all";
+};
+
 export class VjSceneBar extends LitElement {
   static override properties = {
+    selection: { attribute: false },
     scenes: { state: true },
     lights: { state: true },
+    groups: { state: true },
     fade: { state: true },
-    naming: { state: true },
+    scope: { state: true },
     active: { state: true },
   };
 
   static override styles = css`
     :host {
-      display: flex;
-      align-items: center;
-      gap: var(--vj-space-2);
+      display: grid;
+      gap: var(--vj-space-1);
       min-width: 0;
       padding: var(--vj-space-2) var(--vj-space-3);
       border: 1px solid var(--md-sys-color-outline-variant);
       border-radius: var(--md-sys-shape-corner-large);
       background: var(--md-sys-color-surface-container-low);
     }
-    .label {
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--vj-space-2);
+    }
+    .title {
       --vj-icon-size: 0.9375rem;
       display: inline-flex;
       align-items: center;
       gap: var(--vj-space-2);
-      flex: none;
       font: var(--md-sys-typescale-label-medium);
       color: var(--md-sys-color-on-surface-variant);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
-    .strip {
-      display: flex;
+    .spacer {
       flex: 1;
-      gap: var(--vj-space-1);
-      min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: thin;
-      padding-block: 2px;
     }
-    .chip {
-      display: inline-flex;
-      flex: none;
-    }
-    button,
-    select,
-    input {
-      --vj-icon-size: 0.8125rem;
-      box-sizing: border-box;
+    label {
+      --vj-icon-size: 0.875rem;
       display: inline-flex;
       align-items: center;
       gap: var(--vj-space-1);
-      flex: none;
+      color: var(--md-sys-color-on-surface-variant);
+      font: var(--md-sys-typescale-label-medium);
+    }
+    select {
+      box-sizing: border-box;
       min-height: 1.75rem;
+      max-width: 14rem;
       padding-inline: var(--vj-space-2);
       border: 1px solid var(--md-sys-color-outline-variant);
       border-radius: var(--md-sys-shape-corner-small);
       background: var(--md-sys-color-surface-container-high);
       color: var(--md-sys-color-on-surface);
       font: var(--md-sys-typescale-label-medium);
-      cursor: pointer;
-      white-space: nowrap;
     }
-    button:hover {
-      background: var(--md-sys-color-surface-container-highest);
-    }
-    button[aria-pressed="true"] {
-      border-color: var(--md-sys-color-primary);
-      box-shadow: var(--vj-glow);
-    }
-    button:focus-visible,
-    select:focus-visible,
-    input:focus-visible {
+    select:focus-visible {
       outline: 3px solid var(--md-sys-color-primary);
       outline-offset: 1px;
     }
-    .swatch {
-      width: 0.625rem;
-      height: 0.625rem;
-      border-radius: 50%;
-      border: 1px solid rgb(255 255 255 / 0.25);
-    }
-    .custom button:first-child {
-      border-start-end-radius: 0;
-      border-end-end-radius: 0;
-    }
-    .custom button.delete {
-      border-inline-start: none;
-      border-start-start-radius: 0;
-      border-end-start-radius: 0;
-      color: var(--md-sys-color-on-surface-variant);
-      padding-inline: var(--vj-space-1);
-    }
-    .add {
-      border-style: dashed;
-      color: var(--md-sys-color-primary);
-    }
-    input {
-      width: 8rem;
-      cursor: text;
-    }
-    .fade {
-      --vj-icon-size: 0.875rem;
-      display: inline-flex;
-      align-items: center;
-      gap: var(--vj-space-1);
-      flex: none;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-    @media (max-width: 599px) {
-      .label span {
-        display: none;
-      }
-    }
   `;
 
+  declare selection: StageSelection | undefined;
   declare scenes: readonly Scene[];
   declare lights: LightsState;
+  declare groups: GroupsState;
   declare fade: number;
-  declare naming: boolean;
+  declare scope: string;
   declare active: string;
-  #unsubscribe: (() => void) | undefined;
+  #unsubscribe: (() => void)[] = [];
 
   constructor() {
     super();
+    this.selection = undefined;
     this.scenes = [];
     this.lights = lightsStore.state;
+    this.groups = groupsStore.state;
     this.fade = 1;
-    this.naming = false;
+    this.scope = "all";
     this.active = "";
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#unsubscribe = lightsStore.subscribe((state) => (this.lights = state));
+    this.#unsubscribe = [lightsStore.subscribe((state) => (this.lights = state)), groupsStore.subscribe((state) => (this.groups = state))];
     loadScenes()
       .then((scenes) => (this.scenes = scenes))
       .catch((cause: unknown) => errorChannel.report(cause));
@@ -153,26 +116,24 @@ export class VjSceneBar extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.#unsubscribe?.();
+    this.#unsubscribe.forEach((stop) => stop());
+    this.#unsubscribe = [];
   }
 
-  override updated(): void {
-    if (this.naming) this.renderRoot.querySelector("input")?.focus();
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has("selection")) this.scope = scopeFromSelection(this.selection);
   }
 
-  #builtin(scene: BuiltinScene): void {
-    this.active = scene.id;
-    runScene(new Map(this.lights.fixtures.map((fixture) => [fixture, builtinTarget(scene, fixture)] as const)), this.fade * 1000);
+  get #scope(): SceneScope {
+    return parseScope(this.scope);
   }
 
-  #custom(scene: Scene): void {
-    this.active = scene.id;
-    const targets = new Map<Fixture, readonly number[]>();
-    this.lights.fixtures.forEach((fixture) => {
-      const levels = scene.levels[fixture.id];
-      if (levels) targets.set(fixture, levels);
-    });
-    runScene(targets, this.fade * 1000);
+  get #fixtures(): Fixture[] {
+    return resolveScope(this.#scope, this.lights.fixtures, this.groups.groups);
+  }
+
+  get #fadeMs(): number {
+    return this.fade * 1000;
   }
 
   async #persist(scenes: readonly Scene[]): Promise<void> {
@@ -184,64 +145,80 @@ export class VjSceneBar extends LitElement {
     }
   }
 
-  #save(name: string): void {
-    if (!this.naming) return;
-    this.naming = false;
-    const trimmed = name.trim().slice(0, SCENE_NAME_MAX);
-    if (!trimmed) return;
-    const scene: Scene = { id: sceneId(), name: trimmed, levels: snapshot(this.lights.fixtures) };
-    void this.#persist([...this.scenes, scene].slice(-MAX_SCENES));
+  #save(kind: SceneKind, name: string): void {
+    const scene: Scene = { id: sceneId(), name, kind, scope: this.#scope, values: captureValues(kind, this.#fixtures) };
+    if (!Object.keys(scene.values).length) return;
     this.active = scene.id;
+    void this.#persist([...this.scenes, scene].slice(-MAX_SCENES));
   }
 
-  #key(event: KeyboardEvent): void {
-    const input = event.target as HTMLInputElement;
-    if (event.key === "Enter") this.#save(input.value);
-    if (event.key === "Escape") this.naming = false;
+  #apply(id: string): void {
+    const scene = this.scenes.find((candidate) => candidate.id === id);
+    if (!scene) return;
+    this.active = id;
+    runSaved(scene, this.lights.fixtures, this.#fadeMs);
+  }
+
+  #remove(id: string): void {
+    void this.#persist(this.scenes.filter((scene) => scene.id !== id));
+  }
+
+  #options(groups: readonly LightGroup[]) {
+    return html`<option value="all" ?selected=${this.scope === "all"}>Tutte le luci</option>
+      ${groups.length
+        ? html`<optgroup label="Gruppi">${groups.map((group) => html`<option value=${`group:${group.id}`} ?selected=${this.scope === `group:${group.id}`}>${group.name}</option>`)}</optgroup>`
+        : ""}
+      ${this.lights.fixtures.length
+        ? html`<optgroup label="Luci singole">
+            ${this.lights.fixtures.map((fixture) => html`<option value=${`light:${fixture.id}`} ?selected=${this.scope === `light:${fixture.id}`}>${fixture.name}</option>`)}
+          </optgroup>`
+        : ""}`;
+  }
+
+  #strip(kind: SceneKind) {
+    const colors = kind === "color";
+    const fixtures = this.#fixtures;
+    return html`<vj-scene-strip
+      label=${colors ? "Colore" : "Posizione"}
+      .icon=${colors ? Palette : Crosshair}
+      .presets=${colors
+        ? BUILTIN_COLORS.map((scene) => ({ id: scene.id, name: scene.name, swatch: scene.swatch }))
+        : BUILTIN_POSITIONS.map((scene) => ({ id: scene.id, name: scene.name }))}
+      .saved=${this.scenes.filter((scene) => scene.kind === kind)}
+      .active=${this.active}
+      ?canSave=${hasCapable(kind, fixtures)}
+      @preset=${(event: CustomEvent<string>) => {
+        this.active = event.detail;
+        if (colors) {
+          const scene = BUILTIN_COLORS.find((candidate) => candidate.id === event.detail);
+          if (scene) runBuiltinColor(scene, fixtures, this.#fadeMs);
+          return;
+        }
+        const scene = BUILTIN_POSITIONS.find((candidate) => candidate.id === event.detail);
+        if (scene) runBuiltinPosition(scene, fixtures, this.#fadeMs);
+      }}
+      @apply=${(event: CustomEvent<string>) => this.#apply(event.detail)}
+      @remove=${(event: CustomEvent<string>) => this.#remove(event.detail)}
+      @save=${(event: CustomEvent<string>) => this.#save(kind, event.detail)}
+    ></vj-scene-strip>`;
   }
 
   override render() {
-    return html`<span class="label"><vj-icon .icon=${Clapperboard}></vj-icon><span>Scene</span></span>
-      <div class="strip" role="group" aria-label="Scene">
-        ${BUILTIN_SCENES.map(
-          (scene) => html`<button type="button" aria-pressed=${this.active === scene.id ? "true" : "false"} @click=${() => this.#builtin(scene)}>
-            <span class="swatch" style=${styleMap({ background: scene.swatch })}></span>${scene.name}
-          </button>`,
-        )}
-        ${this.scenes.map(
-          (scene) => html`<span class="chip custom">
-            <button type="button" aria-pressed=${this.active === scene.id ? "true" : "false"} @click=${() => this.#custom(scene)}>${scene.name}</button>
-            <button
-              type="button"
-              class="delete"
-              aria-label=${`Elimina ${scene.name}`}
-              @click=${() => void this.#persist(this.scenes.filter((candidate) => candidate.id !== scene.id))}
-            >
-              <vj-icon .icon=${X}></vj-icon>
-            </button>
-          </span>`,
-        )}
-        ${this.naming
-          ? html`<input
-              type="text"
-              maxlength=${SCENE_NAME_MAX}
-              placeholder="Nome e Invio"
-              aria-label="Nome della scena"
-              @keydown=${(event: KeyboardEvent) => this.#key(event)}
-              @blur=${(event: FocusEvent) => this.#save((event.target as HTMLInputElement).value)}
-            />`
-          : this.scenes.length < MAX_SCENES && this.lights.fixtures.length
-            ? html`<button type="button" class="add" title="Salva lo stato attuale di tutte le luci" @click=${() => (this.naming = true)}>
-                <vj-icon .icon=${Plus}></vj-icon>Salva scena
-              </button>`
-            : ""}
+    return html`<div class="head">
+        <span class="title"><vj-icon .icon=${Clapperboard}></vj-icon>Scene</span>
+        <label
+          >Agisci su
+          <select aria-label="Luci su cui agire" @change=${(event: Event) => (this.scope = (event.target as HTMLSelectElement).value)}>${this.#options(this.groups.groups)}</select>
+        </label>
+        <span class="spacer"></span>
+        <label title="Dissolvenza tra le scene">
+          <vj-icon .icon=${Timer}></vj-icon>
+          <select aria-label="Dissolvenza" @change=${(event: Event) => (this.fade = Number((event.target as HTMLSelectElement).value))}>
+            ${FADES.map((value) => html`<option value=${String(value)} ?selected=${value === this.fade}>${value === 0 ? "Istantaneo" : `${value} s`}</option>`)}
+          </select>
+        </label>
       </div>
-      <label class="fade" title="Dissolvenza tra le scene">
-        <vj-icon .icon=${Timer}></vj-icon>
-        <select aria-label="Dissolvenza" .value=${String(this.fade)} @change=${(event: Event) => (this.fade = Number((event.target as HTMLSelectElement).value))}>
-          ${FADES.map((value) => html`<option value=${String(value)} ?selected=${value === this.fade}>${value === 0 ? "Istantaneo" : `${value} s`}</option>`)}
-        </select>
-      </label>`;
+      ${this.#strip("color")} ${this.#strip("position")}`;
   }
 }
 

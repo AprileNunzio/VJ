@@ -5,7 +5,7 @@ import "../../design-system/components/icon/vj-icon.ts";
 import { formStyles } from "../../design-system/components/form/form-styles.ts";
 import { findProfile } from "./fixture-profiles.ts";
 import type { Fixture } from "./fixtures.service.ts";
-import { type Axis, axisDegrees, axisResolution, readAxis, writeAxis } from "./position.ts";
+import { type Axis, axisDegrees, axisResolution, hasPosition, readAxis, writeAxis } from "./position.ts";
 import "./vj-pan-tilt-pad.ts";
 import type { PadPosition } from "./vj-pan-tilt-pad.ts";
 
@@ -17,7 +17,7 @@ const STEPS: readonly { readonly label: string; readonly value: number }[] = [
 
 export class VjPositionControl extends LitElement {
   static override properties = {
-    fixture: { attribute: false },
+    fixtures: { attribute: false },
     revision: { type: Number },
     step: { state: true },
   };
@@ -90,27 +90,34 @@ export class VjPositionControl extends LitElement {
     `,
   ];
 
-  declare fixture: Fixture | undefined;
+  declare fixtures: readonly Fixture[];
   declare revision: number;
   declare step: number;
 
   constructor() {
     super();
-    this.fixture = undefined;
+    this.fixtures = [];
     this.revision = 0;
     this.step = STEPS[1]?.value ?? 0.01;
   }
 
+  get #lead(): Fixture | undefined {
+    return this.fixtures.find((fixture) => hasPosition(findProfile(fixture.profile)));
+  }
+
   #write(axis: Axis, value: number): void {
-    if (!this.fixture) return;
-    writeAxis(this.fixture, findProfile(this.fixture.profile), axis, value);
+    this.fixtures.forEach((fixture) => {
+      const profile = findProfile(fixture.profile);
+      if (hasPosition(profile)) writeAxis(fixture, profile, axis, value);
+    });
   }
 
   #nudge(dx: number, dy: number): void {
-    if (!this.fixture) return;
-    const profile = findProfile(this.fixture.profile);
-    this.#write("pan", readAxis(this.fixture, profile, "pan") + dx * this.step);
-    this.#write("tilt", readAxis(this.fixture, profile, "tilt") + dy * this.step);
+    const lead = this.#lead;
+    if (!lead) return;
+    const profile = findProfile(lead.profile);
+    this.#write("pan", readAxis(lead, profile, "pan") + dx * this.step);
+    this.#write("tilt", readAxis(lead, profile, "tilt") + dy * this.step);
   }
 
   #button(icon: IconNode, label: string, action: () => void, extra = "") {
@@ -141,7 +148,7 @@ export class VjPositionControl extends LitElement {
   }
 
   override render() {
-    const fixture = this.fixture;
+    const fixture = this.#lead;
     if (!fixture) return "";
     const profile = findProfile(fixture.profile);
     return html`<vj-pan-tilt-pad

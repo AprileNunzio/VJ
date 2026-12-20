@@ -6,10 +6,14 @@ export type RouteId = "stage" | "gallery" | "library" | "mixer" | "controllers" 
 export type ProjectorTab = "screen" | "zones" | "show" | "video";
 
 export type StageSelection =
+  | { readonly kind: "projectors" }
   | { readonly kind: "projector"; readonly id: string; readonly tab: ProjectorTab }
+  | { readonly kind: "new-projector" }
+  | { readonly kind: "lights" }
   | { readonly kind: "light"; readonly id: string; readonly editing: boolean }
   | { readonly kind: "new-light" }
-  | { readonly kind: "new-projector" };
+  | { readonly kind: "group"; readonly id: string; readonly editing: boolean }
+  | { readonly kind: "new-group" };
 
 export interface RouteDefinition extends NavigationItem {
   readonly id: RouteId;
@@ -50,6 +54,8 @@ export const projectorHash = (id: string, tab: ProjectorTab): string => `#/stage
 
 export const lightHash = (id: string): string => `#/stage/light/${id}`;
 
+export const groupHash = (id: string): string => `#/stage/group/${id}`;
+
 export const resolveLocation = (hash: string): AppLocation => {
   const [head, kind, id, extra] = hash.replace(/^#\/?/, "").split("/");
   if (head === "device" && kind && ID.test(kind)) return stage({ kind: "projector", id: kind, tab: LEGACY_STEPS[id ?? ""] ?? "screen" });
@@ -57,8 +63,12 @@ export const resolveLocation = (hash: string): AppLocation => {
   if (head === "stage") {
     if (kind === "projector" && id && ID.test(id)) return stage({ kind: "projector", id, tab: projectorTab(extra) });
     if (kind === "light" && id && ID.test(id)) return stage({ kind: "light", id, editing: extra === "edit" });
+    if (kind === "group" && id && ID.test(id)) return stage({ kind: "group", id, editing: extra === "edit" });
     if (kind === "new-light") return stage({ kind: "new-light" });
+    if (kind === "new-group") return stage({ kind: "new-group" });
     if (kind === "new-projector") return stage({ kind: "new-projector" });
+    if (kind === "projectors") return stage({ kind: "projectors" });
+    if (kind === "lights") return stage({ kind: "lights" });
     return stage();
   }
   const route = ROUTES.find((candidate) => candidate.id === head);

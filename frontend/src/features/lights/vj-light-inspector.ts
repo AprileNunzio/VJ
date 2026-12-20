@@ -1,16 +1,16 @@
 import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { Crosshair, Palette, Pencil, Power, SlidersHorizontal, Star, Trash } from "lucide";
+import { Crosshair, Palette, Pencil, Power, SlidersHorizontal, Trash } from "lucide";
 import type { IconNode } from "lucide";
 import "../../design-system/components/icon/vj-icon.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import "../../design-system/components/button/vj-button.ts";
-import { COLOR_PRESETS, type ColorPreset, hexToRgb, rgbToHex } from "./color-presets.ts";
-import { type ChannelRole, type FixtureProfile, findProfile, fullLevel, roleIndex } from "./fixture-profiles.ts";
+import { type FixtureProfile, findProfile } from "./fixture-profiles.ts";
 import { type Fixture, fixtureEnd, formatAddress } from "./fixtures.service.ts";
 import { lightsStore } from "./lights.store.ts";
 import { dmxUniverse } from "./universe.ts";
-import "./vj-light-presets.ts";
+import "./vj-color-control.ts";
+import { hasColor, switchOff } from "./light-actions.ts";
 import { hasPosition } from "./position.ts";
 import "./vj-position-control.ts";
 
@@ -74,32 +74,6 @@ export class VjLightInspector extends LitElement {
       color: var(--md-sys-color-on-surface-variant);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-    }
-    .swatches {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--vj-space-1);
-    }
-    .swatch {
-      width: 1.75rem;
-      height: 1.75rem;
-      border: 2px solid var(--md-sys-color-outline-variant);
-      border-radius: var(--md-sys-shape-corner-small);
-      cursor: pointer;
-    }
-    .swatch:focus-visible,
-    input:focus-visible {
-      outline: 3px solid var(--md-sys-color-primary);
-      outline-offset: 2px;
-    }
-    input[type="color"] {
-      width: 1.75rem;
-      height: 1.75rem;
-      padding: 0;
-      border: 2px dashed var(--md-sys-color-outline);
-      border-radius: var(--md-sys-shape-corner-small);
-      background: none;
-      cursor: pointer;
     }
     .channels {
       display: grid;
@@ -233,30 +207,6 @@ export class VjLightInspector extends LitElement {
     dmxUniverse.write(fixture.output, fixture.address + offset, [value]);
   }
 
-  #setRole(fixture: Fixture, profile: FixtureProfile, role: ChannelRole, value: number): void {
-    const index = roleIndex(profile, role);
-    if (index >= 0) this.#set(fixture, index, value);
-  }
-
-  #applyColor(fixture: Fixture, profile: FixtureProfile, rgb: readonly number[], white: number): void {
-    this.#setRole(fixture, profile, "red", rgb[0] ?? 0);
-    this.#setRole(fixture, profile, "green", rgb[1] ?? 0);
-    this.#setRole(fixture, profile, "blue", rgb[2] ?? 0);
-    this.#setRole(fixture, profile, "white", white);
-    const dimmer = roleIndex(profile, "dimmer");
-    if (dimmer >= 0 && this.#level(fixture, dimmer) === 0) this.#set(fixture, dimmer, fullLevel(profile, "dimmer"));
-  }
-
-  #off(fixture: Fixture, profile: FixtureProfile): void {
-    dmxUniverse.write(
-      fixture.output,
-      fixture.address,
-      profile.channels.map((definition, index) =>
-        ["pan", "pan-fine", "tilt", "tilt-fine"].includes(definition.role) ? this.#level(fixture, index) : 0,
-      ),
-    );
-  }
-
   #edit(): void {
     globalThis.location.hash = `/stage/light/${this.fixtureId}/edit`;
   }
@@ -264,39 +214,17 @@ export class VjLightInspector extends LitElement {
   async #remove(fixture: Fixture): Promise<void> {
     try {
       await lightsStore.remove(fixture.id);
-      globalThis.location.hash = "/stage";
+      globalThis.location.hash = "/stage/lights";
     } catch (cause) {
       errorChannel.report(cause);
     }
   }
 
-  #colors(fixture: Fixture, profile: FixtureProfile) {
-    const rgb = ["red", "green", "blue"].map((role) => roleIndex(profile, role as ChannelRole));
-    if (rgb.some((index) => index < 0)) return nothing;
-    const current = rgbToHex(rgb.map((index) => this.#level(fixture, index)));
+  #colors(fixture: Fixture) {
+    if (!hasColor(fixture)) return nothing;
     return html`<section>
       ${this.#title(Palette, "Colore")}
-      <div class="swatches">
-        ${COLOR_PRESETS.map(
-          (preset: ColorPreset) => html`<button
-            type="button"
-            class="swatch"
-            title=${preset.label}
-            aria-label=${preset.label}
-            style=${styleMap({ background: rgbToHex(preset.rgb) })}
-            @click=${() => this.#applyColor(fixture, profile, preset.rgb, preset.white)}
-          ></button>`,
-        )}
-        <input
-          type="color"
-          aria-label="Colore personalizzato"
-          .value=${current}
-          @input=${(event: Event) => {
-            const value = hexToRgb((event.target as HTMLInputElement).value);
-            if (value) this.#applyColor(fixture, profile, value, 0);
-          }}
-        />
-      </div>
+      <vj-color-control .fixtures=${[fixture]} .revision=${this.revision}></vj-color-control>
     </section>`;
   }
 
@@ -304,7 +232,7 @@ export class VjLightInspector extends LitElement {
     if (!hasPosition(profile)) return nothing;
     return html`<section>
       ${this.#title(Crosshair, "Posizione")}
-      <vj-position-control .fixture=${fixture} .revision=${this.revision}></vj-position-control>
+      <vj-position-control .fixtures=${[fixture]} .revision=${this.revision}></vj-position-control>
     </section>`;
   }
 
@@ -363,7 +291,7 @@ export class VjLightInspector extends LitElement {
           </p>
         </div>
         <div class="actions header-actions">
-          <vj-button variant="tonal" @click=${() => this.#off(fixture, profile)}><vj-icon .icon=${Power}></vj-icon>Spegni</vj-button>
+          <vj-button variant="tonal" @click=${() => switchOff(fixture)}><vj-icon .icon=${Power}></vj-icon>Spegni</vj-button>
           <vj-button variant="outlined" @click=${() => this.#edit()}><vj-icon .icon=${Pencil}></vj-icon>Modifica</vj-button>
           ${this.confirming
             ? html`<vj-button variant="filled" @click=${() => void this.#remove(fixture)}>Conferma rimozione</vj-button>
@@ -371,12 +299,8 @@ export class VjLightInspector extends LitElement {
             : html`<vj-button variant="text" label="Rimuovi" @click=${() => (this.confirming = true)}><vj-icon .icon=${Trash}></vj-icon></vj-button>`}
         </div>
       </header>
-      <section>
-        ${this.#title(Star, "Preset di questa luce")}
-        <vj-light-presets .fixture=${fixture}></vj-light-presets>
-      </section>
       <div class=${moving ? "layout moving" : "layout"}>
-        ${this.#position(fixture, profile)} ${this.#colors(fixture, profile)} ${this.#channels(fixture, profile)}
+        ${this.#position(fixture, profile)} ${this.#colors(fixture)} ${this.#channels(fixture, profile)}
       </div>`;
   }
 }
