@@ -71,6 +71,8 @@ async fn zones_keep_order_and_entries() -> TestResult {
                     Ok(ZoneEntry {
                         animation: id(a)?,
                         seconds: 30,
+                        media: None,
+                        repeat_media: false,
                     })
                 })
                 .collect::<Result<_, vj_kernel::KernelError>>()?,
@@ -88,6 +90,13 @@ async fn zones_keep_order_and_entries() -> TestResult {
     let mut oversized = zone("zona-d", &["snowfall"])?;
     oversized.mapping = Some(serde_json::json!({"blob": "x".repeat(20_000)}));
     assert!(db.replace_zones(vec![oversized]).await.is_err());
+    let mut media = zone("zona-m", &["media"])?;
+    media.entries[0].media = Some("c-test1.png".into());
+    media.entries[0].repeat_media = true;
+    db.replace_zones(vec![media.clone()]).await?;
+    assert_eq!(db.list_zones().await?, vec![media.clone()]);
+    media.entries[0].media = Some("../x.png".into());
+    assert!(db.replace_zones(vec![media]).await.is_err());
     let mut invalid = zone("zona-c", &["snowfall"])?;
     invalid.entries[0].seconds = 1;
     assert!(matches!(

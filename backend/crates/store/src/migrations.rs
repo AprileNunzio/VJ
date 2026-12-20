@@ -49,6 +49,10 @@ const MIGRATIONS: &[&str] = &[
     "
     ALTER TABLE zones ADD COLUMN mapping TEXT;
     ",
+    "
+    ALTER TABLE zone_entries ADD COLUMN media TEXT;
+    ALTER TABLE zone_entries ADD COLUMN repeat_media INTEGER NOT NULL DEFAULT 0 CHECK (repeat_media IN (0, 1));
+    ",
 ];
 
 pub fn apply(connection: &mut Connection) -> StoreResult<()> {

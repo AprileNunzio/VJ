@@ -40,6 +40,24 @@ impl LoopMode {
 pub struct ZoneEntry {
     pub animation: Identifier,
     pub seconds: u16,
+    #[serde(default)]
+    pub media: Option<String>,
+    #[serde(default)]
+    pub repeat_media: bool,
+}
+
+fn valid_media(name: &str) -> bool {
+    let Some((stem, extension)) = name.rsplit_once('.') else {
+        return false;
+    };
+    !stem.is_empty()
+        && name.len() <= 100
+        && !name.starts_with('.')
+        && !name.contains("..")
+        && extension.len() <= 5
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +96,13 @@ fn validate(zones: &[ZoneRecord]) -> StoreResult<()> {
         {
             return Err(StoreError::Invalid("entry duration must be 3-3600 seconds"));
         }
+        if zone
+            .entries
+            .iter()
+            .any(|entry| entry.media.as_deref().is_some_and(|name| !valid_media(name)))
+        {
+            return Err(StoreError::Invalid("entry media name"));
+        }
     }
     Ok(())
 }
@@ -102,8 +127,15 @@ impl Database {
                 )?;
                 for (place, entry) in zone.entries.iter().enumerate() {
                     transaction.execute(
-                        "INSERT INTO zone_entries (zone_id, position, animation, seconds) VALUES (?1, ?2, ?3, ?4)",
-                        params![zone.id.as_str(), slot(place)?, entry.animation.as_str(), entry.seconds],
+                        "INSERT INTO zone_entries (zone_id, position, animation, seconds, media, repeat_media) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                        params![
+                            zone.id.as_str(),
+                            slot(place)?,
+                            entry.animation.as_str(),
+                            entry.seconds,
+                            entry.media,
+                            entry.repeat_media
+                        ],
                     )?;
                 }
             }
@@ -129,21 +161,28 @@ impl Database {
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
             let mut entries_statement = db.prepare(
-                "SELECT animation, seconds FROM zone_entries WHERE zone_id = ?1 ORDER BY position",
+                "SELECT animation, seconds, media, repeat_media FROM zone_entries WHERE zone_id = ?1 ORDER BY position",
             )?;
             heads
                 .into_iter()
                 .map(|(id, name, loop_mode, audio, mapping)| {
                     let entries = entries_statement
                         .query_map(params![id], |row| {
-                            Ok((row.get::<_, String>(0)?, row.get::<_, u16>(1)?))
+                            Ok((
+                                row.get::<_, String>(0)?,
+                                row.get::<_, u16>(1)?,
+                                row.get::<_, Option<String>>(2)?,
+                                row.get::<_, bool>(3)?,
+                            ))
                         })?
                         .collect::<Result<Vec<_>, _>>()?
                         .into_iter()
-                        .map(|(animation, seconds)| {
+                        .map(|(animation, seconds, media, repeat_media)| {
                             Ok(ZoneEntry {
                                 animation: Identifier::parse(&animation)?,
                                 seconds,
+                                media,
+                                repeat_media,
                             })
                         })
                         .collect::<StoreResult<Vec<_>>>()?;
