@@ -1,6 +1,6 @@
 use crate::error::{VideoError, VideoResult};
 use crate::spec::{Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
-use crate::validate::{hls_name, host, media_name, ndi_name, quote, rtmp_url, whip_url};
+use crate::validate::{hls_name, host, is_image, media_name, ndi_name, quote, rtmp_url, whip_url};
 use crate::{blend, homography, mesh};
 use std::path::Path;
 
@@ -24,12 +24,21 @@ fn file_source(name: &str, media_dir: &Path) -> VideoResult<Vec<String>> {
         .to_str()
         .ok_or(VideoError::Invalid("media path"))?
         .replace('\\', "/");
-    Ok(vec![
+    let mut stages = vec![
         "filesrc".into(),
         format!("location={}", quote(&location)),
         "!".into(),
         "decodebin".into(),
-    ])
+    ];
+    if is_image(name) {
+        stages.extend([
+            "!".into(),
+            "videoconvert".into(),
+            "!".into(),
+            "imagefreeze".into(),
+        ]);
+    }
+    Ok(stages)
 }
 
 fn pattern_source(chosen: TestPattern) -> Vec<String> {

@@ -107,6 +107,30 @@ pub const ENDPOINTS: &[Endpoint] = &[
         "Send a DMX frame, body {slots}",
     ),
     endpoint(
+        "GET",
+        "/library/items",
+        "read",
+        "Imported catalog items with license and author",
+    ),
+    endpoint(
+        "DELETE",
+        "/library/items/{name}",
+        "control",
+        "Remove a catalog item",
+    ),
+    endpoint(
+        "GET",
+        "/library/import",
+        "read",
+        "Progress of the running catalog import",
+    ),
+    endpoint(
+        "POST",
+        "/library/import",
+        "control",
+        "Import free files from a Wikimedia Commons category, body {category,limit}",
+    ),
+    endpoint(
         "POST",
         "/cast/play",
         "control",

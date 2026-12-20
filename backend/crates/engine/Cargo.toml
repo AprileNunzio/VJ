@@ -13,6 +13,7 @@ vj-schedule.workspace = true
 vj-store.workspace = true
 vj-matter.workspace = true
 vj-video.workspace = true
+vj-library.workspace = true
 vj-apcmini.workspace = true
 vj-dmx.workspace = true
 serde_json.workspace = true

@@ -1,6 +1,14 @@
 use crate::error::{VideoError, VideoResult};
 
-const EXTENSIONS: [&str; 7] = ["mp4", "mkv", "mov", "webm", "avi", "m4v", "ts"];
+const EXTENSIONS: [&str; 13] = [
+    "mp4", "mkv", "mov", "webm", "avi", "m4v", "ts", "ogv", "png", "jpg", "jpeg", "svg", "webp",
+];
+const IMAGES: [&str; 5] = ["png", "jpg", "jpeg", "svg", "webp"];
+
+pub fn is_image(name: &str) -> bool {
+    name.rsplit_once('.')
+        .is_some_and(|(_, extension)| IMAGES.contains(&extension.to_ascii_lowercase().as_str()))
+}
 
 pub fn media_name(name: &str) -> VideoResult<&str> {
     let (stem, extension) = name.rsplit_once('.').ok_or(VideoError::Invalid("media name"))?;

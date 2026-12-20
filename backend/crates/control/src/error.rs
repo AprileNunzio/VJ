@@ -29,6 +29,8 @@ pub enum ControlError {
     Remote(#[from] vj_remote::RemoteError),
     #[error("video failure: {0}")]
     Video(#[from] vj_video::VideoError),
+    #[error("library failure: {0}")]
+    Library(#[from] vj_library::LibraryError),
     #[error("chromecast failure: {0}")]
     Cast(#[from] vj_chromecast::CastError),
     #[error("dmx output failure: {0}")]
@@ -54,6 +56,7 @@ impl ControlError {
             Self::BadRequest(_)
             | Self::Remote(vj_remote::RemoteError::Invalid(_))
             | Self::Cast(vj_chromecast::CastError::Invalid(_))
+            | Self::Library(vj_library::LibraryError::Invalid(_))
             | Self::Dmx(
                 vj_dmx::DmxError::InvalidLength
                 | vj_dmx::DmxError::InvalidUniverse
@@ -64,7 +67,8 @@ impl ControlError {
             | Self::Database(StoreError::Invalid(_) | StoreError::Kernel(_) | StoreError::Schedule(_)) => {
                 StatusCode::BAD_REQUEST
             }
-            Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
+            Self::Library(vj_library::LibraryError::Busy)
+            | Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
                 StatusCode::CONFLICT
             }
             Self::Video(vj_video::VideoError::TooLarge) => StatusCode::PAYLOAD_TOO_LARGE,
@@ -78,12 +82,14 @@ impl ControlError {
             Self::Kernel(KernelError::ModuleFailure { .. })
             | Self::Remote(_)
             | Self::Cast(_)
+            | Self::Library(vj_library::LibraryError::Remote(_))
             | Self::Dmx(vj_dmx::DmxError::Io(_) | vj_dmx::DmxError::Serial(_) | vj_dmx::DmxError::Worker) => {
                 StatusCode::BAD_GATEWAY
             }
             Self::Storage(_)
             | Self::Transport(_)
             | Self::Database(_)
+            | Self::Library(_)
             | Self::Video(vj_video::VideoError::Io(_)) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -101,6 +107,7 @@ impl ControlError {
             Self::Remote(_) => "remote_node_failure",
             Self::Dmx(_) => "dmx_failure",
             Self::Cast(_) => "chromecast_failure",
+            Self::Library(_) => "library_failure",
             Self::Video(_) => "video_failure",
             Self::Database(StoreError::Invalid(_)) => "invalid_input",
             Self::Database(_) => "database_failure",

@@ -68,7 +68,11 @@ impl Engine {
             .await
             .map_err(|e| e.to_string())?;
         let video = Arc::new(VideoRunner::new(media));
-        let state = state.with_video(Arc::clone(&video));
+        let library =
+            vj_library::Library::open(video.media().clone(), config.control.state_dir.join("library"))
+                .await
+                .map_err(|e| e.to_string())?;
+        let state = state.with_video(Arc::clone(&video)).with_library(library);
 
         for (id, starting) in registry.start_all().await {
             if let Err(error) = starting {

@@ -294,7 +294,7 @@ export class VjVideoPage extends LitElement {
   #library() {
     return html`<vj-card>
       <div slot="headline">Libreria video</div>
-      <label>Carica un file (mp4, mkv, mov, webm, avi)<input type="file" accept=".mp4,.mkv,.mov,.webm,.avi,.m4v,.ts" ?disabled=${this.busy} @change=${(e: Event) => void this.#upload(e)} /></label>
+      <label>Carica un file (video o immagini PNG, SVG, JPEG, WebP)<input type="file" accept=".mp4,.mkv,.mov,.webm,.avi,.m4v,.ts,.ogv,.png,.jpg,.jpeg,.svg,.webp" ?disabled=${this.busy} @change=${(e: Event) => void this.#upload(e)} /></label>
       ${this.media.length
         ? html`<ul>${this.media.map(
             (file) => html`<li>

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use tokio::fs;
 use tokio::io::AsyncWriteExt;
 
-const MAX_FILES: usize = 1000;
+const MAX_FILES: usize = 5000;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MediaFile {
