@@ -30,7 +30,7 @@ export class VjPositionControl extends LitElement {
         gap: var(--vj-space-2);
       }
       vj-pan-tilt-pad {
-        max-width: 17rem;
+        max-width: var(--vj-pad-max, 17rem);
       }
       .row {
         display: flex;

@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { ArrowLeft, LampCeiling } from "lucide";
 import "../../design-system/components/icon/vj-icon.ts";
 import "../effects/vj-effects-bar.ts";
@@ -19,6 +19,9 @@ export class VjLightsArea extends LitElement {
   static override styles = [
     areaStyles,
     css`
+      :host([focus]) {
+        grid-template-rows: auto minmax(0, 1fr);
+      }
       .tools {
         grid-column: 1 / -1;
         display: grid;
@@ -36,7 +39,10 @@ export class VjLightsArea extends LitElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has("selection")) this.toggleAttribute("detail", this.selection !== undefined && this.selection.kind !== "lights");
+    if (changed.has("selection")) {
+      this.toggleAttribute("detail", this.selection !== undefined && this.selection.kind !== "lights");
+      this.toggleAttribute("focus", this.selection?.kind === "light" && !this.selection.editing);
+    }
   }
 
   #inspector() {
@@ -67,10 +73,12 @@ export class VjLightsArea extends LitElement {
         <a href="#/stage"><vj-icon .icon=${ArrowLeft}></vj-icon>Palco</a>
         <h1><vj-icon .icon=${LampCeiling}></vj-icon>Luci</h1>
       </header>
-      <div class="tools">
-        <vj-scene-bar .selection=${this.selection}></vj-scene-bar>
-        <vj-effects-bar .selection=${this.selection}></vj-effects-bar>
-      </div>
+      ${this.selection?.kind === "light" && !this.selection.editing
+        ? nothing
+        : html`<div class="tools">
+            <vj-scene-bar .selection=${this.selection}></vj-scene-bar>
+            <vj-effects-bar .selection=${this.selection}></vj-effects-bar>
+          </div>`}
       <aside aria-label="Gruppi e luci"><vj-lights-sidebar .selection=${this.selection}></vj-lights-sidebar></aside>
       <section class="inspector" aria-label="Modifica">
         <a class="back" href="#/stage/lights">← Elenco</a>

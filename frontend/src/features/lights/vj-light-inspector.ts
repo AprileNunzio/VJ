@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { Crosshair, Palette, Pencil, Power, SlidersHorizontal, Trash } from "lucide";
+import "../effects/vj-effects-bar.ts";
+import "../scenes/vj-scene-bar.ts";
 import type { IconNode } from "lucide";
 import "../../design-system/components/icon/vj-icon.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
@@ -10,15 +12,25 @@ import { type Fixture, fixtureEnd, formatAddress } from "./fixtures.service.ts";
 import { lightsStore } from "./lights.store.ts";
 import { dmxUniverse } from "./universe.ts";
 import "./vj-color-control.ts";
-import { hasColor, switchOff } from "./light-actions.ts";
-import { hasPosition } from "./position.ts";
+import { dimmerUnit, hasColor, readRole, switchOff } from "./light-actions.ts";
+import { axisDegrees, hasPosition, readAxis } from "./position.ts";
 import "./vj-position-control.ts";
+
+type Tab = "control" | "channels" | "scenes" | "effects";
+
+const TABS: ReadonlyArray<readonly [Tab, string]> = [
+  ["control", "Controllo"],
+  ["channels", "Canali"],
+  ["scenes", "Scene"],
+  ["effects", "Effetti"],
+];
 
 export class VjLightInspector extends LitElement {
   static override properties = {
     fixtureId: { attribute: "fixture-id" },
     revision: { state: true },
     confirming: { state: true },
+    tab: { state: true },
   };
 
   static override styles = css`
@@ -152,13 +164,80 @@ export class VjLightInspector extends LitElement {
       border-radius: 50%;
       background: var(--md-sys-color-surface);
     }
-    @media (min-width: 1100px) {
-      .layout.moving {
-        grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
-      }
-      .layout.moving .channels-section {
-        grid-column: 2;
-        grid-row: 1 / span 2;
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--vj-space-3) var(--vj-space-5);
+      padding: var(--vj-space-3);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-sys-shape-corner-large);
+      background: var(--md-sys-color-surface-container);
+    }
+    .badge {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 0.875rem;
+      background: var(--swatch);
+      box-shadow: 0 0 1.25rem -0.25rem var(--swatch);
+    }
+    .hero .titles {
+      min-width: 0;
+      flex: 1 1 14rem;
+    }
+    .live {
+      display: flex;
+      gap: var(--vj-space-5);
+    }
+    .live div {
+      display: grid;
+      gap: 2px;
+    }
+    .live small {
+      font: var(--md-sys-typescale-label-small);
+      color: var(--md-sys-color-on-surface-variant);
+      text-transform: uppercase;
+    }
+    .live b {
+      font: var(--md-sys-typescale-mono);
+      color: var(--md-sys-color-primary);
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--vj-space-1);
+    }
+    .tabs button {
+      all: unset;
+      box-sizing: border-box;
+      min-height: var(--vj-control-height);
+      padding-inline: var(--vj-space-4);
+      border-radius: var(--md-sys-shape-corner-medium);
+      color: var(--md-sys-color-on-surface-variant);
+      font: var(--md-sys-typescale-label-large);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+    .tabs button[aria-selected="true"] {
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+    }
+    .tabs button:focus-visible {
+      outline: 3px solid var(--md-sys-color-primary);
+      outline-offset: 1px;
+    }
+    .control vj-position-control {
+      --vj-pad-max: 26rem;
+    }
+    .control {
+      display: grid;
+      gap: var(--vj-space-3);
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 900px) {
+      .control.moving {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
       }
     }
   `;
@@ -166,6 +245,7 @@ export class VjLightInspector extends LitElement {
   declare fixtureId: string;
   declare revision: number;
   declare confirming: boolean;
+  declare tab: Tab;
   #unsubscribe: (() => void)[] = [];
 
   constructor() {
@@ -173,10 +253,14 @@ export class VjLightInspector extends LitElement {
     this.fixtureId = "";
     this.revision = 0;
     this.confirming = false;
+    this.tab = "control";
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has("fixtureId")) this.confirming = false;
+    if (changed.has("fixtureId")) {
+      this.confirming = false;
+      this.tab = "control";
+    }
   }
 
   override connectedCallback(): void {
@@ -278,18 +362,56 @@ export class VjLightInspector extends LitElement {
     </section>`;
   }
 
+  #live(fixture: Fixture, profile: FixtureProfile) {
+    const cells: [string, string][] = [];
+    if (hasPosition(profile)) {
+      for (const axis of ["pan", "tilt"] as const) {
+        const degrees = axisDegrees(profile, axis);
+        const unit = readAxis(fixture, profile, axis);
+        cells.push([axis === "pan" ? "Pan" : "Tilt", degrees === undefined ? `${Math.round(unit * 100)}%` : `${(unit * degrees).toFixed(1).replace(".", ",")}°`]);
+      }
+    }
+    const dimmer = dimmerUnit(fixture);
+    if (dimmer !== undefined) cells.push(["Dimmer", `${Math.round(dimmer * 100)}%`]);
+    return html`<div class="live">${cells.map(([label, value]) => html`<div><small>${label}</small><b>${value}</b></div>`)}</div>`;
+  }
+
+  #swatch(fixture: Fixture): string {
+    if (!hasColor(fixture)) return "var(--md-sys-color-primary)";
+    const channel = (role: "red" | "green" | "blue") => readRole(fixture, role) ?? 0;
+    const scale = dimmerUnit(fixture) ?? 1;
+    const lift = (value: number) => Math.round(value * (0.35 + 0.65 * scale));
+    return `rgb(${lift(channel("red"))} ${lift(channel("green"))} ${lift(channel("blue"))})`;
+  }
+
+  #panel(fixture: Fixture, profile: FixtureProfile, moving: boolean) {
+    switch (this.tab) {
+      case "channels":
+        return this.#channels(fixture, profile);
+      case "scenes":
+        return html`<vj-scene-bar .selection=${{ kind: "light", id: fixture.id, editing: false }}></vj-scene-bar>`;
+      case "effects":
+        return html`<vj-effects-bar .selection=${{ kind: "light", id: fixture.id, editing: false }}></vj-effects-bar>`;
+      default:
+        return html`<div class=${moving ? "control moving" : "control"}>${this.#position(fixture, profile)}${this.#colors(fixture)}</div>
+          <vj-scene-bar .selection=${{ kind: "light", id: fixture.id, editing: false }}></vj-scene-bar>`;
+    }
+  }
+
   override render() {
     const fixture = this.#fixture;
     if (!fixture) return html`<p class="meta">Luce non trovata.</p>`;
     const profile = findProfile(fixture.profile);
     const moving = hasPosition(profile);
-    return html`<header>
-        <div>
+    return html`<div class="hero" style=${styleMap({ "--swatch": this.#swatch(fixture) })}>
+        <div class="badge"></div>
+        <div class="titles">
           <h2>${fixture.name}</h2>
           <p class="meta">
             ${formatAddress(fixture.address)}–${formatAddress(fixtureEnd(fixture))} · ${lightsStore.outputName(fixture.output)} · ${profile.name}
           </p>
         </div>
+        ${this.#live(fixture, profile)}
         <div class="actions header-actions">
           <vj-button variant="tonal" @click=${() => switchOff(fixture)}><vj-icon .icon=${Power}></vj-icon>Spegni</vj-button>
           <vj-button variant="outlined" @click=${() => this.#edit()}><vj-icon .icon=${Pencil}></vj-icon>Modifica</vj-button>
@@ -298,10 +420,11 @@ export class VjLightInspector extends LitElement {
                 <vj-button variant="text" @click=${() => (this.confirming = false)}>Annulla</vj-button>`
             : html`<vj-button variant="text" label="Rimuovi" @click=${() => (this.confirming = true)}><vj-icon .icon=${Trash}></vj-icon></vj-button>`}
         </div>
-      </header>
-      <div class=${moving ? "layout moving" : "layout"}>
-        ${this.#position(fixture, profile)} ${this.#colors(fixture)} ${this.#channels(fixture, profile)}
-      </div>`;
+      </div>
+      <div class="tabs" role="tablist" aria-label="Sezioni luce">
+        ${TABS.map(([id, label]) => html`<button type="button" role="tab" aria-selected=${this.tab === id ? "true" : "false"} @click=${() => (this.tab = id)}>${label}</button>`)}
+      </div>
+      ${this.#panel(fixture, profile, moving)}`;
   }
 }
 
