@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { errorChannel } from "../../../core/errors/error-channel.ts";
 import { onKernelEvent } from "../../../core/ipc/bridge.ts";
 import type { ZoneCommand } from "../../../core/ipc/contracts.ts";
@@ -45,7 +44,6 @@ const fromRemote = (zones: readonly RemoteZone[]): ShowState | undefined =>
 const PUSH_DELAY_MS = 400;
 
 export const startShowSync = async (): Promise<() => void> => {
-  if (isTauri()) return () => undefined;
   let applyingRemote = false;
   let timer: number | undefined;
 

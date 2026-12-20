@@ -4674,6 +4674,7 @@ dependencies = [
  "tracing-subscriber",
  "vj-chromecast",
  "vj-dmx",
+ "vj-hardware",
  "vj-kernel",
  "vj-library",
  "vj-remote",
@@ -4711,6 +4712,16 @@ dependencies = [
  "vj-schedule",
  "vj-store",
  "vj-video",
+]
+
+[[package]]
+name = "vj-hardware"
+version = "0.1.0"
+dependencies = [
+ "midir",
+ "serde",
+ "serialport",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

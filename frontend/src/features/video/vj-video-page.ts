@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { LitElement, css, html } from "lit";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
@@ -172,7 +171,6 @@ export class VjVideoPage extends LitElement {
   }
 
   async #refreshJobs(): Promise<void> {
-    if (isTauri()) return;
     try {
       this.jobs = await listJobs();
     } catch (cause) {
@@ -181,7 +179,6 @@ export class VjVideoPage extends LitElement {
   }
 
   async #refresh(): Promise<void> {
-    if (isTauri()) return;
     await this.#run(async () => {
       [this.media, this.jobs] = await Promise.all([listMedia(), listJobs()]);
       if (!this.selected) this.selected = this.media[0]?.name ?? "";
@@ -364,9 +361,6 @@ export class VjVideoPage extends LitElement {
   }
 
   override render() {
-    if (isTauri()) {
-      return html`<vj-empty-state headline="Gestione dal browser" supporting="Apri l'indirizzo HTTPS del motore da un browser o da Android per usare il video."></vj-empty-state>`;
-    }
     return html`<header>
         <h1>Video</h1>
         <p>Carica i file e invia ogni uscita a un proiettore o in rete, in modo indipendente.</p>

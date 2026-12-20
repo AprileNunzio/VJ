@@ -99,11 +99,26 @@ pub async fn serve(
 ) -> ControlResult<()> {
     let tls = tls::load_or_create(&config.state_dir, &config.tls_names, key).await?;
     let handle = Handle::new();
-    let trigger = handle.clone();
+    let local = Handle::new();
+    let triggers = (handle.clone(), local.clone());
     tokio::spawn(async move {
         shutdown.await;
-        trigger.graceful_shutdown(Some(SHUTDOWN_GRACE));
+        triggers.0.graceful_shutdown(Some(SHUTDOWN_GRACE));
+        triggers.1.graceful_shutdown(Some(SHUTDOWN_GRACE));
     });
+    if let Some(address) = config.loopback.filter(|address| address.ip().is_loopback()) {
+        let router = router_with_ui(state.clone(), config.ui_dir.as_deref());
+        tokio::spawn(async move {
+            tracing::info!(address = %address, "loopback http listener for the desktop window");
+            let outcome = axum_server::bind(address)
+                .handle(local)
+                .serve(router.into_make_service_with_connect_info::<SocketAddr>())
+                .await;
+            if let Err(error) = outcome {
+                tracing::error!(error = %error, "loopback listener stopped");
+            }
+        });
+    }
     tracing::info!(address = %config.bind, "control server listening (https)");
     axum_server::bind_rustls(config.bind, tls)
         .handle(handle)

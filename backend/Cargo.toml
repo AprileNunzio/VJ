@@ -22,6 +22,7 @@ vj-chromecast = { path = "modules/chromecast" }
 vj-dmx = { path = "modules/dmx" }
 vj-apcmini = { path = "modules/apcmini" }
 vj-video = { path = "modules/video" }
+vj-hardware = { path = "modules/hardware" }
 vj-library = { path = "modules/library" }
 tokio = { version = "1.54", features = ["sync", "rt-multi-thread", "macros", "time"] }
 thiserror = "2.0"

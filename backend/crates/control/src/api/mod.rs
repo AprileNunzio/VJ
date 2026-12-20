@@ -3,6 +3,7 @@ pub mod catalog;
 mod devices;
 mod dmx;
 mod events;
+mod hardware;
 mod library;
 pub mod logs;
 mod modules;
@@ -53,6 +54,7 @@ pub fn routes() -> Router<ControlState> {
         .route("/video/jobs/{id}/mixer", post(video::mixer_command))
         .route("/video/jobs/{id}/preview", get(video::mixer_preview))
         .route("/dmx/{id}/frame", post(dmx::frame))
+        .route("/hardware", get(hardware::list))
         .route("/library/items", get(library::items))
         .route("/library/items/{name}", axum::routing::delete(library::remove))
         .route("/library/import", get(library::status).post(library::import))

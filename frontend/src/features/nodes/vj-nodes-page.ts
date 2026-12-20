@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { LitElement, css, html } from "lit";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
@@ -102,7 +101,6 @@ export class VjNodesPage extends LitElement {
   }
 
   async #refresh(): Promise<void> {
-    if (isTauri()) return;
     await this.#run(async () => {
       this.nodes = await listNodes();
     });
@@ -162,9 +160,6 @@ export class VjNodesPage extends LitElement {
   }
 
   override render() {
-    if (isTauri()) {
-      return html`<vj-empty-state headline="Gestione dal browser" supporting="Apri l'indirizzo HTTPS del motore da un browser o da Android per gestire i proiettori remoti."></vj-empty-state>`;
-    }
     return html`<header>
         <h1>Proiettori remoti</h1>
         <p>Ogni proiettore è un motore indipendente, collegato con certificato fissato e token cifrato.</p>

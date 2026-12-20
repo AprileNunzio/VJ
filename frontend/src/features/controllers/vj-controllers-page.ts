@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { LitElement, css, html } from "lit";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
@@ -100,7 +99,6 @@ export class VjControllersPage extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (isTauri()) return;
     void this.#refresh();
     void onKernelEvent((event) => {
       if (event.type !== "cellTriggered" || event.module !== MODULE_ID) return;
@@ -198,9 +196,6 @@ export class VjControllersPage extends LitElement {
   }
 
   override render() {
-    if (isTauri()) {
-      return html`<vj-empty-state headline="Gestione dal browser" supporting="Apri l'indirizzo HTTPS del motore da un browser o da Android per usare i controller."></vj-empty-state>`;
-    }
     return html`<header>
         <h1>Controller</h1>
         <p>AKAI APC mini: tocca un pad per collegarlo a un canale DMX. Premendo il pad fisico il canale si accende.</p>

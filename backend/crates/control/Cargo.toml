@@ -16,6 +16,7 @@ vj-dmx.workspace = true
 vj-video.workspace = true
 vj-chromecast.workspace = true
 vj-library.workspace = true
+vj-hardware.workspace = true
 jiff.workspace = true
 tower-http.workspace = true
 axum.workspace = true

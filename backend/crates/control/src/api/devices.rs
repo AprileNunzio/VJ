@@ -38,6 +38,14 @@ pub async fn put(
     if Identifier::parse(&id)? != device.id {
         return Err(ControlError::BadRequest("path and body identifiers differ"));
     }
+    if device.kind.as_str() == "chromecast" {
+        let address = device
+            .config
+            .get("address")
+            .and_then(serde_json::Value::as_str)
+            .ok_or(ControlError::BadRequest("chromecast address is required"))?;
+        vj_chromecast::validate_address(address)?;
+    }
     state.database.save_device(device, None).await?;
     audit::record(&state, &principal, "device.save", &id).await;
     Ok(StatusCode::NO_CONTENT)

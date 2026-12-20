@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { LitElement, css, html } from "lit";
 import "../../design-system/components/button-group/vj-button-group.ts";
 import "../../design-system/components/button/vj-button.ts";
@@ -109,7 +108,6 @@ export class VjLightsPage extends LitElement {
   }
 
   async #refresh(): Promise<void> {
-    if (isTauri()) return;
     await this.#guard(async () => {
       this.devices = await listDmxDevices();
       if (!this.devices.some((device) => device.id === this.active)) this.active = this.devices[0]?.id ?? "";
@@ -188,9 +186,6 @@ export class VjLightsPage extends LitElement {
   }
 
   override render() {
-    if (isTauri()) {
-      return html`<vj-empty-state headline="Gestione dal browser" supporting="Apri l'indirizzo HTTPS del motore da un browser o da Android per usare le luci."></vj-empty-state>`;
-    }
     return html`<header>
         <h1>Luci</h1>
         <p>Uscite DMX indipendenti e banco di prova con i primi ${CHANNELS} canali.</p>

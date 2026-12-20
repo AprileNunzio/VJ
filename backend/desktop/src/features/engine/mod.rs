@@ -1,3 +1,5 @@
+pub mod window;
+
 use std::path::PathBuf;
 use tauri::{App, Manager};
 use tokio::sync::oneshot;

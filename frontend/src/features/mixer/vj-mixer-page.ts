@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { LitElement, css, html } from "lit";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
@@ -313,9 +312,6 @@ export class VjMixerPage extends LitElement {
   }
 
   override render() {
-    if (isTauri()) {
-      return html`<vj-empty-state headline="Gestione dal browser" supporting="Apri l'indirizzo HTTPS del motore da un browser o da Android per usare il mixer."></vj-empty-state>`;
-    }
     const job = this.#active();
     return html`<header>
         <h1>Mixer live</h1>

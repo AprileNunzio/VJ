@@ -17,17 +17,7 @@
   },
   "app": {
     "withGlobalTauri": false,
-    "windows": [
-      {
-        "label": "main",
-        "title": "VJ",
-        "width": 1280,
-        "height": 800,
-        "minWidth": 360,
-        "minHeight": 560,
-        "resizable": true
-      }
-    ],
+    "windows": [],
     "security": {
       "freezePrototype": true,
       "dangerousDisableAssetCspModification": false,

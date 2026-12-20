@@ -7,6 +7,7 @@ use vj_control::ControlConfig;
 const DEFAULT_STATE_DIR: &str = "./vj-state";
 const DEFAULT_MATTER_URL: &str = "ws://127.0.0.1:5580/ws";
 const INSTALLED_UI_DIR: &str = "/usr/local/share/vj/ui";
+pub const DESKTOP_LOOPBACK_PORT: u16 = 8444;
 const DEFAULT_HLS_BIND: &str = "0.0.0.0:8090";
 const DEV_UI_DIR: &str = "./frontend/dist";
 
@@ -20,7 +21,9 @@ pub struct EngineConfig {
 impl EngineConfig {
     #[must_use]
     pub fn for_desktop(state_dir: PathBuf, ui_dir: Option<PathBuf>) -> Self {
-        let mut control = ControlConfig::new(state_dir).with_tls_names(tls_names());
+        let mut control = ControlConfig::new(state_dir)
+            .with_tls_names(tls_names())
+            .with_loopback(SocketAddr::from(([127, 0, 0, 1], DESKTOP_LOOPBACK_PORT)));
         if let Some(dir) = ui_dir.filter(|dir| dir.join("index.html").is_file()) {
             control = control.with_ui_dir(dir);
         }
@@ -41,6 +44,12 @@ impl EngineConfig {
                 .parse()
                 .map_err(|_| format!("VJ_BIND is not a socket address: {raw}"))?;
             control = control.with_bind(bind);
+        }
+        if let Ok(raw) = env::var("VJ_LOOPBACK_BIND") {
+            let address: SocketAddr = raw
+                .parse()
+                .map_err(|_| format!("VJ_LOOPBACK_BIND is not a socket address: {raw}"))?;
+            control = control.with_loopback(address);
         }
         control = control.with_tls_names(tls_names());
         if let Some(dir) = ui_dir() {
