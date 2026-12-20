@@ -117,7 +117,7 @@ export class VjZoneList extends LitElement {
               </li>`,
             )}
           </ul>`
-        : html`<vj-empty-state headline="Nessuna zona" supporting="Crea la prima zona per mapparla e darle una scaletta."></vj-empty-state>`}
+        : html`<vj-empty-state headline="Nessuna zona" supporting="Crea la prima zona per mapparla e darle una playlist."></vj-empty-state>`}
     </vj-pane>`;
   }
 }

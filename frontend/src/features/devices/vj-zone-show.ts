@@ -43,9 +43,9 @@ export class VjZoneShow extends LitElement {
   override render() {
     const zone = this.show.zones.find((candidate) => candidate.id === this.zoneId);
     if (!zone) {
-      return html`<vj-pane heading="Scaletta"><vj-empty-state headline="Scegli una zona" supporting="Seleziona una zona per comporre la sua scaletta."></vj-empty-state></vj-pane>`;
+      return html`<vj-pane heading="Playlist"><vj-empty-state headline="Scegli una zona" supporting="Seleziona una zona per comporre la sua playlist."></vj-empty-state></vj-pane>`;
     }
-    return html`<vj-pane heading=${`Scaletta di ${zone.name}`} wide>
+    return html`<vj-pane heading=${`Playlist di ${zone.name}`} wide>
       <vj-zone-card .zone=${zone}></vj-zone-card>
     </vj-pane>`;
   }

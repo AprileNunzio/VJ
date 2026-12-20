@@ -142,7 +142,7 @@ export class VjStageHome extends LitElement {
         <p class="lead">Cosa vuoi gestire?</p>
       </div>
       <div class="cards">
-        ${this.#card("#/stage/projectors", Projector, "var(--md-sys-color-secondary)", "Videoproiettori", "Scegli lo schermo, crea le zone, componi la scaletta e il video.", [
+        ${this.#card("#/stage/projectors", Projector, "var(--md-sys-color-secondary)", "Videoproiettori", "Scegli lo schermo, crea le zone, componi la playlist e il video.", [
           `${projectors} ${projectors === 1 ? "proiettore" : "proiettori"}`,
         ])}
         ${this.#card("#/stage/lights", LampCeiling, "var(--md-sys-color-primary)", "Luci", "Luci, gruppi e scene di colore e posizione, con controllo di precisione.", [

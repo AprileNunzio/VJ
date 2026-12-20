@@ -45,5 +45,5 @@ export const LOOP_MODES: readonly LoopMode[] = ["off", "entry", "playlist"];
 export const LOOP_LABELS: Readonly<Record<LoopMode, string>> = {
   off: "Una volta",
   entry: "Ripeti brano",
-  playlist: "Ripeti scaletta",
+  playlist: "Ripeti playlist",
 };

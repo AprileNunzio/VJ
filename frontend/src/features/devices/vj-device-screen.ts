@@ -119,7 +119,7 @@ export class VjDeviceScreen extends LitElement {
       ${this.displays.length
         ? html`<div class="grid">${this.displays.map((display) => this.#card(display))}</div>
             <div class="next">
-              <vj-button @click=${() => (globalThis.location.hash = `/stage/projector/${this.deviceId}/zones`)}>Avanti: crea le zone</vj-button>
+              <vj-button @click=${() => (globalThis.location.hash = `/stage/projector/${this.deviceId}/zones`)}>Avanti: mapping e zone</vj-button>
             </div>`
         : html`<vj-empty-state headline="Nessuno schermo rilevato" supporting="Collega un proiettore o un monitor a questo computer: comparirà qui da solo."></vj-empty-state>`}
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}

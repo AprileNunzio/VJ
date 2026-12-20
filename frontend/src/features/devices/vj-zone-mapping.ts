@@ -158,7 +158,7 @@ export class VjZoneMapping extends LitElement {
         ${MODES.map((mode) => html`<button type="button" aria-pressed=${mode.kind === mapping.kind ? "true" : "false"} @click=${() => this.#mode(mode.kind)}>${mode.label}</button>`)}
       </div>
       ${this.#editor(mapping)}
-      <div class="row"><vj-button @click=${() => this.dispatchEvent(new CustomEvent("next"))}>Avanti: scaletta</vj-button></div>
+      <div class="row"><vj-button @click=${() => this.dispatchEvent(new CustomEvent("next"))}>Avanti: playlist</vj-button></div>
     </vj-pane>`;
   }
 }

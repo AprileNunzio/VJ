@@ -35,11 +35,11 @@ export const ROUTES: readonly RouteDefinition[] = [
   { id: "system", label: "Sistema", icon: Settings },
 ];
 
-export const PROJECTOR_TABS: readonly { readonly id: ProjectorTab; readonly label: string }[] = [
-  { id: "screen", label: "Uscita" },
-  { id: "zones", label: "Zone e mapping" },
-  { id: "show", label: "Scaletta" },
-  { id: "video", label: "Video avanzato" },
+export const PROJECTOR_TABS: readonly { readonly id: ProjectorTab; readonly label: string; readonly step?: number }[] = [
+  { id: "screen", label: "Schermo", step: 1 },
+  { id: "zones", label: "Mapping e zone", step: 2 },
+  { id: "show", label: "Playlist", step: 3 },
+  { id: "video", label: "Avanzate" },
 ];
 
 const ID = /^[a-z0-9-]{1,48}$/;

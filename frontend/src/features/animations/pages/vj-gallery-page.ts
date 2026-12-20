@@ -154,7 +154,7 @@ export class VjGalleryPage extends LitElement {
   override render() {
     const current = findAnimation(this.selected);
     const visible = ANIMATIONS.filter((animation) => this.filter === "all" || animation.category === this.filter);
-    return html`<vj-page heading="Galleria animazioni" subtitle="Quindici animazioni indipendenti, a tema Natale, Capodanno e moderne. Si inseriscono in qualsiasi scaletta.">
+    return html`<vj-page heading="Galleria animazioni" subtitle="Quindici animazioni indipendenti, a tema Natale, Capodanno e moderne. Si inseriscono in qualsiasi playlist.">
       <vj-pane heading="Anteprima"><section class="preview" aria-label="Anteprima">
         <vj-zone-stage .config=${this.#config}></vj-zone-stage>
         <div>
@@ -167,7 +167,7 @@ export class VjGalleryPage extends LitElement {
           <select aria-label="Zona di destinazione" .value=${this.zoneId} @change=${(event: Event) => (this.zoneId = (event.target as HTMLSelectElement).value)}>
             ${this.show.zones.map((zone) => html`<option value=${zone.id}>${zone.name}</option>`)}
           </select>
-          <vj-button ?disabled=${!this.zoneId} @click=${() => showStore.update((state) => addEntry(state, this.zoneId, this.selected))}>Aggiungi alla scaletta</vj-button>
+          <vj-button ?disabled=${!this.zoneId} @click=${() => showStore.update((state) => addEntry(state, this.zoneId, this.selected))}>Aggiungi alla playlist</vj-button>
         </div>
       </section></vj-pane>
       <vj-pane heading="Animazioni" wide>

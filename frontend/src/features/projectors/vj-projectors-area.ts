@@ -46,7 +46,7 @@ export class VjProjectorsArea extends LitElement {
       default:
         return html`<div class="welcome">
           <h2>Scegli un videoproiettore</h2>
-          <p>Clicca un nome a sinistra per scegliere lo schermo, creare le zone e comporre la scaletta.</p>
+          <p>Clicca un nome a sinistra per scegliere lo schermo, creare le zone e comporre la playlist.</p>
         </div>`;
     }
   }

@@ -65,6 +65,21 @@ export class VjProjectorInspector extends LitElement {
       font: var(--md-sys-typescale-label-large);
       text-decoration: none;
     }
+    nav a .num {
+      display: inline-grid;
+      place-items: center;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin-inline-end: var(--vj-space-2);
+      border-radius: 50%;
+      background: var(--md-sys-color-surface-container-highest);
+      font: var(--md-sys-typescale-label-medium);
+      font-size: 0.6875rem;
+    }
+    nav a[aria-current="page"] .num {
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+    }
     nav a[aria-current="page"] {
       background: var(--md-sys-color-secondary-container);
       color: var(--md-sys-color-on-secondary-container);
@@ -205,7 +220,7 @@ export class VjProjectorInspector extends LitElement {
         </div>
       </header>
       <div class="remote">
-        <p>Questo proiettore ha il suo motore: zone, scaletta e video si gestiscono dalla sua interfaccia.</p>
+        <p>Questo proiettore ha il suo motore: zone, playlist e video si gestiscono dalla sua interfaccia.</p>
         ${projector.url?.startsWith("https://")
           ? html`<a href=${projector.url} target="_blank" rel="noopener noreferrer">Apri l'interfaccia del proiettore ↗</a>`
           : ""}
@@ -228,7 +243,7 @@ export class VjProjectorInspector extends LitElement {
         </div>
         <nav aria-label="Sezioni del proiettore">
           ${PROJECTOR_TABS.map(
-            (tab) => html`<a href=${projectorHash(this.projectorId, tab.id)} aria-current=${tab.id === this.tab ? "page" : "false"}>${tab.label}</a>`,
+            (tab) => html`<a href=${projectorHash(this.projectorId, tab.id)} aria-current=${tab.id === this.tab ? "page" : "false"}>${tab.step ? html`<span class="num">${tab.step}</span>` : ""}${tab.label}</a>`,
           )}
         </nav>
       </header>

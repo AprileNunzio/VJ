@@ -164,7 +164,7 @@ export class VjZoneCard extends LitElement {
     const entry = this.zone.entries[this.state.index];
     const definition = entry ? findAnimation(entry.animation) : undefined;
     const progress = entry ? Math.min(100, (this.state.elapsed / entry.seconds) * 100) : 0;
-    return html`<div class="now">${definition ? `${this.state.index + 1}/${this.zone.entries.length} · ${definition.name}` : "Scaletta vuota"}</div>
+    return html`<div class="now">${definition ? `${this.state.index + 1}/${this.zone.entries.length} · ${definition.name}` : "Playlist vuota"}</div>
       <div class="bar" role="progressbar" aria-valuenow=${Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div>`;
   }
 
@@ -232,7 +232,7 @@ export class VjZoneCard extends LitElement {
           <select aria-label="Animazione da aggiungere" .value=${this.pick} @change=${(event: Event) => (this.pick = (event.target as HTMLSelectElement).value)}>
             ${ANIMATIONS.map((animation) => html`<option value=${animation.id}>${animation.name}</option>`)}
           </select>
-          <vj-button variant="tonal" @click=${() => showStore.update((s) => addEntry(s, id, this.pick))}>Aggiungi alla scaletta</vj-button>
+          <vj-button variant="tonal" @click=${() => showStore.update((s) => addEntry(s, id, this.pick))}>Aggiungi alla playlist</vj-button>
         </div>
       </div>
     </vj-card>`;
