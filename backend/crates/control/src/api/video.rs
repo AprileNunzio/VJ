@@ -6,10 +6,10 @@ use axum::body::Body;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::Response;
-use tokio_util::io::ReaderStream;
 use axum::{Extension, Json};
 use futures_util::StreamExt;
 use std::sync::Arc;
+use tokio_util::io::ReaderStream;
 use vj_kernel::Identifier;
 use vj_video::{JobStatus, MediaFile, MixerCommand, PipelineSpec, VideoRunner};
 
@@ -55,7 +55,11 @@ pub async fn media_upload(
 }
 
 fn content_type(name: &str) -> &'static str {
-    match name.rsplit_once('.').map(|(_, ext)| ext.to_ascii_lowercase()).as_deref() {
+    match name
+        .rsplit_once('.')
+        .map(|(_, ext)| ext.to_ascii_lowercase())
+        .as_deref()
+    {
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",
         Some("webp") => "image/webp",
@@ -82,7 +86,10 @@ pub async fn media_read(
         .header(header::CONTENT_TYPE, content_type(&name))
         .header(header::CONTENT_LENGTH, length)
         .header(header::CACHE_CONTROL, "private, max-age=300")
-        .header(header::CONTENT_SECURITY_POLICY, "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+        .header(
+            header::CONTENT_SECURITY_POLICY,
+            "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+        )
         .header(header::CONTENT_DISPOSITION, "inline")
         .body(Body::from_stream(stream))
         .map_err(|_| ControlError::BadRequest("response"))?;
