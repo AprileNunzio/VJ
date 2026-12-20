@@ -32,10 +32,6 @@ export class VjNodesPage extends LitElement {
         display: grid;
         gap: var(--vj-space-5);
       }
-      h1 {
-        margin: 0;
-        font: var(--md-sys-typescale-headline-large);
-      }
       p {
         margin: var(--vj-space-1) 0 0;
         color: var(--md-sys-color-on-surface-variant);
@@ -46,7 +42,7 @@ export class VjNodesPage extends LitElement {
         gap: var(--vj-space-4);
       }
       .grid {
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 22.5rem), 1fr));
       }
       label {
         display: grid;
@@ -160,11 +156,7 @@ export class VjNodesPage extends LitElement {
   }
 
   override render() {
-    return html`<header>
-        <h1>Proiettori remoti</h1>
-        <p>Ogni proiettore è un motore indipendente, collegato con certificato fissato e token cifrato.</p>
-      </header>
-      ${this.#form()}
+    return html`${this.#form()}
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}
       ${this.nodes.length
         ? html`<div class="grid">${this.nodes.map(

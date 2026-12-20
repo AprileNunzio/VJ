@@ -30,14 +30,10 @@ export class VjHardwarePanel extends LitElement {
       display: grid;
       gap: var(--vj-space-3);
     }
-    h2 {
-      margin: 0;
-      font: var(--md-sys-typescale-title-large);
-    }
     .grid {
       display: grid;
       gap: var(--vj-space-3);
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
     }
     p {
       margin: 0;
@@ -120,7 +116,6 @@ export class VjHardwarePanel extends LitElement {
   override render() {
     const { serial, midi } = this.hardware;
     return html`<section>
-      <h2>Collegati ora</h2>
       ${serial.length || midi.length
         ? html`<div class="grid">${serial.map((d) => this.#serial(d))}${midi.map((d) => this.#midi(d))}</div>`
         : html`<vj-empty-state headline="Nessun dispositivo collegato" supporting="Collega un'interfaccia DMX USB o un controller MIDI: comparirà qui da solo."></vj-empty-state>`}

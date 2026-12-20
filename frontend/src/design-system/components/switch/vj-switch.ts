@@ -26,8 +26,8 @@ export class VjSwitch extends LitElement {
     }
     .track {
       position: relative;
-      width: 52px;
-      height: 32px;
+      width: 3.25rem;
+      height: 2rem;
       border-radius: var(--md-sys-shape-corner-full);
       border: 2px solid var(--md-sys-color-outline);
       background: var(--md-sys-color-surface-container-highest);
@@ -36,9 +36,9 @@ export class VjSwitch extends LitElement {
     .handle {
       position: absolute;
       top: 50%;
-      left: 6px;
-      width: 16px;
-      height: 16px;
+      left: 0.375rem;
+      width: 1rem;
+      height: 1rem;
       translate: 0 -50%;
       border-radius: var(--md-sys-shape-corner-full);
       background: var(--md-sys-color-outline);
@@ -53,13 +53,13 @@ export class VjSwitch extends LitElement {
       border-color: var(--md-sys-color-primary);
     }
     :host([checked]) .handle {
-      left: 24px;
-      width: 24px;
-      height: 24px;
+      left: 1.5rem;
+      width: 1.5rem;
+      height: 1.5rem;
       background: var(--md-sys-color-on-primary);
     }
     button:active .handle {
-      width: 28px;
+      width: 1.75rem;
     }
   `;
 

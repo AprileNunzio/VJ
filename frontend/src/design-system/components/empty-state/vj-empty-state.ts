@@ -17,8 +17,8 @@ export class VjEmptyState extends LitElement {
       background: var(--md-sys-color-surface-container-low);
     }
     .glyph {
-      width: 72px;
-      height: 72px;
+      width: 4.5rem;
+      height: 4.5rem;
       border-radius: var(--md-sys-shape-corner-extra-large);
       background: var(--md-sys-color-tertiary-container);
       rotate: 12deg;

@@ -55,6 +55,7 @@ pub fn routes() -> Router<ControlState> {
         .route("/video/jobs/{id}/preview", get(video::mixer_preview))
         .route("/dmx/{id}/frame", post(dmx::frame))
         .route("/hardware", get(hardware::list))
+        .route("/displays", get(hardware::displays))
         .route("/library/items", get(library::items))
         .route("/library/items/{name}", axum::routing::delete(library::remove))
         .route("/library/import", get(library::status).post(library::import))

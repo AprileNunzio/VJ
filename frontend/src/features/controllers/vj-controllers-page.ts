@@ -1,4 +1,6 @@
 import { LitElement, css, html } from "lit";
+import "../../design-system/components/page/vj-page.ts";
+import "../../design-system/components/page/vj-pane.ts";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
@@ -21,6 +23,10 @@ export class VjControllersPage extends LitElement {
   };
 
   static override styles = css`
+    :host {
+      height: 100%;
+      min-height: 0;
+    }
     :host,
     .editor {
       display: grid;
@@ -38,7 +44,7 @@ export class VjControllersPage extends LitElement {
       display: grid;
       grid-template-columns: repeat(8, minmax(0, 1fr));
       gap: var(--vj-space-2);
-      max-width: 560px;
+      max-width: 35rem;
     }
     .pad {
       all: unset;
@@ -196,13 +202,12 @@ export class VjControllersPage extends LitElement {
   }
 
   override render() {
-    return html`<header>
-        <h1>Controller</h1>
-        <p>AKAI APC mini: tocca un pad per collegarlo a un canale DMX. Premendo il pad fisico il canale si accende.</p>
-      </header>
-      <div class="actions"><vj-button variant="tonal" @click=${() => void this.#start()}>Avvia controller</vj-button></div>
-      <div class="pads" role="group" aria-label="Pad dell'APC mini">${this.#pads()}</div>
-      ${this.selected
+    return html`<vj-page heading="Controller" subtitle="AKAI APC mini: tocca un pad per collegarlo a un canale DMX. Premendo il pad fisico il canale si accende.">
+      <vj-pane heading="Pad">
+        <div class="actions"><vj-button variant="tonal" @click=${() => void this.#start()}>Avvia controller</vj-button></div>
+        <div class="pads" role="group" aria-label="Pad dell'APC mini">${this.#pads()}</div>
+      </vj-pane>
+      <vj-pane heading="Collegamento">${this.selected
         ? html`<vj-card>
             <div slot="headline">Pad selezionato</div>
             <div class="editor">
@@ -214,8 +219,8 @@ export class VjControllersPage extends LitElement {
               </div>
             </div>
           </vj-card>`
-        : ""}
-      ${this.status ? html`<p role="status">${this.status}</p>` : ""}`;
+        : html`<p>Seleziona un pad.</p>`}${this.status ? html`<p role="status">${this.status}</p>` : ""}</vj-pane>
+    </vj-page>`;
   }
 }
 

@@ -6,23 +6,21 @@ import "../controllers/vj-controllers-page.ts";
 import "../library/vj-library-page.ts";
 import "../mixer/vj-mixer-page.ts";
 import "../lights/vj-lights-page.ts";
-import "../nodes/vj-nodes-page.ts";
 import "../video/vj-video-page.ts";
+import "../devices/vj-devices-home.ts";
+import "../devices/vj-device-page.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { startShowSync } from "../animations/show/sync.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
 import "../login/vj-login-page.ts";
 import "../animations/pages/vj-gallery-page.ts";
-import "../animations/pages/vj-show-page.ts";
-import "../modules/vj-modules-page.ts";
-import "../placeholder/vj-placeholder-page.ts";
 import { UNAUTHORIZED_EVENT } from "../../core/ipc/session.ts";
-import { ROUTES, resolveRoute, type RouteDefinition } from "./routes.ts";
+import { ROUTES, resolveLocation, type AppLocation } from "./routes.ts";
 
 export class VjShell extends LitElement {
   static override properties = {
     boot: { state: true },
-    route: { state: true },
+    location: { state: true },
   };
 
   static override styles = css`
@@ -46,7 +44,7 @@ export class VjShell extends LitElement {
       padding-top: calc(var(--vj-pane-margin) + env(safe-area-inset-top));
     }
     .content {
-      max-width: 1440px;
+      max-width: 90rem;
       margin-inline: auto;
     }
     @media (min-width: 600px) {
@@ -59,15 +57,15 @@ export class VjShell extends LitElement {
   `;
 
   declare boot: BootOutcome | undefined;
-  declare route: RouteDefinition;
+  declare location: AppLocation;
   readonly #onHashChange = (): void => {
-    this.route = resolveRoute(location.hash);
+    this.location = resolveLocation(globalThis.location.hash);
   };
 
   constructor() {
     super();
     this.boot = undefined;
-    this.route = resolveRoute(location.hash);
+    this.location = resolveLocation(globalThis.location.hash);
   }
 
   #stopSync: (() => void) | undefined;
@@ -101,16 +99,15 @@ export class VjShell extends LitElement {
   }
 
   #navigate(event: CustomEvent<string>): void {
-    location.hash = `/${event.detail}`;
+    globalThis.location.hash = `/${event.detail}`;
   }
 
   #page(online: boolean) {
-    if (this.route.upcoming) {
-      return html`<vj-placeholder-page headline=${this.route.label} supporting=${this.route.upcoming}></vj-placeholder-page>`;
+    const { device, route } = this.location;
+    if (device) {
+      return html`<vj-device-page deviceId=${device.id} step=${device.step}></vj-device-page>`;
     }
-    switch (this.route.id) {
-      case "nodes":
-        return html`<vj-nodes-page></vj-nodes-page>`;
+    switch (route.id) {
       case "video":
         return html`<vj-video-page></vj-video-page>`;
       case "lights":
@@ -123,10 +120,8 @@ export class VjShell extends LitElement {
         return html`<vj-library-page></vj-library-page>`;
       case "gallery":
         return html`<vj-gallery-page></vj-gallery-page>`;
-      case "show":
-        return html`<vj-show-page></vj-show-page>`;
       default:
-        return html`<vj-modules-page ?online=${online}></vj-modules-page>`;
+        return html`<vj-devices-home ?online=${online}></vj-devices-home>`;
     }
   }
 
@@ -139,8 +134,8 @@ export class VjShell extends LitElement {
       return html`<vj-login-page @booted=${(event: CustomEvent<BootOutcome>) => (this.boot = event.detail)}></vj-login-page>${snackbar}`;
     }
     return html`<div class="layout">
-        <vj-adaptive-nav .items=${ROUTES} selected=${this.route.id} @navigate=${this.#navigate}></vj-adaptive-nav>
-        <main><div class="content">${this.#page(this.boot.online)}</div></main>
+        <vj-adaptive-nav .items=${ROUTES} selected=${this.location.route.id} @navigate=${this.#navigate}></vj-adaptive-nav>
+        <main>${this.#page(this.boot.online)}</main>
       </div>
       ${snackbar}`;
   }

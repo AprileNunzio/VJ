@@ -1,5 +1,14 @@
 import { findAnimation } from "../catalog.ts";
-import { LIMITS, LOOP_MODES, type LoopMode, type PlaylistEntry, type ShowState, type ZoneConfig } from "./model.ts";
+import {
+  LIMITS,
+  LOOP_MODES,
+  type LoopMode,
+  type MapPoint,
+  type PlaylistEntry,
+  type ShowState,
+  type ZoneConfig,
+  type ZoneMapping,
+} from "./model.ts";
 
 const ID_PATTERN = /^[a-z0-9-]{1,32}$/;
 
@@ -26,6 +35,34 @@ const sanitizeEntry = (value: unknown): PlaylistEntry | undefined => {
   return { animation: value["animation"], seconds: clampSeconds(value["seconds"]) };
 };
 
+const sanitizePoints = (value: unknown, count: number): readonly MapPoint[] | undefined => {
+  if (!Array.isArray(value) || value.length !== count) return undefined;
+  const points = value.map((item): MapPoint | undefined => {
+    if (!isRecord(item)) return undefined;
+    const { x, y } = item;
+    const valid = typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y);
+    if (!valid || Math.abs(x) > LIMITS.coordinate || Math.abs(y) > LIMITS.coordinate) return undefined;
+    return { x: Math.round(x), y: Math.round(y) };
+  });
+  return points.every((point): point is MapPoint => point !== undefined) ? points : undefined;
+};
+
+export const sanitizeMapping = (value: unknown): ZoneMapping | undefined => {
+  if (!isRecord(value)) return undefined;
+  if (value["kind"] === "rect") return { kind: "rect" };
+  if (value["kind"] === "corners") {
+    const points = sanitizePoints(value["points"], 4);
+    return points ? { kind: "corners", points } : undefined;
+  }
+  if (value["kind"] !== "mesh") return undefined;
+  const { columns, rows } = value;
+  const inRange = (cells: unknown): cells is number =>
+    typeof cells === "number" && Number.isInteger(cells) && cells >= 1 && cells <= LIMITS.meshCells;
+  if (!inRange(columns) || !inRange(rows)) return undefined;
+  const points = sanitizePoints(value["points"], (columns + 1) * (rows + 1));
+  return points ? { kind: "mesh", columns, rows, points } : undefined;
+};
+
 const sanitizeLoop = (value: unknown): LoopMode =>
   LOOP_MODES.find((mode) => mode === value) ?? "playlist";
 
@@ -34,12 +71,14 @@ const sanitizeZone = (value: unknown, index: number): ZoneConfig | undefined => 
   const entries = Array.isArray(value["entries"])
     ? value["entries"].map(sanitizeEntry).filter((entry): entry is PlaylistEntry => entry !== undefined)
     : [];
+  const mapping = sanitizeMapping(value["mapping"]);
   return {
     id: value["id"],
     name: cleanName(value["name"], `Zona ${index + 1}`),
     entries: entries.slice(0, LIMITS.entries),
     loop: sanitizeLoop(value["loop"]),
     audio: value["audio"] === true,
+    ...(mapping ? { mapping } : {}),
   };
 };
 

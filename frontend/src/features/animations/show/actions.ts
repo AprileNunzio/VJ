@@ -1,7 +1,7 @@
 import { findAnimation } from "../catalog.ts";
 import { randomSeed } from "../engine/random.ts";
 import { clampSeconds, cleanName } from "./sanitize.ts";
-import { LIMITS, type LoopMode, type PlaylistEntry, type ShowState, type ZoneConfig } from "./model.ts";
+import { LIMITS, type LoopMode, type PlaylistEntry, type ShowState, type ZoneConfig, type ZoneMapping } from "./model.ts";
 
 const mapZone = (state: ShowState, zoneId: string, change: (zone: ZoneConfig) => ZoneConfig): ShowState => ({
   ...state,
@@ -56,3 +56,6 @@ export const setLoop = (state: ShowState, zoneId: string, loop: LoopMode): ShowS
 
 export const setAudio = (state: ShowState, zoneId: string, audio: boolean): ShowState =>
   mapZone(state, zoneId, (zone) => ({ ...zone, audio }));
+
+export const setMapping = (state: ShowState, zoneId: string, mapping: ZoneMapping): ShowState =>
+  mapZone(state, zoneId, (zone) => ({ ...zone, mapping }));

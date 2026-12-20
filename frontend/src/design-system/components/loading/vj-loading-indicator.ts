@@ -9,12 +9,12 @@ export class VjLoadingIndicator extends LitElement {
     :host {
       display: inline-grid;
       place-items: center;
-      width: 48px;
-      height: 48px;
+      width: 3rem;
+      height: 3rem;
     }
     .shape {
-      width: 36px;
-      height: 36px;
+      width: 2.25rem;
+      height: 2.25rem;
       background: var(--md-sys-color-primary);
       animation:
         morph 1.4s var(--md-sys-motion-spring-default-spatial) infinite,

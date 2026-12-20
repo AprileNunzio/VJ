@@ -69,8 +69,8 @@ export class VjLayerEditor extends LitElement {
         position: absolute;
         right: 0;
         bottom: 0;
-        width: 28px;
-        height: 28px;
+        width: 1.75rem;
+        height: 1.75rem;
         border-top-left-radius: var(--md-sys-shape-corner-medium);
         background: var(--md-sys-color-primary);
         cursor: nwse-resize;

@@ -18,15 +18,15 @@ export class VjFab extends LitElement {
       align-items: center;
       justify-content: center;
       gap: var(--vj-space-3);
-      min-height: 56px;
-      min-width: 56px;
+      min-height: 3.5rem;
+      min-width: 3.5rem;
       padding-inline: var(--vj-space-4);
       cursor: pointer;
       font: var(--md-sys-typescale-label-large);
       background: var(--md-sys-color-primary-container);
       color: var(--md-sys-color-on-primary-container);
       border-radius: var(--md-sys-shape-corner-large);
-      box-shadow: 0 3px 8px rgb(0 0 0 / 0.2);
+      box-shadow: 0 3px 0.5rem rgb(0 0 0 / 0.2);
       transition:
         border-radius var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
         box-shadow var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
@@ -35,7 +35,7 @@ export class VjFab extends LitElement {
       padding-inline: var(--vj-space-5);
     }
     button:hover {
-      box-shadow: 0 6px 12px rgb(0 0 0 / 0.25);
+      box-shadow: 0 0.375rem 0.75rem rgb(0 0 0 / 0.25);
     }
     button:active {
       border-radius: var(--md-sys-shape-corner-extra-large);

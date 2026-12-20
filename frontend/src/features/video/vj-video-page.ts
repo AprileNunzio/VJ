@@ -1,4 +1,6 @@
 import { LitElement, css, html } from "lit";
+import "../../design-system/components/page/vj-page.ts";
+import "../../design-system/components/page/vj-pane.ts";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
@@ -73,6 +75,10 @@ export class VjVideoPage extends LitElement {
   static override styles = [
     formStyles,
     css`
+      :host {
+        height: 100%;
+        min-height: 0;
+      }
       :host,
       form,
       .grid {
@@ -80,7 +86,7 @@ export class VjVideoPage extends LitElement {
         gap: var(--vj-space-4);
       }
       .grid {
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.25rem), 1fr));
       }
       h1 {
         margin: 0;
@@ -110,7 +116,7 @@ export class VjVideoPage extends LitElement {
         list-style: none;
       }
       li span {
-        flex: 1 1 160px;
+        flex: 1 1 10rem;
       }
     `,
   ];
@@ -361,12 +367,12 @@ export class VjVideoPage extends LitElement {
   }
 
   override render() {
-    return html`<header>
-        <h1>Video</h1>
-        <p>Carica i file e invia ogni uscita a un proiettore o in rete, in modo indipendente.</p>
-      </header>
-      <div class="grid">${this.#library()}${this.#launcher()}</div>
-      ${this.mode === "layers"
+    return html`<vj-page heading="Video" subtitle="Carica i file e invia ogni uscita a un proiettore o in rete, in modo indipendente.">
+      <vj-pane heading="File e uscita"><div class="grid">${this.#library()}${this.#launcher()}</div>
+      ${this.busy ? html`<vj-loading-indicator label="Operazione in corso"></vj-loading-indicator>` : ""}
+      ${this.status ? html`<p role="status">${this.status}</p>` : ""}
+      ${this.#running()}</vj-pane>
+      <vj-pane heading="Composizione e mapping" wide>${this.mode === "layers"
         ? html`<vj-card>
             <div slot="headline">Composizione: trascina per spostare, usa l'angolo per ridimensionare</div>
             <vj-layer-editor
@@ -391,9 +397,8 @@ export class VjVideoPage extends LitElement {
           </vj-card>`
         : ""}
       <vj-mesh-panel canvasWidth="1920" canvasHeight="1080" @meshchange=${(event: CustomEvent<MeshSpec | undefined>) => (this.mesh = event.detail)}></vj-mesh-panel>
-      ${this.busy ? html`<vj-loading-indicator label="Operazione in corso"></vj-loading-indicator>` : ""}
-      ${this.status ? html`<p role="status">${this.status}</p>` : ""}
-      ${this.#running()}`;
+      </vj-pane>
+    </vj-page>`;
   }
 }
 

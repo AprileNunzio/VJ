@@ -13,7 +13,7 @@ export class VjSnackbar extends LitElement {
     :host {
       position: fixed;
       inset-inline: var(--vj-space-4);
-      bottom: calc(96px + env(safe-area-inset-bottom));
+      bottom: calc(6rem + env(safe-area-inset-bottom));
       display: flex;
       justify-content: center;
       pointer-events: none;
@@ -28,7 +28,7 @@ export class VjSnackbar extends LitElement {
       display: flex;
       align-items: center;
       gap: var(--vj-space-3);
-      max-width: 560px;
+      max-width: 35rem;
       padding: var(--vj-space-3) var(--vj-space-4);
       border-radius: var(--md-sys-shape-corner-large);
       background: var(--md-sys-color-inverse-surface);
@@ -43,7 +43,7 @@ export class VjSnackbar extends LitElement {
     }
     @keyframes rise {
       from {
-        transform: translateY(24px);
+        transform: translateY(1.5rem);
         opacity: 0;
       }
     }

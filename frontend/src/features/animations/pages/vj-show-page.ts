@@ -34,7 +34,7 @@ export class VjShowPage extends LitElement {
     .grid {
       display: grid;
       gap: var(--vj-space-4);
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 26.25rem), 1fr));
     }
   `;
 

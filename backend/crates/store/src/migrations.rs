@@ -1,7 +1,8 @@
 use crate::error::{StoreError, StoreResult};
 use rusqlite::Connection;
 
-const MIGRATIONS: &[&str] = &["
+const MIGRATIONS: &[&str] = &[
+    "
     CREATE TABLE settings (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL,
@@ -44,7 +45,11 @@ const MIGRATIONS: &[&str] = &["
         action TEXT NOT NULL,
         detail TEXT NOT NULL
     ) STRICT;
-    "];
+    ",
+    "
+    ALTER TABLE zones ADD COLUMN mapping TEXT;
+    ",
+];
 
 pub fn apply(connection: &mut Connection) -> StoreResult<()> {
     let current: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;

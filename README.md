@@ -18,9 +18,10 @@ Le immagini sono acquisite dall'interfaccia reale, con il motore avviato e dati 
 | Sezione | Schermata |
 | --- | --- |
 | **Dispositivi**: moduli del motore, con avvio e stop di ciascuno | ![Dispositivi](docs/screenshots/devices.png) |
-| **Proiettori**: nodi remoti accoppiati, ognuno gestibile da qui | ![Proiettori](docs/screenshots/nodes.png) |
+| **Schermo**: scelta dell'uscita del dispositivo | ![Schermo](docs/screenshots/device-screen.png) |
+| **Zone**: mapping intero, 4 angoli o griglia per ogni zona | ![Zone](docs/screenshots/device-zones.png) |
 | **Galleria**: animazioni di Natale e Capodanno con anteprima | ![Galleria](docs/screenshots/gallery.png) |
-| **Scaletta**: zone, playlist, loop e audio | ![Scaletta](docs/screenshots/show.png) |
+| **Scaletta**: playlist, loop e audio per zona (qui a 4K) | ![Scaletta](docs/screenshots/device-show-4k.png) |
 | **Luci**: dispositivi DMX, fader e blackout | ![Luci](docs/screenshots/lights.png) |
 | **Controller**: matrice 8x8 dell'APC mini e associazione pad e canali DMX | ![Controller](docs/screenshots/controllers.png) |
 | **Video**: libreria, layer, mapping a 4 angoli e a griglia, edge blending, uscite | ![Video](docs/screenshots/video.png) |

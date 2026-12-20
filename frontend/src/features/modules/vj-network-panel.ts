@@ -44,17 +44,13 @@ export class VjNetworkPanel extends LitElement {
       display: grid;
       gap: var(--vj-space-3);
     }
-    h2 {
-      margin: 0;
-      font: var(--md-sys-typescale-title-large);
-    }
     .grid {
       display: grid;
       gap: var(--vj-space-3);
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
     }
     select {
-      min-height: 48px;
+      min-height: 3rem;
       border-radius: var(--md-sys-shape-corner-medium);
       border: 1px solid var(--md-sys-color-outline);
       background: var(--md-sys-color-surface-container-highest);
@@ -130,7 +126,6 @@ export class VjNetworkPanel extends LitElement {
 
   override render() {
     return html`<section>
-      <h2>Dispositivi di rete</h2>
       ${this.devices.length
         ? html`<div class="grid">${this.devices.map(
             (device) => html`<vj-card>

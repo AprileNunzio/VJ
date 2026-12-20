@@ -6,6 +6,7 @@ use vj_kernel::{Identifier, Label};
 
 const MAX_ZONES: usize = 16;
 const MAX_ENTRIES: usize = 64;
+const MAX_MAPPING_BYTES: usize = 16 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,6 +50,8 @@ pub struct ZoneRecord {
     pub loop_mode: LoopMode,
     pub audio: bool,
     pub entries: Vec<ZoneEntry>,
+    #[serde(default)]
+    pub mapping: Option<serde_json::Value>,
 }
 
 fn slot(index: usize) -> StoreResult<u32> {
@@ -60,6 +63,11 @@ fn validate(zones: &[ZoneRecord]) -> StoreResult<()> {
         return Err(StoreError::Invalid("too many zones"));
     }
     for zone in zones {
+        if let Some(mapping) = &zone.mapping
+            && (!mapping.is_object() || mapping.to_string().len() > MAX_MAPPING_BYTES)
+        {
+            return Err(StoreError::Invalid("zone mapping"));
+        }
         if zone.entries.len() > MAX_ENTRIES {
             return Err(StoreError::Invalid("too many playlist entries"));
         }
@@ -82,8 +90,15 @@ impl Database {
             transaction.execute("DELETE FROM zones", [])?;
             for (position, zone) in zones.iter().enumerate() {
                 transaction.execute(
-                    "INSERT INTO zones (id, name, loop_mode, audio, position) VALUES (?1, ?2, ?3, ?4, ?5)",
-                    params![zone.id.as_str(), zone.name.as_str(), zone.loop_mode.as_str(), zone.audio, slot(position)?],
+                    "INSERT INTO zones (id, name, loop_mode, audio, position, mapping) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    params![
+                        zone.id.as_str(),
+                        zone.name.as_str(),
+                        zone.loop_mode.as_str(),
+                        zone.audio,
+                        slot(position)?,
+                        zone.mapping.as_ref().map(ToString::to_string)
+                    ],
                 )?;
                 for (place, entry) in zone.entries.iter().enumerate() {
                     transaction.execute(
@@ -101,7 +116,7 @@ impl Database {
     pub async fn list_zones(&self) -> StoreResult<Vec<ZoneRecord>> {
         self.run(|db| {
             let mut zones_statement =
-                db.prepare("SELECT id, name, loop_mode, audio FROM zones ORDER BY position")?;
+                db.prepare("SELECT id, name, loop_mode, audio, mapping FROM zones ORDER BY position")?;
             let heads = zones_statement
                 .query_map([], |row| {
                     Ok((
@@ -109,6 +124,7 @@ impl Database {
                         row.get::<_, String>(1)?,
                         row.get::<_, String>(2)?,
                         row.get::<_, bool>(3)?,
+                        row.get::<_, Option<String>>(4)?,
                     ))
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
@@ -117,7 +133,7 @@ impl Database {
             )?;
             heads
                 .into_iter()
-                .map(|(id, name, loop_mode, audio)| {
+                .map(|(id, name, loop_mode, audio, mapping)| {
                     let entries = entries_statement
                         .query_map(params![id], |row| {
                             Ok((row.get::<_, String>(0)?, row.get::<_, u16>(1)?))
@@ -137,6 +153,7 @@ impl Database {
                         loop_mode: LoopMode::parse(&loop_mode)?,
                         audio,
                         entries,
+                        mapping: mapping.map(|text| serde_json::from_str(&text)).transpose()?,
                     })
                 })
                 .collect()

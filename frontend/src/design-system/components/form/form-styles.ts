@@ -44,7 +44,7 @@ export const formStyles = css`
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 2.5rem;
     padding-inline: var(--vj-space-4);
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: var(--md-sys-shape-corner-small);

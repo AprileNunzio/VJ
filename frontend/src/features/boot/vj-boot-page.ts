@@ -12,8 +12,8 @@ export class VjBootPage extends LitElement {
     .logo {
       display: grid;
       place-items: center;
-      width: 120px;
-      height: 120px;
+      width: 7.5rem;
+      height: 7.5rem;
       border-radius: var(--md-sys-shape-corner-extra-extra-large);
       background: var(--md-sys-color-primary-container);
       color: var(--md-sys-color-on-primary-container);

@@ -34,8 +34,8 @@ export class VjAdaptiveNav extends LitElement {
     .indicator {
       display: grid;
       place-items: center;
-      width: 56px;
-      height: 32px;
+      width: 3.5rem;
+      height: 2rem;
       border-radius: var(--md-sys-shape-corner-full);
       font: var(--md-sys-typescale-title-medium);
       transition:
@@ -58,7 +58,7 @@ export class VjAdaptiveNav extends LitElement {
         grid-auto-rows: max-content;
         gap: var(--vj-space-3);
         padding: var(--vj-space-5) var(--vj-space-3);
-        width: 96px;
+        width: 6rem;
       }
     }
   `;

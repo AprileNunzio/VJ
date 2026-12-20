@@ -45,7 +45,7 @@ export class VjZoneCard extends LitElement {
         gap: var(--vj-space-3);
       }
       .head input {
-        flex: 1 1 200px;
+        flex: 1 1 12.5rem;
         font: var(--md-sys-typescale-title-medium);
       }
       .body {
@@ -54,12 +54,12 @@ export class VjZoneCard extends LitElement {
         margin-top: var(--vj-space-4);
       }
       .now {
-        flex: 1 1 160px;
+        flex: 1 1 10rem;
         font: var(--md-sys-typescale-label-large);
         color: var(--md-sys-color-on-surface-variant);
       }
       .bar {
-        height: 4px;
+        height: 0.25rem;
         border-radius: var(--md-sys-shape-corner-full);
         background: var(--md-sys-color-surface-container-highest);
         overflow: hidden;
@@ -86,14 +86,14 @@ export class VjZoneCard extends LitElement {
         color: var(--md-sys-color-on-primary-container);
       }
       .row .name {
-        flex: 1 1 140px;
+        flex: 1 1 8.75rem;
         font: var(--md-sys-typescale-body-large);
       }
       .row input[type="number"] {
-        width: 92px;
+        width: 5.75rem;
       }
       .add select {
-        flex: 1 1 180px;
+        flex: 1 1 11.25rem;
       }
     `,
   ];

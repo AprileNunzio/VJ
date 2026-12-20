@@ -24,7 +24,7 @@ export class VjLoginPage extends LitElement {
       form {
         display: grid;
         gap: var(--vj-space-4);
-        width: min(100%, 420px);
+        width: min(100%, 26.25rem);
         padding: var(--vj-space-6) var(--vj-space-5);
         border-radius: var(--md-sys-shape-corner-extra-large);
         background: var(--md-sys-color-surface-container);

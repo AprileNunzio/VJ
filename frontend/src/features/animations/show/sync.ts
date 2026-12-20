@@ -19,6 +19,7 @@ interface RemoteZone {
   readonly loopMode: ZoneConfig["loop"];
   readonly audio: boolean;
   readonly entries: ZoneConfig["entries"];
+  readonly mapping?: ZoneConfig["mapping"] | null;
 }
 
 const toRemote = (zone: ZoneConfig): RemoteZone => ({
@@ -27,6 +28,7 @@ const toRemote = (zone: ZoneConfig): RemoteZone => ({
   loopMode: zone.loop,
   audio: zone.audio,
   entries: zone.entries,
+  mapping: zone.mapping ?? null,
 });
 
 const fromRemote = (zones: readonly RemoteZone[]): ShowState | undefined =>
@@ -38,6 +40,7 @@ const fromRemote = (zones: readonly RemoteZone[]): ShowState | undefined =>
       loop: zone.loopMode,
       audio: zone.audio,
       entries: zone.entries,
+      mapping: zone.mapping,
     })),
   });
 

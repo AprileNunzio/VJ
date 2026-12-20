@@ -1,4 +1,6 @@
 import { LitElement, css, html } from "lit";
+import "../../../design-system/components/page/vj-page.ts";
+import "../../../design-system/components/page/vj-pane.ts";
 import "../../../design-system/components/button/vj-button.ts";
 import { formStyles } from "../../../design-system/components/form/form-styles.ts";
 import "../../../design-system/components/switch/vj-switch.ts";
@@ -33,6 +35,10 @@ export class VjGalleryPage extends LitElement {
     formStyles,
     css`
       :host {
+        height: 100%;
+        min-height: 0;
+      }
+      :host {
         display: grid;
         gap: var(--vj-space-5);
       }
@@ -60,12 +66,12 @@ export class VjGalleryPage extends LitElement {
         gap: var(--vj-space-3);
       }
       .actions select {
-        flex: 1 1 180px;
+        flex: 1 1 11.25rem;
       }
       .grid {
         display: grid;
         gap: var(--vj-space-3);
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.75rem), 1fr));
       }
       .tile {
         all: unset;
@@ -88,7 +94,7 @@ export class VjGalleryPage extends LitElement {
         outline-offset: 2px;
       }
       .swatch {
-        height: 56px;
+        height: 3.5rem;
         border-radius: var(--md-sys-shape-corner-large);
       }
       .tile strong {
@@ -148,11 +154,8 @@ export class VjGalleryPage extends LitElement {
   override render() {
     const current = findAnimation(this.selected);
     const visible = ANIMATIONS.filter((animation) => this.filter === "all" || animation.category === this.filter);
-    return html`<header>
-        <h1>Galleria animazioni</h1>
-        <p class="lead">Quindici animazioni indipendenti, a tema Natale, Capodanno e moderne. Ognuna gira da sola e si può inserire in qualsiasi scaletta.</p>
-      </header>
-      <section class="preview" aria-label="Anteprima">
+    return html`<vj-page heading="Galleria animazioni" subtitle="Quindici animazioni indipendenti, a tema Natale, Capodanno e moderne. Si inseriscono in qualsiasi scaletta.">
+      <vj-pane heading="Anteprima"><section class="preview" aria-label="Anteprima">
         <vj-zone-stage .config=${this.#config}></vj-zone-stage>
         <div>
           <strong>${current?.name ?? ""}</strong>
@@ -166,7 +169,8 @@ export class VjGalleryPage extends LitElement {
           </select>
           <vj-button ?disabled=${!this.zoneId} @click=${() => showStore.update((state) => addEntry(state, this.zoneId, this.selected))}>Aggiungi alla scaletta</vj-button>
         </div>
-      </section>
+      </section></vj-pane>
+      <vj-pane heading="Animazioni" wide>
       <div class="segmented" role="group" aria-label="Categoria">
         ${FILTERS.map(([value, label]) => html`<button type="button" aria-pressed=${this.filter === value ? "true" : "false"} @click=${() => (this.filter = value)}>${label}</button>`)}
       </div>
@@ -179,7 +183,7 @@ export class VjGalleryPage extends LitElement {
             <span>${animation.description}</span>
           </button>`,
         )}
-      </div>`;
+      </div></vj-pane></vj-page>`;
   }
 }
 

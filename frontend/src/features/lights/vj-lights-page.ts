@@ -1,4 +1,6 @@
 import { LitElement, css, html } from "lit";
+import "../../design-system/components/page/vj-page.ts";
+import "../../design-system/components/page/vj-pane.ts";
 import "../../design-system/components/button-group/vj-button-group.ts";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
@@ -38,6 +40,10 @@ export class VjLightsPage extends LitElement {
   };
 
   static override styles = css`
+    :host {
+      height: 100%;
+      min-height: 0;
+    }
     :host,
     form,
     .grid {
@@ -45,7 +51,7 @@ export class VjLightsPage extends LitElement {
       gap: var(--vj-space-4);
     }
     .grid {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.25rem), 1fr));
     }
     h1 {
       margin: 0;
@@ -186,12 +192,9 @@ export class VjLightsPage extends LitElement {
   }
 
   override render() {
-    return html`<header>
-        <h1>Luci</h1>
-        <p>Uscite DMX indipendenti e banco di prova con i primi ${CHANNELS} canali.</p>
-      </header>
-      <div class="grid">${this.#form()}${this.#devices()}</div>
-      ${this.active
+    return html`<vj-page heading="Luci" subtitle=${`Uscite DMX indipendenti e banco di prova con i primi ${CHANNELS} canali.`}>
+      <vj-pane heading="Uscite DMX"><div class="grid">${this.#form()}${this.#devices()}</div>${this.status ? html`<p role="status">${this.status}</p>` : ""}</vj-pane>
+      <vj-pane heading="Banco di prova" wide>${this.active
         ? html`<vj-card>
             <div slot="headline">Canali di prova (${this.active})</div>
             <div class="faders">
@@ -201,8 +204,8 @@ export class VjLightsPage extends LitElement {
             </div>
             <div class="actions"><vj-button variant="tonal" @click=${() => this.#blackout()}>Blackout</vj-button></div>
           </vj-card>`
-        : ""}
-      ${this.status ? html`<p role="status">${this.status}</p>` : ""}`;
+        : html`<p>Scegli un'uscita per provare i canali.</p>`}</vj-pane>
+    </vj-page>`;
   }
 }
 

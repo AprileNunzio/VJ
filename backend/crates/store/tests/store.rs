@@ -74,6 +74,7 @@ async fn zones_keep_order_and_entries() -> TestResult {
                     })
                 })
                 .collect::<Result<_, vj_kernel::KernelError>>()?,
+            mapping: Some(serde_json::json!({"kind": "corners", "points": [[0, 0], [1, 0], [1, 1], [0, 1]]})),
         })
     };
     let zones = vec![
@@ -84,6 +85,9 @@ async fn zones_keep_order_and_entries() -> TestResult {
     assert_eq!(db.list_zones().await?, zones);
     db.replace_zones(Vec::new()).await?;
     assert_eq!(db.list_zones().await?, Vec::new());
+    let mut oversized = zone("zona-d", &["snowfall"])?;
+    oversized.mapping = Some(serde_json::json!({"blob": "x".repeat(20_000)}));
+    assert!(db.replace_zones(vec![oversized]).await.is_err());
     let mut invalid = zone("zona-c", &["snowfall"])?;
     invalid.entries[0].seconds = 1;
     assert!(matches!(

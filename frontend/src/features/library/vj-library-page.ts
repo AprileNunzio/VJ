@@ -1,4 +1,6 @@
 import { LitElement, css, html } from "lit";
+import "../../design-system/components/page/vj-page.ts";
+import "../../design-system/components/page/vj-pane.ts";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
@@ -27,6 +29,10 @@ export class VjLibraryPage extends LitElement {
   };
 
   static override styles = css`
+    :host {
+      height: 100%;
+      min-height: 0;
+    }
     :host,
     .panel {
       display: grid;
@@ -138,13 +144,9 @@ export class VjLibraryPage extends LitElement {
   }
 
   override render() {
-    return html`<header>
-        <h1>Catalogo</h1>
-        <p>Immagini PNG, SVG, JPEG e video liberi. Ogni file conserva autore e licenza. Dopo l'importazione si usano dalla pagina Video.</p>
-      </header>
-      ${this.#importer()}
-      ${this.status ? html`<p role="status">${this.status}</p>` : ""}
-      ${this.items.length
+    return html`<vj-page heading="Catalogo" subtitle="Immagini PNG, SVG, JPEG e video liberi. Ogni file conserva autore e licenza.">
+      <vj-pane heading="Importa">${this.#importer()}${this.status ? html`<p role="status">${this.status}</p>` : ""}</vj-pane>
+      <vj-pane heading="File disponibili" wide>${this.items.length
         ? html`<div class="grid">${this.items.map(
             (item) => html`<vj-card>
               <div slot="headline">${item.title}</div>
@@ -153,7 +155,7 @@ export class VjLibraryPage extends LitElement {
               <vj-button variant="text" @click=${() => void this.#remove(item)}>Rimuovi</vj-button>
             </vj-card>`,
           )}</div>`
-        : html`<vj-empty-state headline="Catalogo vuoto" supporting="Scegli una categoria e premi Importa."></vj-empty-state>`}`;
+        : html`<vj-empty-state headline="Catalogo vuoto" supporting="Scegli una categoria e premi Importa."></vj-empty-state>`}</vj-pane></vj-page>`;
   }
 }
 

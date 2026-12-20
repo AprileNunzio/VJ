@@ -5,12 +5,23 @@ export interface PlaylistEntry {
   readonly seconds: number;
 }
 
+export interface MapPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+export type ZoneMapping =
+  | { readonly kind: "rect" }
+  | { readonly kind: "corners"; readonly points: readonly MapPoint[] }
+  | { readonly kind: "mesh"; readonly columns: number; readonly rows: number; readonly points: readonly MapPoint[] };
+
 export interface ZoneConfig {
   readonly id: string;
   readonly name: string;
   readonly entries: readonly PlaylistEntry[];
   readonly loop: LoopMode;
   readonly audio: boolean;
+  readonly mapping?: ZoneMapping;
 }
 
 export interface ShowState {
@@ -25,6 +36,8 @@ export const LIMITS = {
   maxSeconds: 3600,
   defaultSeconds: 30,
   nameLength: 40,
+  meshCells: 16,
+  coordinate: 30720,
 } as const;
 
 export const LOOP_MODES: readonly LoopMode[] = ["off", "entry", "playlist"];

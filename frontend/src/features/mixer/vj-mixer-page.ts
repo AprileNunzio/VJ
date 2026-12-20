@@ -1,4 +1,6 @@
 import { LitElement, css, html } from "lit";
+import "../../design-system/components/page/vj-page.ts";
+import "../../design-system/components/page/vj-pane.ts";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
@@ -54,6 +56,10 @@ export class VjMixerPage extends LitElement {
   };
 
   static override styles = css`
+    :host {
+      height: 100%;
+      min-height: 0;
+    }
     :host,
     .setup,
     .console {
@@ -75,7 +81,7 @@ export class VjMixerPage extends LitElement {
       align-items: center;
     }
     select {
-      min-height: 48px;
+      min-height: 3rem;
       border-radius: var(--md-sys-shape-corner-medium);
       border: 1px solid var(--md-sys-color-outline);
       background: var(--md-sys-color-surface-container-highest);
@@ -85,7 +91,7 @@ export class VjMixerPage extends LitElement {
     }
     img.monitor {
       width: 100%;
-      max-width: 640px;
+      max-width: 40rem;
       aspect-ratio: 16 / 9;
       background: #000;
       border-radius: var(--md-sys-shape-corner-large);
@@ -99,7 +105,7 @@ export class VjMixerPage extends LitElement {
     .tile {
       all: unset;
       box-sizing: border-box;
-      min-height: 72px;
+      min-height: 4.5rem;
       display: grid;
       place-items: center;
       text-align: center;
@@ -313,12 +319,12 @@ export class VjMixerPage extends LitElement {
 
   override render() {
     const job = this.#active();
-    return html`<header>
-        <h1>Mixer live</h1>
-        <p>Più ingressi, anteprima e programma, passaggi con dissolvenza. Richiede Linux con lo script di supporto installato.</p>
-      </header>
-      ${job ? this.#console(job) : this.#setup()}
-      ${this.status ? html`<p role="status">${this.status}</p>` : ""}`;
+    return html`<vj-page heading="Mixer live" subtitle="Più ingressi, anteprima e programma, passaggi con dissolvenza. Richiede Linux con lo script di supporto installato.">
+      <vj-pane heading=${job ? "Regia" : "Prepara il mixer"} wide>
+        ${job ? this.#console(job) : this.#setup()}
+        ${this.status ? html`<p role="status">${this.status}</p>` : ""}
+      </vj-pane>
+    </vj-page>`;
   }
 }
 

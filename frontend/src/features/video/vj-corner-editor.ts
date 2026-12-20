@@ -48,8 +48,8 @@ export class VjCornerEditor extends LitElement {
     }
     .corner {
       position: absolute;
-      width: 44px;
-      height: 44px;
+      width: 2.75rem;
+      height: 2.75rem;
       translate: -50% -50%;
       border-radius: var(--md-sys-shape-corner-full);
       background: var(--md-sys-color-primary);
@@ -61,9 +61,9 @@ export class VjCornerEditor extends LitElement {
       touch-action: none;
     }
     .corner.small {
-      width: 28px;
-      height: 28px;
-      font-size: 10px;
+      width: 1.75rem;
+      height: 1.75rem;
+      font-size: 0.625rem;
     }
     polyline {
       fill: none;

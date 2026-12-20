@@ -21,7 +21,7 @@ export class VjTextField extends LitElement {
     .field {
       position: relative;
       display: block;
-      min-height: 56px;
+      min-height: var(--vj-field-height);
       border-radius: var(--md-sys-shape-corner-extra-small);
       border: 1px solid var(--md-sys-color-outline);
       background: var(--md-sys-color-surface-container-highest);
@@ -37,8 +37,8 @@ export class VjTextField extends LitElement {
       all: unset;
       box-sizing: border-box;
       width: 100%;
-      min-height: 56px;
-      padding: 24px var(--vj-space-4) 8px;
+      min-height: var(--vj-field-height);
+      padding: calc(var(--vj-field-height) - 1.75rem) var(--vj-space-4) 0.375rem;
       font: var(--md-sys-typescale-body-large);
       color: var(--md-sys-color-on-surface);
     }
@@ -55,7 +55,7 @@ export class VjTextField extends LitElement {
         font-size var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial);
     }
     .raised .label {
-      top: 14px;
+      top: 0.875rem;
       font-size: 0.75rem;
     }
     .field:focus-within .label {
