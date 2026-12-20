@@ -112,6 +112,7 @@ pub fn router_with_ui(state: ControlState, ui_dir: Option<&std::path::Path>) -> 
         .route_layer(middleware::from_fn_with_state(state.clone(), authenticate));
     let mut app = Router::new()
         .route("/api/v1/health", get(health))
+        .route("/api/v1/login", post(api::login))
         .merge(protected);
     if let Some(dir) = ui_dir {
         app = app.merge(ui_router(dir));

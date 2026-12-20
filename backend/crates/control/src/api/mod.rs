@@ -11,6 +11,7 @@ mod mappings;
 mod modules;
 mod nodes;
 mod schedules;
+mod session;
 mod settings;
 mod tokens;
 mod video;
@@ -19,6 +20,8 @@ mod zones;
 use crate::state::ControlState;
 use axum::Router;
 use axum::routing::{delete, get, post};
+
+pub use session::login;
 
 pub fn routes() -> Router<ControlState> {
     Router::new()
@@ -95,6 +98,7 @@ pub fn routes() -> Router<ControlState> {
             get(settings::get).put(settings::put).delete(settings::delete),
         )
         .route("/audit", get(settings::audit_log))
+        .route("/auth/password", get(session::status).put(session::change))
         .route("/tokens", get(tokens::list).post(tokens::issue))
         .route("/tokens/{id}", delete(tokens::revoke))
 }

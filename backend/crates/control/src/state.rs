@@ -1,4 +1,4 @@
-use crate::auth::{FailureLimiter, TokenStore};
+use crate::auth::{FailureLimiter, PasswordStore, TokenStore};
 use crate::error::ControlResult;
 use std::path::Path;
 use std::sync::Arc;
@@ -26,6 +26,7 @@ pub struct ControlState {
     pub events: EventBus,
     pub tokens: Arc<TokenStore>,
     pub limiter: Arc<FailureLimiter>,
+    pub password: Arc<PasswordStore>,
     pub database: Database,
     pub schedule_changed: Arc<Notify>,
     pub devices: Option<DeviceControl>,
@@ -46,7 +47,10 @@ impl ControlState {
         let key = Arc::new(vj_vault::load_or_create_key(&dir.join("master.key"))?);
         let tokens = TokenStore::open(dir.join("tokens.vault"), Arc::clone(&key))?;
         let database = Database::open(&dir.join("vj.db"), Arc::clone(&key))?;
-        Ok((Self::new(registry, events, Arc::new(tokens), database), key))
+        let password = Arc::new(PasswordStore::open(dir.join("password.vault"), Arc::clone(&key))?);
+        let mut state = Self::new(registry, events, Arc::new(tokens), database);
+        state.password = password;
+        Ok((state, key))
     }
 
     #[must_use]
@@ -79,6 +83,7 @@ impl ControlState {
             events,
             tokens,
             limiter: Arc::new(FailureLimiter::default()),
+            password: Arc::new(PasswordStore::in_memory()),
             database,
             schedule_changed: Arc::new(Notify::new()),
             devices: None,

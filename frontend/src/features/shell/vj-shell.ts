@@ -11,6 +11,7 @@ import { startShowSync } from "../animations/show/sync.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
 import { startLightSync } from "../lights/light-sync.ts";
 import "../login/vj-login-page.ts";
+import "../login/vj-password-banner.ts";
 import "../output/vj-output-page.ts";
 import "../animations/pages/vj-gallery-page.ts";
 import { UNAUTHORIZED_EVENT } from "../../core/ipc/session.ts";
@@ -30,7 +31,7 @@ export class VjShell extends LitElement {
     .layout {
       display: grid;
       height: 100%;
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
     }
     main {
       min-height: 0;
@@ -114,6 +115,7 @@ export class VjShell extends LitElement {
     if (this.location.output && this.boot.online) return html`<vj-output-page></vj-output-page>${snackbar}`;
     return html`<div class="layout">
         <vj-top-bar selected=${this.location.route.id} ?online=${this.boot.online}></vj-top-bar>
+        ${this.boot.online ? html`<vj-password-banner></vj-password-banner>` : html`<div></div>`}
         <main>${this.#page(this.boot.online)}</main>
       </div>
       ${snackbar}`;

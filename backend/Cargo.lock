@@ -4655,6 +4655,7 @@ dependencies = [
 name = "vj-control"
 version = "0.1.0"
 dependencies = [
+ "argon2",
  "axum",
  "axum-server",
  "futures-util",

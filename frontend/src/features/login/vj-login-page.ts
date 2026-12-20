@@ -4,6 +4,7 @@ import { formStyles } from "../../design-system/components/form/form-styles.ts";
 import { session } from "../../core/ipc/session.ts";
 import { boot } from "../boot/boot.service.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
+import { requestSession } from "./password.service.ts";
 
 export class VjLoginPage extends LitElement {
   static override properties = {
@@ -59,10 +60,26 @@ export class VjLoginPage extends LitElement {
   async #submit(event: Event): Promise<void> {
     event.preventDefault();
     const input = this.renderRoot.querySelector("input");
-    const token = input?.value.trim() ?? "";
-    if (!token) return;
+    const password = input?.value ?? "";
+    if (!password) return;
     this.busy = true;
     this.message = "";
+    const token = await requestSession(password);
+    if (token === "limited") {
+      this.busy = false;
+      this.message = "Troppi tentativi. Riprova tra un minuto.";
+      return;
+    }
+    if (token === "denied") {
+      this.busy = false;
+      this.message = "Password non valida.";
+      return;
+    }
+    if (token === "offline") {
+      this.busy = false;
+      this.message = "Il motore VJ non risponde.";
+      return;
+    }
     session.save(token);
     const outcome: BootOutcome = await boot();
     this.busy = false;
@@ -71,14 +88,14 @@ export class VjLoginPage extends LitElement {
       return;
     }
     session.clear();
-    this.message = outcome.needsLogin ? "Token non valido." : "Il motore VJ non risponde.";
+    this.message = outcome.needsLogin ? "Password non valida." : "Il motore VJ non risponde.";
   }
 
   override render() {
     return html`<form @submit=${(event: Event) => void this.#submit(event)}>
       <h1>Accesso a VJ</h1>
-      <p>Inserisci il token di accesso. Il primo token amministratore si trova sul server nel file <code>bootstrap-admin-token</code>.</p>
-      <input type="password" autocomplete="off" spellcheck="false" aria-label="Token di accesso" placeholder="vj_…" />
+      <p>Inserisci la password di accesso.</p>
+      <input type="password" autocomplete="current-password" spellcheck="false" aria-label="Password di accesso" placeholder="Password" />
       ${this.message ? html`<p class="error" role="alert">${this.message}</p>` : null}
       <vj-button ?disabled=${this.busy} @click=${(event: Event) => void this.#submit(event)}>${this.busy ? "Verifica…" : "Entra"}</vj-button>
     </form>`;

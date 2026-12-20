@@ -98,6 +98,28 @@ impl TokenStore {
         })
     }
 
+    pub async fn issue_session(&self, label: Label, scope: Scope, keep: usize) -> ControlResult<IssuedToken> {
+        {
+            let mut records = self.records.write().await;
+            let mut surplus = records
+                .iter()
+                .filter(|record| record.label == label)
+                .count()
+                .saturating_sub(keep.saturating_sub(1));
+            if surplus > 0 {
+                records.retain(|record| {
+                    if surplus > 0 && record.label == label {
+                        surplus -= 1;
+                        return false;
+                    }
+                    true
+                });
+                self.persist(&records).await?;
+            }
+        }
+        self.issue(label, scope).await
+    }
+
     pub async fn verify(&self, presented: &str) -> Option<(Identifier, Scope)> {
         if !token::is_well_formed(presented) {
             return None;

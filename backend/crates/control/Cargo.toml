@@ -23,6 +23,7 @@ tower-http.workspace = true
 axum.workspace = true
 axum-server.workspace = true
 rcgen.workspace = true
+argon2.workspace = true
 sha2.workspace = true
 subtle.workspace = true
 tokio.workspace = true
