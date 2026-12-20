@@ -1,4 +1,4 @@
-import { findProfile, roleIndex } from "../lights/fixture-profiles.ts";
+import { findProfile, fullLevel, roleIndex } from "../lights/fixture-profiles.ts";
 import type { Fixture } from "../lights/fixtures.service.ts";
 import { dmxUniverse } from "../lights/universe.ts";
 
@@ -34,7 +34,7 @@ export const builtinTarget = (scene: BuiltinScene, fixture: Fixture): number[] =
   assign("green", scene.rgb[1]);
   assign("blue", scene.rgb[2]);
   assign("white", scene.white);
-  assign("dimmer", scene.dimmer);
+  assign("dimmer", Math.round((scene.dimmer / 255) * fullLevel(profile, "dimmer")));
   assign("strobe", 0);
   return values;
 };

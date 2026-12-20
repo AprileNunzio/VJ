@@ -6,7 +6,7 @@ import "../../design-system/components/icon/vj-icon.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import "../../design-system/components/button/vj-button.ts";
 import { COLOR_PRESETS, type ColorPreset, hexToRgb, rgbToHex } from "./color-presets.ts";
-import { type ChannelRole, type FixtureProfile, findProfile, roleIndex } from "./fixture-profiles.ts";
+import { type ChannelRole, type FixtureProfile, findProfile, fullLevel, roleIndex } from "./fixture-profiles.ts";
 import { type Fixture, fixtureEnd, formatAddress } from "./fixtures.service.ts";
 import { lightsStore } from "./lights.store.ts";
 import { dmxUniverse } from "./universe.ts";
@@ -244,7 +244,7 @@ export class VjLightInspector extends LitElement {
     this.#setRole(fixture, profile, "blue", rgb[2] ?? 0);
     this.#setRole(fixture, profile, "white", white);
     const dimmer = roleIndex(profile, "dimmer");
-    if (dimmer >= 0 && this.#level(fixture, dimmer) === 0) this.#set(fixture, dimmer, 255);
+    if (dimmer >= 0 && this.#level(fixture, dimmer) === 0) this.#set(fixture, dimmer, fullLevel(profile, "dimmer"));
   }
 
   #off(fixture: Fixture, profile: FixtureProfile): void {
