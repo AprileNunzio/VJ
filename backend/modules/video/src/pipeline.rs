@@ -1,7 +1,7 @@
 use crate::error::{VideoError, VideoResult};
 use crate::spec::{Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
 use crate::validate::{hls_name, host, media_name, ndi_name, quote, rtmp_url, whip_url};
-use crate::{blend, homography};
+use crate::{blend, homography, mesh};
 use std::path::Path;
 
 const MAX_DIMENSION: u16 = 7680;
@@ -73,15 +73,26 @@ fn compositor_head(layers: &[Layer]) -> Vec<String> {
         "background=black".to_owned(),
     ];
     for (index, layer) in layers.iter().enumerate() {
-        head.push(format!("sink_{index}::xpos={}", layer.x));
-        head.push(format!("sink_{index}::ypos={}", layer.y));
+        let (x, y) = if layer.mesh.is_some() {
+            (0, 0)
+        } else {
+            (layer.x, layer.y)
+        };
+        head.push(format!("sink_{index}::xpos={x}"));
+        head.push(format!("sink_{index}::ypos={y}"));
         head.push(format!("sink_{index}::zorder={index}"));
         head.push(format!("sink_{index}::alpha={}", f32::from(layer.alpha) / 100.0));
     }
     head
 }
 
-fn layer_branches(layers: &[Layer], media_dir: &Path, fps: u8) -> VideoResult<Vec<String>> {
+fn layer_branches(
+    layers: &[Layer],
+    media_dir: &Path,
+    canvas: (u16, u16),
+    fps: u8,
+    matrices: &mut Vec<String>,
+) -> VideoResult<Vec<String>> {
     let mut branches = Vec::new();
     for (index, layer) in layers.iter().enumerate() {
         branches.extend(layer_source(&layer.source, media_dir)?);
@@ -97,16 +108,39 @@ fn layer_branches(layers: &[Layer], media_dir: &Path, fps: u8) -> VideoResult<Ve
                 "video/x-raw,width={},height={},framerate={fps}/1",
                 layer.width, layer.height
             ),
+        ]);
+        let Some(layer_mesh) = &layer.mesh else {
+            branches.extend([
+                "!".into(),
+                "queue".into(),
+                "!".into(),
+                format!("mix.sink_{index}"),
+            ]);
+            continue;
+        };
+        let prefix = format!("l{index}");
+        let parts = mesh::parts(layer_mesh, layer.width, layer.height, &prefix, true, matrices)?;
+        branches.extend(["!".into(), "tee".into(), format!("name={prefix}t")]);
+        branches.extend(parts.head);
+        branches.extend([
+            "!".into(),
+            format!("video/x-raw,format=AYUV,width={},height={}", canvas.0, canvas.1),
             "!".into(),
             "queue".into(),
             "!".into(),
             format!("mix.sink_{index}"),
         ]);
+        branches.extend(parts.branches);
     }
     Ok(branches)
 }
 
-fn mapping(mapping: Mapping, width: u16, height: u16) -> VideoResult<Vec<String>> {
+struct Mapped {
+    stages: Vec<String>,
+    branches: Vec<String>,
+}
+
+fn mapping(mapping: &Mapping, width: u16, height: u16, matrices: &mut Vec<String>) -> VideoResult<Mapped> {
     let method = match (mapping.rotate, mapping.flip_horizontal, mapping.flip_vertical) {
         (0, false, false) => None,
         (0, true, false) => Some("horizontal-flip"),
@@ -139,10 +173,26 @@ fn mapping(mapping: Mapping, width: u16, height: u16) -> VideoResult<Vec<String>
     if let Some(method) = method {
         stages.extend(["!".to_owned(), "videoflip".to_owned(), format!("method={method}")]);
     }
-    if let Some(corners) = mapping.corners {
-        stages.extend(corner_pin(corners, width, height)?);
+    if mapping.corners.is_some() && mapping.mesh.is_some() {
+        return Err(VideoError::Invalid("mapping"));
     }
-    Ok(stages)
+    if let Some(corners) = mapping.corners {
+        stages.extend(corner_pin(corners, width, height, matrices)?);
+    }
+    let mut branches = Vec::new();
+    if let Some(grid) = &mapping.mesh {
+        let parts = mesh::parts(grid, width, height, "o", false, matrices)?;
+        stages.extend([
+            "!".into(),
+            "videoconvert".into(),
+            "!".into(),
+            "tee".into(),
+            "name=ot".into(),
+        ]);
+        stages.extend(parts.head);
+        branches = parts.branches;
+    }
+    Ok(Mapped { stages, branches })
 }
 
 fn pin_matrix_values(corners: [Corner; 4], width: u16, height: u16) -> VideoResult<[f64; 9]> {
@@ -159,15 +209,14 @@ fn pin_matrix_values(corners: [Corner; 4], width: u16, height: u16) -> VideoResu
     homography::solve(destination, source).ok_or(VideoError::Invalid("mapping corners"))
 }
 
-pub fn pin_matrix(spec: &PipelineSpec) -> VideoResult<Option<String>> {
-    spec.mapping
-        .corners
-        .map(|corners| pin_matrix_values(corners, spec.width, spec.height).map(homography::csv))
-        .transpose()
-}
-
-fn corner_pin(corners: [Corner; 4], width: u16, height: u16) -> VideoResult<Vec<String>> {
-    pin_matrix_values(corners, width, height)?;
+fn corner_pin(
+    corners: [Corner; 4],
+    width: u16,
+    height: u16,
+    matrices: &mut Vec<String>,
+) -> VideoResult<Vec<String>> {
+    let matrix = pin_matrix_values(corners, width, height)?;
+    matrices.push(format!("pin={}", homography::csv(matrix)));
     Ok(vec![
         "!".into(),
         "videoconvert".into(),
@@ -270,7 +319,11 @@ fn output(output: &Output, media_dir: &Path) -> VideoResult<Vec<String>> {
     }
 }
 
-fn tail(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
+fn tail(
+    spec: &PipelineSpec,
+    media_dir: &Path,
+    matrices: &mut Vec<String>,
+) -> VideoResult<(Vec<String>, Vec<String>)> {
     let mut arguments = vec![
         "!".to_owned(),
         "videoconvert".into(),
@@ -284,7 +337,8 @@ fn tail(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
             spec.width, spec.height, spec.fps
         ),
     ];
-    arguments.extend(mapping(spec.mapping, spec.width, spec.height)?);
+    let mapped = mapping(&spec.mapping, spec.width, spec.height, matrices)?;
+    arguments.extend(mapped.stages);
     arguments.extend(blend::stages(
         spec.mapping.blend,
         spec.width,
@@ -293,14 +347,25 @@ fn tail(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
     )?);
     arguments.extend(["!".into(), "videoconvert".into(), "!".into()]);
     arguments.extend(output(&spec.output, media_dir)?);
-    Ok(arguments)
+    Ok((arguments, mapped.branches))
+}
+
+#[derive(Debug, Clone)]
+pub struct Plan {
+    pub arguments: Vec<String>,
+    pub matrices: Vec<String>,
 }
 
 pub fn build_arguments(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
+    build_plan(spec, media_dir).map(|plan| plan.arguments)
+}
+
+pub fn build_plan(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Plan> {
     let sizes_ok = (16..=MAX_DIMENSION).contains(&spec.width) && (16..=MAX_DIMENSION).contains(&spec.height);
     if !sizes_ok || !(1..=120).contains(&spec.fps) {
         return Err(VideoError::Invalid("video format"));
     }
+    let mut matrices = Vec::new();
     let mut arguments = vec!["-e".to_owned(), "-q".to_owned()];
     if let Source::Layers { layers } = &spec.source {
         if layers.is_empty() || layers.len() > MAX_LAYERS {
@@ -308,11 +373,21 @@ pub fn build_arguments(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec
         }
         layers.iter().try_for_each(validate_layer)?;
         arguments.extend(compositor_head(layers));
-        arguments.extend(tail(spec, media_dir)?);
-        arguments.extend(layer_branches(layers, media_dir, spec.fps)?);
+        let (chain, extra) = tail(spec, media_dir, &mut matrices)?;
+        arguments.extend(chain);
+        arguments.extend(layer_branches(
+            layers,
+            media_dir,
+            (spec.width, spec.height),
+            spec.fps,
+            &mut matrices,
+        )?);
+        arguments.extend(extra);
     } else {
         arguments.extend(source(&spec.source, media_dir)?);
-        arguments.extend(tail(spec, media_dir)?);
+        let (chain, extra) = tail(spec, media_dir, &mut matrices)?;
+        arguments.extend(chain);
+        arguments.extend(extra);
     }
-    Ok(arguments)
+    Ok(Plan { arguments, matrices })
 }

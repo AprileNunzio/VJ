@@ -43,6 +43,8 @@ pub struct Layer {
     pub width: u16,
     pub height: u16,
     pub alpha: u8,
+    #[serde(default)]
+    pub mesh: Option<Mesh>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,9 +95,18 @@ pub struct Blend {
     pub gamma_tenths: u8,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Mesh {
+    pub columns: u8,
+    pub rows: u8,
+    pub points: Vec<Corner>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
 pub struct Mapping {
+    pub mesh: Option<Mesh>,
     pub blend: Blend,
     pub corners: Option<[Corner; 4]>,
     pub rotate: u16,

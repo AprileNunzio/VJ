@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, svg } from "lit";
 
 export interface Point {
   readonly x: number;
@@ -14,6 +14,8 @@ export class VjCornerEditor extends LitElement {
     corners: { attribute: false },
     canvasWidth: { type: Number },
     canvasHeight: { type: Number },
+    columns: { type: Number },
+    rows: { type: Number },
   };
 
   static override styles = css`
@@ -37,7 +39,8 @@ export class VjCornerEditor extends LitElement {
       height: 100%;
       pointer-events: none;
     }
-    polygon {
+    polygon,
+    polyline {
       fill: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
       stroke: var(--md-sys-color-primary);
       stroke-width: 3;
@@ -57,6 +60,14 @@ export class VjCornerEditor extends LitElement {
       cursor: grab;
       touch-action: none;
     }
+    .corner.small {
+      width: 28px;
+      height: 28px;
+      font-size: 10px;
+    }
+    polyline {
+      fill: none;
+    }
     .corner:focus-visible {
       outline: 3px solid var(--md-sys-color-tertiary);
       outline-offset: 2px;
@@ -66,6 +77,8 @@ export class VjCornerEditor extends LitElement {
   declare corners: readonly Point[];
   declare canvasWidth: number;
   declare canvasHeight: number;
+  declare columns: number;
+  declare rows: number;
   #active = -1;
 
   constructor() {
@@ -73,6 +86,23 @@ export class VjCornerEditor extends LitElement {
     this.corners = [];
     this.canvasWidth = 1920;
     this.canvasHeight = 1080;
+    this.columns = 0;
+    this.rows = 0;
+  }
+
+  #lines(): readonly string[] {
+    const stride = this.columns + 1;
+    const at = (row: number, column: number): string => {
+      const point = this.corners[row * stride + column];
+      return point ? `${point.x},${point.y}` : "";
+    };
+    const horizontal = Array.from({ length: this.rows + 1 }, (_, row) =>
+      Array.from({ length: stride }, (_, column) => at(row, column)).join(" "),
+    );
+    const vertical = Array.from({ length: stride }, (_, column) =>
+      Array.from({ length: this.rows + 1 }, (_, row) => at(row, column)).join(" "),
+    );
+    return [...horizontal, ...vertical];
   }
 
   #emit(index: number, point: Point): void {
@@ -110,11 +140,12 @@ export class VjCornerEditor extends LitElement {
 
   override render() {
     const points = this.corners.map((corner) => `${corner.x},${corner.y}`).join(" ");
+    const meshed = this.columns > 0 && this.rows > 0;
     return html`<div class="stage" style="aspect-ratio:${this.canvasWidth}/${this.canvasHeight}" role="group" aria-label="Mapping a quattro angoli">
-      <svg viewBox="0 0 ${this.canvasWidth} ${this.canvasHeight}" preserveAspectRatio="none"><polygon points=${points}></polygon></svg>
+      <svg viewBox="0 0 ${this.canvasWidth} ${this.canvasHeight}" preserveAspectRatio="none">${meshed ? this.#lines().map((line) => svg`<polyline points=${line}></polyline>`) : svg`<polygon points=${points}></polygon>`}</svg>
       ${this.corners.map(
         (corner, index) => html`<div
-          class="corner"
+          class=${meshed ? "corner small" : "corner"}
           tabindex="0"
           role="slider"
           aria-label=${`Angolo ${index + 1}`}

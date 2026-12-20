@@ -38,7 +38,14 @@ export interface Blend {
   readonly gammaTenths: number;
 }
 
+export interface Mesh {
+  readonly columns: number;
+  readonly rows: number;
+  readonly points: readonly { readonly x: number; readonly y: number }[];
+}
+
 export interface Mapping {
+  readonly mesh?: Mesh;
   readonly blend?: Blend;
   readonly corners?: readonly { readonly x: number; readonly y: number }[];
   readonly rotate: number;

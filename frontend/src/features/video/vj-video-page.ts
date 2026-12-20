@@ -10,6 +10,8 @@ import "../../design-system/components/loading/vj-loading-indicator.ts";
 import "../../design-system/components/switch/vj-switch.ts";
 import "../../design-system/components/text-field/vj-text-field.ts";
 import "./vj-corner-editor.ts";
+import "./vj-mesh-panel.ts";
+import type { MeshSpec } from "./vj-mesh-panel.ts";
 import "./vj-layer-editor.ts";
 import type { Point } from "./vj-corner-editor.ts";
 import {
@@ -59,6 +61,7 @@ export class VjVideoPage extends LitElement {
     outputKind: { state: true },
     mode: { state: true },
     pin: { state: true },
+    mesh: { state: true },
     blend: { state: true },
     corners: { state: true },
     layers: { state: true },
@@ -119,6 +122,7 @@ export class VjVideoPage extends LitElement {
   declare outputKind: OutputKind;
   declare mode: "single" | "layers";
   declare pin: boolean;
+  declare mesh: MeshSpec | undefined;
   declare blend: Record<"left" | "right" | "top" | "bottom", number>;
   declare corners: readonly Point[];
   declare layers: readonly Layer[];
@@ -223,7 +227,8 @@ export class VjVideoPage extends LitElement {
         rotate: 0,
         flipHorizontal: false,
         flipVertical: false,
-        ...(this.pin ? { corners: this.corners } : {}),
+        ...(this.pin && !this.mesh ? { corners: this.corners } : {}),
+        ...(this.mesh ? { mesh: this.mesh } : {}),
         blend: { ...this.blend, gammaTenths: 22 },
       },
     };
@@ -391,6 +396,7 @@ export class VjVideoPage extends LitElement {
             <div class="actions"><vj-button variant="text" @click=${() => (this.corners = DEFAULT_CORNERS)}>Ripristina</vj-button></div>
           </vj-card>`
         : ""}
+      <vj-mesh-panel canvasWidth="1920" canvasHeight="1080" @meshchange=${(event: CustomEvent<MeshSpec | undefined>) => (this.mesh = event.detail)}></vj-mesh-panel>
       ${this.busy ? html`<vj-loading-indicator label="Operazione in corso"></vj-loading-indicator>` : ""}
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}
       ${this.#running()}`;

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 use vj_video::{
-    Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern, build_arguments,
+    Corner, Layer, LayerSource, Mapping, Mesh, Output, PipelineSpec, Source, TestPattern, build_arguments,
 };
 
 fn spec(source: Source, output: Output) -> PipelineSpec {
@@ -174,6 +174,7 @@ fn layers_compose_two_videos_with_position_and_size() {
             width: 1920,
             height: 1080,
             alpha: 100,
+            mesh: None,
         },
         Layer {
             source: LayerSource::TestPattern {
@@ -184,6 +185,7 @@ fn layers_compose_two_videos_with_position_and_size() {
             width: 640,
             height: 360,
             alpha: 80,
+            mesh: None,
         },
     ];
     let arguments = build_arguments(
@@ -212,6 +214,7 @@ fn rejects_invalid_layers() {
         width: 4,
         height: 360,
         alpha: 100,
+        mesh: None,
     };
     assert!(
         build_arguments(
@@ -229,6 +232,7 @@ fn rejects_invalid_layers() {
         width: 100,
         height: 100,
         alpha: 101,
+        mesh: None,
     };
     assert!(
         build_arguments(
@@ -251,6 +255,7 @@ fn rejects_invalid_layers() {
         width: 100,
         height: 100,
         alpha: 100,
+        mesh: None,
     };
     assert!(
         build_arguments(
@@ -283,14 +288,9 @@ fn corner_pin_adds_a_perspective_stage() {
     let arguments = build_arguments(&pinned, Path::new("/media")).expect("pipeline");
     let joined = arguments.join(" ");
     assert!(joined.contains("perspective name=pin"));
-    assert_eq!(
-        vj_video::pin_matrix(&pinned)
-            .expect("matrix")
-            .expect("pinned")
-            .split(',')
-            .count(),
-        9
-    );
+    let plan = vj_video::build_plan(&pinned, Path::new("/media")).expect("plan");
+    assert_eq!(plan.matrices.len(), 1);
+    assert!(plan.matrices.first().expect("matrix").starts_with("pin="));
     pinned.mapping.corners = Some([Corner { x: 10, y: 10 }; 4]);
     assert!(build_arguments(&pinned, Path::new("/media")).is_err());
 }
@@ -406,4 +406,81 @@ fn hls_output_rejects_guessable_names() {
         },
     );
     assert!(build_arguments(&spec, dir.path()).is_err());
+}
+
+fn grid(columns: u8, rows: u8, width: i32, height: i32) -> Mesh {
+    let mut points = Vec::new();
+    for row in 0..=i32::from(rows) {
+        for column in 0..=i32::from(columns) {
+            points.push(Corner {
+                x: width * column / i32::from(columns),
+                y: height * row / i32::from(rows),
+            });
+        }
+    }
+    Mesh {
+        columns,
+        rows,
+        points,
+    }
+}
+
+#[test]
+fn output_mesh_builds_one_tile_per_cell() {
+    let mut meshed = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Display,
+    );
+    meshed.mapping.mesh = Some(grid(3, 2, 1920, 1080));
+    let plan = vj_video::build_plan(&meshed, Path::new("/media")).expect("plan");
+    assert_eq!(plan.matrices.len(), 6);
+    let joined = plan.arguments.join(" ");
+    assert!(joined.contains("tee name=ot compositor name=om"));
+    assert!(joined.contains("om.sink_5"));
+}
+
+#[test]
+fn layer_mesh_warps_only_that_layer() {
+    let layers = vec![Layer {
+        source: LayerSource::TestPattern {
+            pattern: TestPattern::Ball,
+        },
+        x: 0,
+        y: 0,
+        width: 640,
+        height: 360,
+        alpha: 100,
+        mesh: Some(grid(2, 2, 1920, 1080)),
+    }];
+    let plan = vj_video::build_plan(
+        &spec(Source::Layers { layers }, Output::Display),
+        Path::new("/media"),
+    )
+    .expect("plan");
+    assert_eq!(plan.matrices.len(), 4);
+    assert!(plan.arguments.join(" ").contains("l0m.sink_3"));
+}
+
+#[test]
+fn mesh_rejects_wrong_point_counts_and_corner_combination() {
+    let mut meshed = spec(
+        Source::TestPattern {
+            pattern: TestPattern::Smpte,
+        },
+        Output::Display,
+    );
+    let mut broken = grid(2, 2, 1920, 1080);
+    broken.points.pop();
+    meshed.mapping.mesh = Some(broken);
+    assert!(build_arguments(&meshed, Path::new("/media")).is_err());
+    meshed.mapping.mesh = Some(grid(2, 2, 1920, 1080));
+    meshed.mapping.corners = Some([
+        Corner { x: 0, y: 0 },
+        Corner { x: 1920, y: 0 },
+        Corner { x: 1920, y: 1080 },
+        Corner { x: 0, y: 1080 },
+    ]);
+    assert!(build_arguments(&meshed, Path::new("/media")).is_err());
 }

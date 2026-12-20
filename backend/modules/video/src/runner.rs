@@ -1,6 +1,6 @@
 use crate::error::{VideoError, VideoResult};
 use crate::media::MediaLibrary;
-use crate::pipeline::{build_arguments, pin_matrix};
+use crate::pipeline::build_plan;
 use crate::spec::{LayerSource, PipelineSpec, Source};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -67,7 +67,7 @@ impl VideoRunner {
             }
             Source::TestPattern { .. } => {}
         }
-        let arguments = build_arguments(&spec, self.media.dir())?;
+        let plan = build_plan(&spec, self.media.dir())?;
         let mut jobs = self.jobs.lock().await;
         if let Some(mut previous) = jobs.remove(id) {
             stop_child(&mut previous.child).await;
@@ -76,20 +76,23 @@ impl VideoRunner {
         if jobs.len() >= MAX_JOBS {
             return Err(VideoError::TooManyJobs);
         }
-        let mut command = match pin_matrix(&spec)? {
-            Some(matrix) => {
-                let helper = std::env::var("VJ_GST_HELPER").unwrap_or_else(|_| DEFAULT_HELPER.to_owned());
-                if !std::path::Path::new(&helper).is_file() {
-                    return Err(VideoError::HelperMissing);
-                }
-                let mut command = Command::new(PYTHON);
-                command.arg(helper).arg("--matrix").arg(matrix).arg("--");
-                command
+        let mut command = if plan.matrices.is_empty() {
+            Command::new(GSTREAMER)
+        } else {
+            let helper = std::env::var("VJ_GST_HELPER").unwrap_or_else(|_| DEFAULT_HELPER.to_owned());
+            if !std::path::Path::new(&helper).is_file() {
+                return Err(VideoError::HelperMissing);
             }
-            None => Command::new(GSTREAMER),
+            let mut command = Command::new(PYTHON);
+            command.arg(helper);
+            for matrix in &plan.matrices {
+                command.arg("--matrix").arg(matrix);
+            }
+            command.arg("--");
+            command
         };
         let child = command
-            .args(&arguments)
+            .args(&plan.arguments)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

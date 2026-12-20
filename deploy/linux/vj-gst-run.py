@@ -12,7 +12,6 @@ from gi.repository import GLib, GObject, Gst
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 MATRIX_SIZE = 9
-PIN_NAME = "pin"
 
 
 def parse_matrix(text: str) -> list[float]:
@@ -22,8 +21,8 @@ def parse_matrix(text: str) -> list[float]:
     return values
 
 
-def apply_matrix(pipeline: Gst.Element, values: list[float]) -> None:
-    element = pipeline.get_by_name(PIN_NAME)
+def apply_matrix(pipeline: Gst.Element, name: str, values: list[float]) -> None:
+    element = pipeline.get_by_name(name)
     if element is None:
         raise ValueError("pin element missing")
     array = GObject.ValueArray()
@@ -37,13 +36,17 @@ def apply_matrix(pipeline: Gst.Element, values: list[float]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--matrix", required=True)
+    parser.add_argument("--matrix", action="append", required=True)
     parser.add_argument("description", nargs=argparse.REMAINDER)
     options = parser.parse_args()
     description = " ".join(part for part in options.description if part not in {"--", "-e", "-q"})
     Gst.init(None)
     pipeline = Gst.parse_launch(description)
-    apply_matrix(pipeline, parse_matrix(options.matrix))
+    for entry in options.matrix:
+        name, _, text = entry.partition("=")
+        if not name.replace("_", "").isalnum():
+            raise ValueError("name")
+        apply_matrix(pipeline, name, parse_matrix(text))
     loop = GLib.MainLoop()
     failed = False
 
