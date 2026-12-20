@@ -28,6 +28,16 @@ pub async fn list(
     Ok(Json(state.database.list_devices().await?))
 }
 
+async fn release_output(state: &ControlState, id: &Identifier) -> ControlResult<()> {
+    if let Some(device) = state.database.get_device(id).await?
+        && let Some(port) = device.config.get("port").and_then(serde_json::Value::as_str)
+    {
+        state.usb_dmx.release(port).await;
+    }
+    state.desk.forget(id).await;
+    Ok(())
+}
+
 pub async fn put(
     State(state): State<ControlState>,
     Extension(principal): Extension<Principal>,
@@ -46,6 +56,7 @@ pub async fn put(
             .ok_or(ControlError::BadRequest("chromecast address is required"))?;
         vj_chromecast::validate_address(address)?;
     }
+    release_output(&state, &device.id).await?;
     state.database.save_device(device, None).await?;
     audit::record(&state, &principal, "device.save", &id).await;
     Ok(StatusCode::NO_CONTENT)
@@ -57,7 +68,9 @@ pub async fn delete(
     Path(id): Path<String>,
 ) -> ControlResult<StatusCode> {
     principal.require(Scope::Admin)?;
-    if !state.database.delete_device(&Identifier::parse(&id)?).await? {
+    let identifier = Identifier::parse(&id)?;
+    release_output(&state, &identifier).await?;
+    if !state.database.delete_device(&identifier).await? {
         return Err(ControlError::NotFound);
     }
     audit::record(&state, &principal, "device.delete", &id).await;

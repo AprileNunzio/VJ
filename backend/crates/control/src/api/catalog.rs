@@ -27,6 +27,55 @@ const fn endpoint(
 }
 
 pub const ENDPOINTS: &[Endpoint] = &[
+    endpoint(
+        "GET",
+        "/mappings",
+        "read",
+        "Saved controller mappings for the selected light",
+    ),
+    endpoint(
+        "PUT",
+        "/mappings/{id}",
+        "control",
+        "Save and use a mapping; body name and surface",
+    ),
+    endpoint(
+        "PUT",
+        "/mappings/selection",
+        "control",
+        "Use a mapping; null restores the default",
+    ),
+    endpoint("DELETE", "/mappings/{id}", "control", "Delete a saved mapping"),
+    endpoint(
+        "GET",
+        "/fixtures",
+        "read",
+        "Lights with their levels and the selected one",
+    ),
+    endpoint(
+        "GET",
+        "/fixtures/profiles",
+        "read",
+        "Known light profiles and their channels",
+    ),
+    endpoint(
+        "GET",
+        "/fixtures/surface",
+        "read",
+        "Controller layout for the selected light",
+    ),
+    endpoint(
+        "PUT",
+        "/fixtures/selection",
+        "control",
+        "Select a light; body fixture",
+    ),
+    endpoint(
+        "POST",
+        "/fixtures/{id}/levels",
+        "control",
+        "Set light functions 0-255; body levels, for example red and pan",
+    ),
     endpoint("GET", "/system", "read", "Version, platform and architecture"),
     endpoint("GET", "/catalog", "read", "This list of endpoints"),
     endpoint(

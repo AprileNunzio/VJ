@@ -1,8 +1,9 @@
 use crate::config::EngineConfig;
-use crate::{executor, lighting, matter};
+use crate::{autoconnect, executor, lighting, matter};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
+use tokio::task::JoinHandle;
 use vj_apcmini::ApcMiniModule;
 use vj_control::{ControlState, DeviceControl, bootstrap, serve};
 use vj_kernel::{Commissioner, EventBus, ModuleRegistry, PowerController};
@@ -98,6 +99,12 @@ impl Engine {
             wait_for_stop(stopped.clone()),
         ));
 
+        let autoconnecting = tokio::spawn(autoconnect::run(
+            state.clone(),
+            Arc::clone(&registry),
+            wait_for_stop(stopped.clone()),
+        ));
+
         let hls_directory = vj_video::hls_root(&config.control.state_dir.join("media"));
         tokio::fs::create_dir_all(&hls_directory)
             .await
@@ -118,15 +125,10 @@ impl Engine {
         if stop.send(true).is_err() {
             tracing::debug!("all shutdown listeners already stopped");
         }
-        if let Err(error) = hls.await {
-            tracing::error!(error = %error, "hls task failed");
-        }
-        if let Err(error) = lighting.await {
-            tracing::error!(error = %error, "lighting task failed");
-        }
-        if let Err(error) = scheduling.await {
-            tracing::error!(error = %error, "scheduler task failed");
-        }
+        finish("hls", hls).await;
+        finish("autoconnect", autoconnecting).await;
+        finish("lighting", lighting).await;
+        finish("scheduler", scheduling).await;
         let outcome = server.await.map_err(|e| e.to_string())?;
         video.stop_all().await;
         for (id, stopping) in registry.stop_all().await {
@@ -135,6 +137,12 @@ impl Engine {
             }
         }
         outcome.map_err(|e| e.to_string())
+    }
+}
+
+async fn finish(name: &str, task: JoinHandle<()>) {
+    if let Err(error) = task.await {
+        tracing::error!(task = name, error = %error, "background task failed");
     }
 }
 

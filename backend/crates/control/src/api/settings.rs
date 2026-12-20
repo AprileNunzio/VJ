@@ -1,6 +1,7 @@
 use crate::audit;
 use crate::auth::{Principal, Scope};
 use crate::error::{ControlError, ControlResult};
+use crate::lights;
 use crate::state::ControlState;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -39,6 +40,9 @@ pub async fn put(
         .database
         .set_setting(&Identifier::parse(&key)?, &value)
         .await?;
+    if key == lights::FIXTURES_KEY {
+        lights::publish_surface(&state).await?;
+    }
     audit::record(&state, &principal, "setting.set", &key).await;
     Ok(StatusCode::NO_CONTENT)
 }

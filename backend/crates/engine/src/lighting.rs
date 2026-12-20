@@ -1,10 +1,7 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::broadcast::error::RecvError;
-use vj_control::ControlState;
-use vj_control::dmx_output::{DMX_KIND, send_frame, universe_of};
-use vj_dmx::{DmxFrame, MAX_SLOTS};
-use vj_kernel::{Binding, KernelEvent, ModuleRegistry};
+use vj_control::{ControlResult, ControlState, lights};
+use vj_kernel::{Binding, CellAddress, Identifier, KernelEvent, Level, ModuleRegistry, ModuleState};
 
 pub async fn run(
     state: ControlState,
@@ -12,7 +9,9 @@ pub async fn run(
     stopped: impl Future<Output = ()> + Send,
 ) {
     let mut receiver = state.events.subscribe();
-    let mut frames: HashMap<u16, [u8; MAX_SLOTS]> = HashMap::new();
+    if let Err(error) = lights::publish_surface(&state).await {
+        tracing::warn!(error = %error, "controller layout unavailable");
+    }
     tokio::pin!(stopped);
     loop {
         let event = tokio::select! {
@@ -26,39 +25,47 @@ pub async fn run(
                 Err(RecvError::Closed) => return,
             },
         };
-        let KernelEvent::CellTriggered { module, cell, level } = event else {
-            continue;
-        };
-        let Ok(snapshot) = registry.matrix(&module).await else {
-            continue;
-        };
-        let binding = snapshot
-            .cells
-            .into_iter()
-            .find(|bound| bound.cell == cell)
-            .map(|bound| bound.binding);
-        let Some(Binding::DmxChannel { universe, channel }) = binding else {
-            continue;
-        };
-        let slots = frames.entry(universe).or_insert([0; MAX_SLOTS]);
-        if let Some(slot) = slots.get_mut(usize::from(channel).saturating_sub(1)) {
-            *slot = level.to_dmx();
+        if let Err(error) = handle(&state, &registry, event).await {
+            tracing::warn!(error = %error, "light command failed");
         }
-        let Ok(frame) = DmxFrame::new(&slots[..]) else {
-            continue;
-        };
-        match state.database.list_devices().await {
-            Ok(devices) => {
-                for device in devices
-                    .iter()
-                    .filter(|device| device.kind.as_str() == DMX_KIND && universe_of(device) == universe)
-                {
-                    if let Err(error) = send_frame(device, &frame).await {
-                        tracing::warn!(device = %device.id, error = %error, "dmx output failed");
-                    }
-                }
-            }
-            Err(error) => tracing::warn!(error = %error, "could not read dmx devices"),
+    }
+}
+
+async fn handle(state: &ControlState, registry: &ModuleRegistry, event: KernelEvent) -> ControlResult<()> {
+    match event {
+        KernelEvent::CellTriggered { module, cell, level } => {
+            trigger(state, registry, &module, cell, level).await
         }
+        KernelEvent::ControlMoved { control, level, .. } => {
+            lights::move_fader(state, control, level.to_dmx()).await
+        }
+        KernelEvent::ModuleStateChanged {
+            state: ModuleState::Running,
+            ..
+        } => lights::publish_surface(state).await,
+        _ => Ok(()),
+    }
+}
+
+async fn trigger(
+    state: &ControlState,
+    registry: &ModuleRegistry,
+    module: &Identifier,
+    cell: CellAddress,
+    level: Level,
+) -> ControlResult<()> {
+    let binding = registry
+        .matrix(module)
+        .await?
+        .cells
+        .into_iter()
+        .find(|bound| bound.cell == cell)
+        .map(|bound| bound.binding);
+    match binding {
+        Some(Binding::DmxChannel { universe, channel }) => {
+            lights::write_channel(state, universe, channel, level.to_dmx()).await
+        }
+        Some(_) => Ok(()),
+        None => lights::press_pad(state, cell).await,
     }
 }

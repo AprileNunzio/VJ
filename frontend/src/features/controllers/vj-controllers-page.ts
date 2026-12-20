@@ -1,226 +1,342 @@
-import { LitElement, css, html } from "lit";
-import "../../design-system/components/page/vj-page.ts";
-import "../../design-system/components/page/vj-pane.ts";
-import "../../design-system/components/button/vj-button.ts";
-import "../../design-system/components/card/vj-card.ts";
-import "../../design-system/components/empty-state/vj-empty-state.ts";
-import "../../design-system/components/text-field/vj-text-field.ts";
+import { LitElement, css, html, nothing } from "lit";
+import { Grid3x3, type IconNode, Lightbulb, Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide";
+import "../../design-system/components/icon/vj-icon.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { onKernelEvent } from "../../core/ipc/bridge.ts";
-import { MODULE_ID, type MatrixSnapshot, bindDmx, loadMatrix, startController, unbind } from "./controllers.service.ts";
+import type { KernelEvent } from "../../core/ipc/contracts.ts";
+import { controllerStyles } from "./controller-styles.ts";
+import {
+  type EngineFixture,
+  type FixtureList,
+  type MappingList,
+  type PadPosition,
+  type Surface,
+  applyLevels,
+  deleteMapping,
+  loadControllers,
+  loadFixtureList,
+  loadMappings,
+  loadSurface,
+  mappingId,
+  samePad,
+  saveMapping,
+  selectFixture,
+  selectMapping,
+} from "./controllers.service.ts";
+import "./vj-mapping-editor.ts";
+import type { MappingDraft } from "./vj-mapping-editor.ts";
+import "./vj-pad-grid.ts";
 
-const SIZE = 8;
 const FLASH_MS = 250;
+const DETECT_MS = 4000;
 
 export class VjControllersPage extends LitElement {
   static override properties = {
-    matrix: { state: true },
-    selected: { state: true },
-    universe: { state: true },
-    channel: { state: true },
+    lights: { state: true },
+    surface: { state: true },
+    mappings: { state: true },
+    controllers: { state: true },
+    draft: { state: true },
+    position: { state: true },
     flashed: { state: true },
-    status: { state: true },
   };
 
-  static override styles = css`
-    :host {
-      height: 100%;
-      min-height: 0;
-    }
-    :host,
-    .editor {
-      display: grid;
-      gap: var(--vj-space-4);
-    }
-    h1 {
-      margin: 0;
-      font: var(--md-sys-typescale-headline-large);
-    }
-    p {
-      margin: var(--vj-space-1) 0 0;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-    .pads {
-      display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      gap: var(--vj-space-2);
-      max-width: 35rem;
-    }
-    .pad {
-      all: unset;
-      box-sizing: border-box;
-      aspect-ratio: 1;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      border-radius: var(--md-sys-shape-corner-small);
-      background: var(--md-sys-color-surface-container-highest);
-      color: var(--md-sys-color-on-surface-variant);
-      font: var(--md-sys-typescale-label-small);
-      transition:
-        border-radius var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
-        background-color var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
-    }
-    .pad[data-bound="true"] {
-      background: var(--md-sys-color-secondary-container);
-      color: var(--md-sys-color-on-secondary-container);
-    }
-    .pad[data-flash="true"] {
-      background: var(--md-sys-color-primary);
-      color: var(--md-sys-color-on-primary);
-      border-radius: var(--md-sys-shape-corner-large);
-    }
-    .pad[aria-pressed="true"] {
-      outline: 3px solid var(--md-sys-color-primary);
-      outline-offset: 1px;
-    }
-    .pad:focus-visible {
-      outline: 3px solid var(--md-sys-color-tertiary);
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--vj-space-3);
-    }
-  `;
+  static override styles = [
+    controllerStyles,
+    css`
+      :host {
+        display: grid;
+        align-content: start;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--vj-space-3);
+        height: 100%;
+        overflow: auto;
+      }
+      .bar,
+      .work > * {
+        padding: var(--vj-space-3);
+        border: 1px solid var(--md-sys-color-outline-variant);
+        border-radius: var(--md-sys-shape-corner-large);
+        background: var(--md-sys-color-surface-container-low);
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--vj-space-3) var(--vj-space-5);
+      }
+      .group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--vj-space-2);
+      }
+      .caption {
+        --vj-icon-size: 0.9375rem;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--vj-space-1);
+        font: var(--md-sys-typescale-label-medium);
+        color: var(--md-sys-color-on-surface-variant);
+      }
+      .dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: var(--md-sys-color-success);
+      }
+      .work {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: var(--vj-space-3);
+      }
+      p {
+        margin: 0;
+        color: var(--md-sys-color-on-surface-variant);
+      }
+      a {
+        color: var(--md-sys-color-primary);
+      }
+      @media (min-width: 900px) {
+        .work.editing {
+          grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+        }
+      }
+    `,
+  ];
 
-  declare matrix: MatrixSnapshot | undefined;
-  declare selected: string;
-  declare universe: string;
-  declare channel: string;
-  declare flashed: string;
-  declare status: string;
+  declare lights: FixtureList;
+  declare surface: Surface;
+  declare mappings: MappingList;
+  declare controllers: readonly string[];
+  declare draft: MappingDraft | undefined;
+  declare position: PadPosition | undefined;
+  declare flashed: PadPosition | undefined;
   #stopEvents: (() => void) | undefined;
   #flashTimer: number | undefined;
+  #detectTimer: number | undefined;
 
   constructor() {
     super();
-    this.matrix = undefined;
-    this.selected = "";
-    this.universe = "0";
-    this.channel = "1";
-    this.flashed = "";
-    this.status = "";
+    this.lights = { selected: null, fixtures: [] };
+    this.surface = { faders: [], master: null, pads: [] };
+    this.mappings = { active: null, mappings: [] };
+    this.controllers = [];
+    this.draft = undefined;
+    this.position = undefined;
+    this.flashed = undefined;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     void this.#refresh();
-    void onKernelEvent((event) => {
-      if (event.type !== "cellTriggered" || event.module !== MODULE_ID) return;
-      this.flashed = `${event.cell.row}:${event.cell.column}`;
-      window.clearTimeout(this.#flashTimer);
-      this.#flashTimer = window.setTimeout(() => (this.flashed = ""), FLASH_MS);
-    }).then((stop) => (this.#stopEvents = stop));
+    void this.#detect();
+    this.#detectTimer = window.setInterval(() => void this.#detect(), DETECT_MS);
+    void this.#guard(async () => {
+      const stop = await onKernelEvent((event) => this.#onEvent(event));
+      if (this.isConnected) this.#stopEvents = stop;
+      else stop();
+    });
   }
 
   override disconnectedCallback(): void {
     this.#stopEvents?.();
+    this.#stopEvents = undefined;
+    window.clearInterval(this.#detectTimer);
     window.clearTimeout(this.#flashTimer);
     super.disconnectedCallback();
+  }
+
+  get #fixture(): EngineFixture | undefined {
+    return this.lights.fixtures.find((fixture) => fixture.id === this.lights.selected);
   }
 
   async #guard(task: () => Promise<void>): Promise<void> {
     try {
       await task();
     } catch (cause) {
-      this.status = errorChannel.report(cause).message;
+      errorChannel.report(cause);
     }
   }
 
   #refresh(): Promise<void> {
     return this.#guard(async () => {
-      this.matrix = await loadMatrix();
+      [this.lights, this.surface, this.mappings] = await Promise.all([loadFixtureList(), loadSurface(), loadMappings()]);
     });
   }
 
-  #binding(row: number, column: number): string | undefined {
-    const bound = this.matrix?.cells.find((item) => item.cell.row === row && item.cell.column === column);
-    if (!bound) return undefined;
-    return bound.binding.kind === "dmxChannel" ? `U${bound.binding.universe}\nC${bound.binding.channel}` : bound.binding.kind;
+  #refreshLights(): Promise<void> {
+    return this.#guard(async () => {
+      this.lights = await loadFixtureList();
+    });
   }
 
-  #select(row: number, column: number): void {
-    this.selected = `${row}:${column}`;
-    const bound = this.matrix?.cells.find((item) => item.cell.row === row && item.cell.column === column);
-    if (bound?.binding.kind === "dmxChannel") {
-      this.universe = String(bound.binding.universe ?? 0);
-      this.channel = String(bound.binding.channel ?? 1);
+  #detect(): Promise<void> {
+    return this.#guard(async () => {
+      this.controllers = await loadControllers();
+    });
+  }
+
+  #onEvent(event: KernelEvent): void {
+    switch (event.type) {
+      case "fixtureSelected":
+        if (event.fixture !== this.lights.selected) this.#close();
+        void this.#refresh();
+        break;
+      case "surfaceChanged":
+        void this.#refresh();
+        break;
+      case "fixtureChanged":
+        if (this.draft) void this.#refreshLights();
+        break;
+      case "cellTriggered":
+        this.#flash(event.cell);
+        if (this.draft) this.position = event.cell;
+        break;
     }
   }
 
-  #coordinates(): [number, number] | undefined {
-    const [row, column] = this.selected.split(":").map(Number);
-    return row === undefined || column === undefined || Number.isNaN(row) || Number.isNaN(column) ? undefined : [row, column];
+  #flash(position: PadPosition): void {
+    this.flashed = position;
+    window.clearTimeout(this.#flashTimer);
+    this.#flashTimer = window.setTimeout(() => (this.flashed = undefined), FLASH_MS);
   }
 
-  #apply(): Promise<void> {
-    const at = this.#coordinates();
-    if (!at) return Promise.resolve();
+  #open(draft: MappingDraft): void {
+    this.draft = draft;
+    this.position = undefined;
+    void this.#refreshLights();
+  }
+
+  #close(): void {
+    this.draft = undefined;
+    this.position = undefined;
+  }
+
+  #press(position: PadPosition): void {
+    if (this.draft) {
+      this.position = position;
+      return;
+    }
+    const pad = this.surface.pads.find((candidate) => samePad(candidate, position));
+    const fixture = this.#fixture;
+    if (!pad || !fixture) return;
+    this.#flash(position);
+    void this.#guard(() => applyLevels(fixture.id, pad.levels));
+  }
+
+  #save(): Promise<void> {
     return this.#guard(async () => {
-      await bindDmx(at[0], at[1], Number(this.universe) || 0, Number(this.channel) || 1);
-      this.status = "Pad collegato al canale DMX.";
+      const { draft } = this;
+      if (!draft) return;
+      await saveMapping(draft.id, draft.name.trim(), draft.surface);
+      await selectMapping(draft.id);
+      this.#close();
       await this.#refresh();
     });
   }
 
-  #clear(): Promise<void> {
-    const at = this.#coordinates();
-    if (!at) return Promise.resolve();
-    return this.#guard(async () => {
-      await unbind(at[0], at[1]);
+  #run(action: () => Promise<void>): void {
+    void this.#guard(async () => {
+      await action();
       await this.#refresh();
     });
   }
 
-  #start(): Promise<void> {
-    return this.#guard(async () => {
-      await startController();
-      this.status = "Controller avviato.";
-    });
+  #caption(icon: IconNode, label: string) {
+    return html`<span class="caption"><vj-icon .icon=${icon}></vj-icon>${label}</span>`;
   }
 
-  #pads() {
-    const cells = [];
-    for (let visual = 0; visual < SIZE; visual += 1) {
-      const row = SIZE - 1 - visual;
-      for (let column = 0; column < SIZE; column += 1) {
-        const key = `${row}:${column}`;
-        const label = this.#binding(row, column);
-        cells.push(html`<button
-          class="pad"
-          type="button"
-          aria-label=${`Pad riga ${row + 1} colonna ${column + 1}${label ? `, ${label.replace("\n", " ")}` : ""}`}
-          aria-pressed=${this.selected === key ? "true" : "false"}
-          data-bound=${label ? "true" : "false"}
-          data-flash=${this.flashed === key ? "true" : "false"}
-          @click=${() => this.#select(row, column)}
-        >${label ?? ""}</button>`);
-      }
-    }
-    return cells;
+  #chip(label: string, pressed: boolean, action: () => Promise<void>) {
+    return html`<button
+      type="button"
+      class="chip"
+      aria-pressed=${pressed ? "true" : "false"}
+      ?disabled=${this.draft !== undefined}
+      @click=${() => this.#run(action)}
+    >${label}</button>`;
+  }
+
+  #controllerBar() {
+    return html`<div class="group" role="group" aria-label="Controller">
+      ${this.#caption(Grid3x3, "Controller")}
+      ${this.controllers.length
+        ? this.controllers.map((name) => html`<span class="chip"><span class="dot"></span>${name} collegato</span>`)
+        : html`<p>Collega l'APC mini: si attiva da solo.</p>`}
+    </div>`;
+  }
+
+  #lightBar(fixture: EngineFixture) {
+    return html`<div class="group" role="group" aria-label="Luce comandata">
+      ${this.#caption(Lightbulb, "Luce")}
+      ${this.lights.fixtures.map((light) => this.#chip(light.name, light.id === fixture.id, () => selectFixture(light.id)))}
+    </div>`;
+  }
+
+  #mappingBar() {
+    const { active, mappings } = this.mappings;
+    const current = mappings.find((mapping) => mapping.id === active);
+    return html`<div class="group" role="group" aria-label="Mappatura">
+      ${this.#caption(SlidersHorizontal, "Mappatura")}
+      ${this.#chip("Predefinita", active === null, () => selectMapping(null))}
+      ${mappings.map((mapping) => this.#chip(mapping.name, mapping.id === active, () => selectMapping(mapping.id)))}
+      <button
+        type="button"
+        class="chip add"
+        ?disabled=${this.draft !== undefined}
+        @click=${() => this.#open({ id: mappingId(), name: "Mia mappatura", surface: this.surface })}
+      >
+        <vj-icon .icon=${Plus}></vj-icon>Nuova
+      </button>
+      ${current && !this.draft
+        ? html`<button type="button" class="chip" aria-label="Modifica mappatura" title="Modifica" @click=${() => this.#open(current)}>
+              <vj-icon .icon=${Pencil}></vj-icon>
+            </button>
+            <button
+              type="button"
+              class="chip"
+              aria-label="Elimina mappatura"
+              title="Elimina"
+              @click=${() => this.#run(() => deleteMapping(current.id))}
+            >
+              <vj-icon .icon=${Trash2}></vj-icon>
+            </button>`
+        : nothing}
+    </div>`;
+  }
+
+  #workspace(fixture: EngineFixture) {
+    const { draft } = this;
+    return html`<div class="work ${draft ? "editing" : ""}">
+      <div>
+        <vj-pad-grid
+          .surface=${draft?.surface ?? this.surface}
+          .selected=${this.position}
+          .flashed=${this.flashed}
+          @padpress=${(event: CustomEvent<PadPosition>) => this.#press(event.detail)}
+        ></vj-pad-grid>
+      </div>
+      ${draft
+        ? html`<vj-mapping-editor
+            .draft=${draft}
+            .fixture=${fixture}
+            .position=${this.position}
+            @draftchange=${(event: CustomEvent<MappingDraft>) => (this.draft = event.detail)}
+            @save=${() => void this.#save()}
+            @cancel=${() => this.#close()}
+          ></vj-mapping-editor>`
+        : nothing}
+    </div>`;
   }
 
   override render() {
-    return html`<vj-page heading="Controller" subtitle="AKAI APC mini: tocca un pad per collegarlo a un canale DMX. Premendo il pad fisico il canale si accende.">
-      <vj-pane heading="Pad">
-        <div class="actions"><vj-button variant="tonal" @click=${() => void this.#start()}>Avvia controller</vj-button></div>
-        <div class="pads" role="group" aria-label="Pad dell'APC mini">${this.#pads()}</div>
-      </vj-pane>
-      <vj-pane heading="Collegamento">${this.selected
-        ? html`<vj-card>
-            <div slot="headline">Pad selezionato</div>
-            <div class="editor">
-              <vj-text-field label="Universo" maxlength="5" .value=${this.universe} @valuechange=${(e: CustomEvent<string>) => (this.universe = e.detail)}></vj-text-field>
-              <vj-text-field label="Canale (1-512)" maxlength="3" .value=${this.channel} @valuechange=${(e: CustomEvent<string>) => (this.channel = e.detail)}></vj-text-field>
-              <div class="actions">
-                <vj-button @click=${() => void this.#apply()}>Collega</vj-button>
-                <vj-button variant="text" @click=${() => void this.#clear()}>Scollega</vj-button>
-              </div>
-            </div>
-          </vj-card>`
-        : html`<p>Seleziona un pad.</p>`}${this.status ? html`<p role="status">${this.status}</p>` : ""}</vj-pane>
-    </vj-page>`;
+    const fixture = this.#fixture;
+    return html`
+      <div class="bar">${this.#controllerBar()} ${fixture ? html`${this.#lightBar(fixture)} ${this.#mappingBar()}` : nothing}</div>
+      ${fixture
+        ? this.#workspace(fixture)
+        : html`<p>Aggiungi prima una luce dal <a href="#/stage/new-light">Palco</a>: la mappatura si prepara da sola.</p>`}
+    `;
   }
 }
 

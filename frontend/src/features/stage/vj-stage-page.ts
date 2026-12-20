@@ -1,5 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { errorChannel } from "../../core/errors/error-channel.ts";
+import { followLight } from "../lights/light-sync.ts";
 import { lightsStore } from "../lights/lights.store.ts";
 import "../lights/vj-light-form.ts";
 import "../lights/vj-light-inspector.ts";
@@ -125,6 +126,7 @@ export class VjStagePage extends LitElement {
   override willUpdate(changed: Map<string, unknown>): void {
     if (!changed.has("selection")) return;
     this.toggleAttribute("selected", this.selection !== undefined);
+    if (this.selection?.kind === "light") followLight(this.selection.id);
     const previous = changed.get("selection") as StageSelection | undefined;
     if (previous?.kind === "new-projector") this.#load(projectorsStore.refresh());
   }

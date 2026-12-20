@@ -32,6 +32,8 @@ pub struct ControlState {
     pub video: Option<Arc<vj_video::VideoRunner>>,
     pub library: Option<Arc<vj_library::Library>>,
     pub logs: Arc<crate::logs::LogBuffer>,
+    pub usb_dmx: Arc<vj_dmx::UsbDmxHub>,
+    pub desk: Arc<crate::lights::LightDesk>,
 }
 
 impl ControlState {
@@ -83,6 +85,8 @@ impl ControlState {
             video: None,
             library: None,
             logs: crate::logs::LogBuffer::global(),
+            usb_dmx: Arc::default(),
+            desk: Arc::default(),
         }
     }
 }

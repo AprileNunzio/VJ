@@ -10,6 +10,10 @@ pub enum DmxError {
     InvalidUniverse,
     #[error("invalid serial port")]
     InvalidPort,
+    #[error("the dmx adapter is in use by another program")]
+    PortBusy,
+    #[error("the dmx adapter is not connected")]
+    PortMissing,
     #[error("serial error: {0}")]
     Serial(#[from] serialport::Error),
     #[error("worker failure")]

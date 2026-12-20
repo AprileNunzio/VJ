@@ -4674,6 +4674,7 @@ dependencies = [
  "tracing-subscriber",
  "vj-chromecast",
  "vj-dmx",
+ "vj-fixture",
  "vj-hardware",
  "vj-kernel",
  "vj-library",
@@ -4692,6 +4693,7 @@ dependencies = [
  "serialport",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -4705,13 +4707,22 @@ dependencies = [
  "tracing-subscriber",
  "vj-apcmini",
  "vj-control",
- "vj-dmx",
+ "vj-hardware",
  "vj-kernel",
  "vj-library",
  "vj-matter",
  "vj-schedule",
  "vj-store",
  "vj-video",
+]
+
+[[package]]
+name = "vj-fixture"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+ "vj-kernel",
 ]
 
 [[package]]

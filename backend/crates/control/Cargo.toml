@@ -13,6 +13,7 @@ vj-store.workspace = true
 vj-schedule.workspace = true
 vj-remote.workspace = true
 vj-dmx.workspace = true
+vj-fixture.workspace = true
 vj-video.workspace = true
 vj-chromecast.workspace = true
 vj-library.workspace = true

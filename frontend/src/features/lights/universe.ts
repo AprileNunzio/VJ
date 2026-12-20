@@ -52,6 +52,13 @@ export const dmxUniverse = {
     schedule(output);
     listeners.forEach((listener) => listener(output));
   },
+  receive(output: string, address: number, values: readonly number[]): void {
+    const state = universe(output);
+    if (state.timer !== undefined) return;
+    state.slots.set(values.slice(0, DMX_SLOTS - address + 1), address - 1);
+    state.length = Math.min(DMX_SLOTS, Math.max(state.length, address - 1 + values.length));
+    listeners.forEach((listener) => listener(output));
+  },
   blackout(outputs: readonly string[]): void {
     outputs.forEach((output) => {
       universe(output).slots.fill(0);

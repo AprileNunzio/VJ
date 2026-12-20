@@ -1,5 +1,6 @@
 use crate::matrix::{CellAddress, Level};
 use crate::module::ModuleState;
+use crate::surface::PadLight;
 use crate::validation::Identifier;
 use serde::Serialize;
 use tokio::sync::broadcast;
@@ -35,6 +36,23 @@ pub enum KernelEvent {
         module: Identifier,
         cell: CellAddress,
         level: Level,
+    },
+    ControlMoved {
+        module: Identifier,
+        control: u16,
+        level: Level,
+    },
+    SurfaceChanged {
+        lights: Vec<PadLight>,
+    },
+    FixtureSelected {
+        fixture: Option<Identifier>,
+    },
+    FixtureChanged {
+        fixture: Identifier,
+        output: Identifier,
+        address: u16,
+        slots: Vec<u8>,
     },
     ModuleFault {
         module: Identifier,

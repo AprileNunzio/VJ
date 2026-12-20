@@ -2,7 +2,9 @@
 
 use std::net::IpAddr;
 
-use vj_dmx::{ArtNetSender, DmxFrame, encode_artnet, encode_enttec_pro, encode_sacn};
+use vj_dmx::{
+    ArtNetSender, DmxFrame, UsbDmxHub, encode_artnet, encode_enttec_pro, encode_open_dmx, encode_sacn,
+};
 
 #[test]
 fn frame_rejects_invalid_sizes() {
@@ -42,6 +44,20 @@ fn sacn_full_universe_is_638_bytes() {
 fn enttec_frame_wraps_data() {
     let frame = DmxFrame::new(&[10, 20]).expect("frame");
     assert_eq!(encode_enttec_pro(&frame), vec![0x7E, 6, 3, 0, 0, 10, 20, 0xE7]);
+}
+
+#[test]
+fn open_dmx_packet_starts_with_null_code_and_pads_the_universe() {
+    let frame = DmxFrame::new(&[10, 20]).expect("frame");
+    let packet = encode_open_dmx(&frame);
+    assert_eq!(packet.len(), 513);
+    assert_eq!(&packet[..4], &[0, 10, 20, 0]);
+}
+
+#[tokio::test]
+async fn usb_dmx_rejects_paths_that_are_not_serial_ports() {
+    let frame = DmxFrame::new(&[1]).expect("frame");
+    assert!(UsbDmxHub::default().send("/etc/passwd", &frame).await.is_err());
 }
 
 #[tokio::test]

@@ -10,6 +10,7 @@ import "./vj-top-bar.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { startShowSync } from "../animations/show/sync.ts";
 import type { BootOutcome } from "../boot/boot.service.ts";
+import { startLightSync } from "../lights/light-sync.ts";
 import "../login/vj-login-page.ts";
 import "../animations/pages/vj-gallery-page.ts";
 import { UNAUTHORIZED_EVENT } from "../../core/ipc/session.ts";
@@ -63,9 +64,9 @@ export class VjShell extends LitElement {
     this.#stopSync?.();
     this.#stopSync = undefined;
     if (!this.boot?.online) return;
-    startShowSync()
-      .then((stop) => {
-        this.#stopSync = stop;
+    Promise.all([startShowSync(), startLightSync()])
+      .then((stops) => {
+        this.#stopSync = () => stops.forEach((stop) => stop());
       })
       .catch((cause: unknown) => errorChannel.report(cause));
   }

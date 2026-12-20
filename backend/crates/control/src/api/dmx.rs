@@ -1,7 +1,8 @@
 use crate::audit;
 use crate::auth::{Principal, Scope};
-use crate::dmx_output::{DMX_KIND, send_frame};
+use crate::dmx_output::DMX_KIND;
 use crate::error::{ControlError, ControlResult};
+use crate::lights;
 use crate::state::ControlState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -33,7 +34,7 @@ pub async fn frame(
         return Err(ControlError::NotFound);
     }
     let frame = DmxFrame::new(&request.slots)?;
-    send_frame(&device, &frame).await?;
+    lights::write_frame(&state, &device, &frame).await?;
     audit::record(&state, &principal, "dmx.frame", &id).await;
     Ok(StatusCode::ACCEPTED)
 }

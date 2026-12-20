@@ -35,6 +35,8 @@ pub enum ControlError {
     Cast(#[from] vj_chromecast::CastError),
     #[error("dmx output failure: {0}")]
     Dmx(#[from] vj_dmx::DmxError),
+    #[error("light failure: {0}")]
+    Fixture(#[from] vj_fixture::FixtureError),
     #[error("transport failure: {0}")]
     Transport(String),
 }
@@ -54,6 +56,7 @@ impl ControlError {
             | Self::Kernel(KernelError::ModuleNotFound(_))
             | Self::Database(StoreError::NotFound) => StatusCode::NOT_FOUND,
             Self::BadRequest(_)
+            | Self::Fixture(_)
             | Self::Remote(vj_remote::RemoteError::Invalid(_))
             | Self::Cast(vj_chromecast::CastError::Invalid(_))
             | Self::Library(vj_library::LibraryError::Invalid(_))
@@ -68,6 +71,7 @@ impl ControlError {
                 StatusCode::BAD_REQUEST
             }
             Self::Library(vj_library::LibraryError::Busy)
+            | Self::Dmx(vj_dmx::DmxError::PortBusy)
             | Self::Kernel(KernelError::ModuleAlreadyRegistered(_) | KernelError::InvalidTransition { .. }) => {
                 StatusCode::CONFLICT
             }
@@ -75,7 +79,8 @@ impl ControlError {
             Self::Video(vj_video::VideoError::MediaNotFound | vj_video::VideoError::JobNotFound) => {
                 StatusCode::NOT_FOUND
             }
-            Self::Video(vj_video::VideoError::GstreamerMissing | vj_video::VideoError::HelperMissing) => {
+            Self::Dmx(vj_dmx::DmxError::PortMissing)
+            | Self::Video(vj_video::VideoError::GstreamerMissing | vj_video::VideoError::HelperMissing) => {
                 StatusCode::SERVICE_UNAVAILABLE
             }
             Self::Video(vj_video::VideoError::Invalid(_)) => StatusCode::BAD_REQUEST,
@@ -105,7 +110,10 @@ impl ControlError {
             Self::Kernel(error) => error.code(),
             Self::Storage(_) => "storage_failure",
             Self::Remote(_) => "remote_node_failure",
+            Self::Dmx(vj_dmx::DmxError::PortBusy) => "dmx_port_busy",
+            Self::Dmx(vj_dmx::DmxError::PortMissing) => "dmx_port_missing",
             Self::Dmx(_) => "dmx_failure",
+            Self::Fixture(_) => "invalid_light",
             Self::Cast(_) => "chromecast_failure",
             Self::Library(_) => "library_failure",
             Self::Video(_) => "video_failure",

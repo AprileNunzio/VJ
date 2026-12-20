@@ -20,6 +20,7 @@ vj-engine = { path = "crates/engine" }
 vj-remote = { path = "modules/remote" }
 vj-chromecast = { path = "modules/chromecast" }
 vj-dmx = { path = "modules/dmx" }
+vj-fixture = { path = "modules/fixture" }
 vj-apcmini = { path = "modules/apcmini" }
 vj-video = { path = "modules/video" }
 vj-hardware = { path = "modules/hardware" }

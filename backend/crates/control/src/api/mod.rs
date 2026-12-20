@@ -3,9 +3,11 @@ pub mod catalog;
 mod devices;
 mod dmx;
 mod events;
+mod fixtures;
 mod hardware;
 mod library;
 pub mod logs;
+mod mappings;
 mod modules;
 mod nodes;
 mod schedules;
@@ -54,6 +56,17 @@ pub fn routes() -> Router<ControlState> {
         .route("/video/jobs/{id}/mixer", post(video::mixer_command))
         .route("/video/jobs/{id}/preview", get(video::mixer_preview))
         .route("/dmx/{id}/frame", post(dmx::frame))
+        .route("/fixtures", get(fixtures::list))
+        .route("/fixtures/profiles", get(fixtures::profiles))
+        .route("/fixtures/surface", get(fixtures::surface))
+        .route("/fixtures/selection", axum::routing::put(fixtures::select))
+        .route("/fixtures/{id}/levels", post(fixtures::levels))
+        .route("/mappings", get(mappings::list))
+        .route("/mappings/selection", axum::routing::put(mappings::select))
+        .route(
+            "/mappings/{id}",
+            axum::routing::put(mappings::put).delete(mappings::delete),
+        )
         .route("/hardware", get(hardware::list))
         .route("/displays", get(hardware::displays))
         .route("/library/items", get(library::items))

@@ -1,5 +1,5 @@
 use crate::event::{ApcEvent, parse_midi};
-use crate::led::{Generation, LedColor, encode_pad_led};
+use crate::led::{Generation, PadLed, encode_leds};
 use midir::{MidiInput, MidiInputConnection, MidiOutput, MidiOutputConnection};
 use std::collections::HashSet;
 use tokio::sync::mpsc;
@@ -78,17 +78,19 @@ pub fn open() -> Result<Session, MidiFailure> {
     })
 }
 
-pub fn light(
-    output: &mut MidiOutputConnection,
-    generation: Generation,
-    row: u8,
-    column: u8,
-    color: LedColor,
-) {
-    if let Ok(message) = encode_pad_led(generation, row, column, color)
-        && let Err(error) = output.send(&message)
-    {
-        tracing::debug!(error = %error, "failed to light APC mini pad");
+pub fn light(session: &mut Session, leds: &[PadLed]) {
+    let messages = match encode_leds(session.generation, leds) {
+        Ok(messages) => messages,
+        Err(error) => {
+            tracing::warn!(error = %error, "APC mini colors could not be encoded");
+            return;
+        }
+    };
+    for message in messages {
+        if let Err(error) = session.output.send(&message) {
+            tracing::warn!(error = %error, "APC mini pads could not be lit");
+            return;
+        }
     }
 }
 
@@ -114,6 +116,16 @@ pub fn publish(events: &EventBus, module: &Identifier, row: u8, column: u8, velo
                 row: u16::from(row),
                 column: u16::from(column),
             },
+            level,
+        });
+    }
+}
+
+pub fn publish_control(events: &EventBus, module: &Identifier, index: u8, value: u8) {
+    if let Ok(level) = Level::new(f32::from(value) / 127.0) {
+        events.publish(KernelEvent::ControlMoved {
+            module: module.clone(),
+            control: u16::from(index),
             level,
         });
     }

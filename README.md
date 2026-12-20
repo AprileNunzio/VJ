@@ -23,7 +23,7 @@ Le immagini sono acquisite dall'interfaccia reale, con il motore avviato e dati 
 | **Galleria**: animazioni di Natale e Capodanno con anteprima | ![Galleria](docs/screenshots/gallery.png) |
 | **Scaletta**: playlist, loop e audio per zona (qui a 4K) | ![Scaletta](docs/screenshots/device-show-4k.png) |
 | **Luci**: dispositivi DMX, fader e blackout | ![Luci](docs/screenshots/lights.png) |
-| **Controller**: matrice 8x8 dell'APC mini e associazione pad e canali DMX | ![Controller](docs/screenshots/controllers.png) |
+| **Controller**: 48 pad con tutte le tonalità, fader e mappature da creare e salvare | ![Controller](docs/screenshots/controllers.png) |
 | **Video**: libreria, layer, mapping a 4 angoli e a griglia, edge blending, uscite | ![Video](docs/screenshots/video.png) |
 | **Mixer**: ingressi, anteprima, programma, Take con dissolvenza | ![Mixer](docs/screenshots/mixer.png) |
 | **Catalogo**: importazione di file liberi con autore e licenza | ![Catalogo](docs/screenshots/library.png) |
@@ -48,7 +48,7 @@ Sul telefono la stessa interfaccia si adatta allo schermo e si può installare c
 | Interfaccia di amministrazione servita dal motore (HTTPS, accesso con token) per browser e Android | Pronto sul motore Debian, incluso nella release |
 | API e MCP delle zone (`/zones`, comandi play/pausa/audio) e azioni di zona nelle pianificazioni | Pronto, interfaccia sincronizzata col motore |
 | Nodi remoti: registrazione con certificato fissato (SHA-256), token cifrato, proxy delle API (`/nodes`) | Pronto lato motore, testato con TLS locale; pagina «Proiettori» nell'interfaccia web |
-| Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `backend/modules/dmx`, `backend/modules/apcmini`, testati sui pacchetti) | Art-Net e sACN inviabili da API (`POST /api/v1/dmx/{id}/frame`, solo reti private); Enttec DMX USB Pro su porta seriale (`ttyUSB`, `COM`); controller APC mini mk1/mk2 collegato via MIDI come modulo `apc-mini` (pad → eventi, LED dalla matrice); pagine Luci (fader, blackout) e Controller (matrice 8x8, associazione pad → canale DMX) e ponte pad → DMX nel motore, provato con test su pacchetti Art-Net ma non su hardware reale |
+| Luci e controller: codifica Art-Net, sACN, Enttec DMX USB Pro e APC mini mk1/mk2 (moduli `backend/modules/dmx`, `backend/modules/apcmini`, testati sui pacchetti) | Art-Net e sACN inviabili da API (`POST /api/v1/dmx/{id}/frame`, solo reti private); adattatori USB su porta seriale (`ttyUSB`, `COM`), Enttec DMX USB Pro o Open DMX riconosciuti da soli; controller APC mini mk1/mk2 collegato via MIDI come modulo `apc-mini` (pad → eventi, LED RGB nel colore della mappatura); pagina Controller (colore di ogni pad, fader lenti e veloci, mappature salvabili) e ponte pad → DMX nel motore, provato con test su pacchetti Art-Net e dal vivo con APC mini mk2 e adattatore Open DMX |
 | Video con GStreamer: libreria media (upload via API), uscita a schermo/HDMI, SRT, RTMP, rotazione, specchio e ritaglio per zona (`/api/v1/video/...`) | Pronto, con pagina «Video» nell'interfaccia; pipeline testate come comando ma non eseguite su un proiettore reale |
 | Più video sovrapposti sullo stesso proiettore (livelli con posizione, dimensione e opacità) con editor a trascinamento nell'interfaccia; le modifiche si applicano riavviando l'uscita | Pronto, non provato con GStreamer su un proiettore reale |
 | Mapping a 4 angoli (omografia, elemento `perspective` di GStreamer, avviato dallo script `vj-gst-run.py` perché `gst-launch` non sa impostare la matrice; solo Linux) con editor a trascinamento; «Applica composizione» riavvia l'uscita con le modifiche | Matematica testata, rendering da provare con GStreamer reale |
@@ -60,6 +60,8 @@ Sul telefono la stessa interfaccia si adatta allo schermo e si può installare c
 | App desktop Windows: la finestra apre l'interfaccia del motore su un indirizzo HTTP riservato a questo computer (`127.0.0.1:8444`, non raggiungibile dalla rete) con il token amministratore già inserito, quindi tutte le pagine funzionano senza login; dalla rete si usa sempre HTTPS con token | Non provato su Windows reale |
 | Rilevamento hardware: la pagina Dispositivi mostra solo ciò che è collegato adesso (adattatori USB seriali, controller MIDI come l'APC mini, `GET /api/v1/hardware`) e permette di aggiungere a mano dispositivi di rete (luci Art-Net e sACN, Chromecast) | Elenco provato senza hardware; il riconoscimento di un dispositivo reale non è stato provato |
 | Edge blending: sfumatura per lato con maschera PNG generata dal motore e applicata con `gdkpixbufoverlay` | Maschera testata, rendering da provare con GStreamer reale |
+| Luci con profilo (teste mobili, PAR, RGB, dimmer): si sceglie tipo e indirizzo, la pagina Palco e l'Akai APC mini si adattano alla luce selezionata (`/fixtures`) | Pronto, testa mobile a 14 canali provata dal vivo |
+| Interfacce DMX USB aggiunte in automatico, con riconoscimento Enttec Pro oppure Open DMX e invio continuo del segnale | Open DMX provata su Windows con FTDI reale, Enttec Pro non provata |
 | App installabile su Android (manifest web e icone, «Aggiungi a schermata Home» da Chrome) | Richiede HTTPS con certificato accettato dal telefono |
 | Mixer stile vMix con preview/program/transizioni dal vivo, edge blending | Da fare |
 | Uscite di rete: SRT e RTMP (GStreamer) | Pronto lato motore |

@@ -53,6 +53,16 @@ export type KernelEvent =
       readonly cell: { readonly row: number; readonly column: number };
       readonly level: number;
     }
+  | { readonly type: "controlMoved"; readonly module: string; readonly control: number; readonly level: number }
+  | { readonly type: "surfaceChanged" }
+  | { readonly type: "fixtureSelected"; readonly fixture: string | null }
+  | {
+      readonly type: "fixtureChanged";
+      readonly fixture: string;
+      readonly output: string;
+      readonly address: number;
+      readonly slots: readonly number[];
+    }
   | { readonly type: "moduleFault"; readonly module: string; readonly message: string }
   | { readonly type: "zoneCommand"; readonly zone: string; readonly command: ZoneCommand }
   | { readonly type: "zonesChanged" };

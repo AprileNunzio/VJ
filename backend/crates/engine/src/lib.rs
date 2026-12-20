@@ -1,3 +1,4 @@
+mod autoconnect;
 mod config;
 mod engine;
 mod executor;

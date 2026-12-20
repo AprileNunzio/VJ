@@ -1,6 +1,6 @@
 use crate::error::{ControlError, ControlResult};
 use std::net::IpAddr;
-use vj_dmx::{ArtNetSender, DmxFrame, SacnSender, send_enttec_pro};
+use vj_dmx::{ArtNetSender, DmxFrame, SacnSender, UsbDmxHub};
 use vj_store::DeviceRecord;
 use vj_vault::random_array;
 
@@ -24,7 +24,15 @@ pub fn universe_of(device: &DeviceRecord) -> u16 {
         .unwrap_or(0)
 }
 
-pub async fn send_frame(device: &DeviceRecord, frame: &DmxFrame) -> ControlResult<()> {
+fn serial_port(device: &DeviceRecord) -> ControlResult<&str> {
+    device
+        .config
+        .get("port")
+        .and_then(serde_json::Value::as_str)
+        .ok_or(ControlError::BadRequest("dmx device port"))
+}
+
+pub async fn send_frame(hub: &UsbDmxHub, device: &DeviceRecord, frame: &DmxFrame) -> ControlResult<()> {
     let config = &device.config;
     let universe = universe_of(device);
     match config.get("protocol").and_then(serde_json::Value::as_str) {
@@ -49,13 +57,7 @@ pub async fn send_frame(device: &DeviceRecord, frame: &DmxFrame) -> ControlResul
                 .send(universe, priority, frame)
                 .await?;
         }
-        Some("enttec") => {
-            let port = config
-                .get("port")
-                .and_then(serde_json::Value::as_str)
-                .ok_or(ControlError::BadRequest("dmx device port"))?;
-            send_enttec_pro(port, frame).await?;
-        }
+        Some("enttec") => hub.send(serial_port(device)?, frame).await?,
         _ => return Err(ControlError::BadRequest("dmx device protocol")),
     }
     Ok(())
