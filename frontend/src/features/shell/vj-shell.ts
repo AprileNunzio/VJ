@@ -4,6 +4,7 @@ import "../../design-system/components/snackbar/vj-snackbar.ts";
 import "../boot/vj-boot-page.ts";
 import "../controllers/vj-controllers-page.ts";
 import "../library/vj-library-page.ts";
+import "../mixer/vj-mixer-page.ts";
 import "../lights/vj-lights-page.ts";
 import "../nodes/vj-nodes-page.ts";
 import "../video/vj-video-page.ts";
@@ -116,6 +117,8 @@ export class VjShell extends LitElement {
         return html`<vj-lights-page></vj-lights-page>`;
       case "controllers":
         return html`<vj-controllers-page></vj-controllers-page>`;
+      case "mixer":
+        return html`<vj-mixer-page></vj-mixer-page>`;
       case "library":
         return html`<vj-library-page></vj-library-page>`;
       case "gallery":

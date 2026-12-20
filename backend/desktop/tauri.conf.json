@@ -73,7 +73,8 @@
       "icons/icon.png"
     ],
     "resources": {
-      "../../frontend/dist": "ui"
+      "../../frontend/dist": "ui",
+      "windows/install-drivers.ps1": "install-drivers.ps1"
     },
     "windows": {
       "nsis": {

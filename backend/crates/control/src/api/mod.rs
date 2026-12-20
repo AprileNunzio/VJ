@@ -50,6 +50,8 @@ pub fn routes() -> Router<ControlState> {
             "/video/jobs/{id}",
             axum::routing::put(video::start).delete(video::stop),
         )
+        .route("/video/jobs/{id}/mixer", post(video::mixer_command))
+        .route("/video/jobs/{id}/preview", get(video::mixer_preview))
         .route("/dmx/{id}/frame", post(dmx::frame))
         .route("/library/items", get(library::items))
         .route("/library/items/{name}", axum::routing::delete(library::remove))

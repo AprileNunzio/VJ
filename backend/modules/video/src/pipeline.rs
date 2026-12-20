@@ -1,7 +1,7 @@
 use crate::error::{VideoError, VideoResult};
 use crate::spec::{Corner, Layer, LayerSource, Mapping, Output, PipelineSpec, Source, TestPattern};
 use crate::validate::{hls_name, host, is_image, media_name, ndi_name, quote, rtmp_url, whip_url};
-use crate::{blend, homography, mesh};
+use crate::{blend, homography, mesh, mixer};
 use std::path::Path;
 
 const MAX_DIMENSION: u16 = 7680;
@@ -53,11 +53,11 @@ fn source(source: &Source, media_dir: &Path) -> VideoResult<Vec<String>> {
     match source {
         Source::File { name } => file_source(name, media_dir),
         Source::TestPattern { pattern: chosen } => Ok(pattern_source(*chosen)),
-        Source::Layers { .. } => Err(VideoError::Invalid("source")),
+        Source::Layers { .. } | Source::Mixer { .. } => Err(VideoError::Invalid("source")),
     }
 }
 
-fn layer_source(layer: &LayerSource, media_dir: &Path) -> VideoResult<Vec<String>> {
+pub(crate) fn layer_source(layer: &LayerSource, media_dir: &Path) -> VideoResult<Vec<String>> {
     match layer {
         LayerSource::File { name } => file_source(name, media_dir),
         LayerSource::TestPattern { pattern: chosen } => Ok(pattern_source(*chosen)),
@@ -363,6 +363,7 @@ fn tail(
 pub struct Plan {
     pub arguments: Vec<String>,
     pub matrices: Vec<String>,
+    pub mixer_inputs: u8,
 }
 
 pub fn build_arguments(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Vec<String>> {
@@ -392,11 +393,32 @@ pub fn build_plan(spec: &PipelineSpec, media_dir: &Path) -> VideoResult<Plan> {
             &mut matrices,
         )?);
         arguments.extend(extra);
+    } else if let Source::Mixer { inputs } = &spec.source {
+        let count = mixer::validate(inputs)?;
+        arguments.extend(mixer::head());
+        let (chain, extra) = tail(spec, media_dir, &mut matrices)?;
+        arguments.extend(chain);
+        arguments.extend(mixer::branches(
+            inputs,
+            media_dir,
+            (spec.width, spec.height),
+            spec.fps,
+        )?);
+        arguments.extend(extra);
+        return Ok(Plan {
+            arguments,
+            matrices,
+            mixer_inputs: count,
+        });
     } else {
         arguments.extend(source(&spec.source, media_dir)?);
         let (chain, extra) = tail(spec, media_dir, &mut matrices)?;
         arguments.extend(chain);
         arguments.extend(extra);
     }
-    Ok(Plan { arguments, matrices })
+    Ok(Plan {
+        arguments,
+        matrices,
+        mixer_inputs: 0,
+    })
 }

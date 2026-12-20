@@ -20,7 +20,10 @@ export interface Layer {
   readonly alpha: number;
 }
 
-export type VideoSource = LayerSource | { readonly kind: "layers"; readonly layers: readonly Layer[] };
+export type VideoSource =
+  | LayerSource
+  | { readonly kind: "layers"; readonly layers: readonly Layer[] }
+  | { readonly kind: "mixer"; readonly inputs: readonly LayerSource[] };
 
 export type VideoOutput =
   | { readonly kind: "display" }
@@ -66,6 +69,7 @@ export interface JobStatus {
   readonly id: string;
   readonly state: "running" | "finished" | "failed";
   readonly spec: PipelineSpec;
+  readonly mixer?: { readonly program: number; readonly preview: number };
 }
 
 const encode = encodeURIComponent;
@@ -96,4 +100,18 @@ export const castPlay = async (address: string, url: string): Promise<void> => {
 
 export const castStop = async (address: string): Promise<void> => {
   await apiFetch("/cast/stop", { method: "POST", body: JSON.stringify({ address }) });
+};
+
+export type MixerCommand =
+  | { readonly cmd: "program"; readonly input: number; readonly ms: number }
+  | { readonly cmd: "preview"; readonly input: number }
+  | { readonly cmd: "take"; readonly ms: number };
+
+export const mixerCommand = async (id: string, command: MixerCommand): Promise<void> => {
+  await apiFetch(`/video/jobs/${encode(id)}/mixer`, { method: "POST", body: JSON.stringify(command) });
+};
+
+export const mixerPreview = async (id: string): Promise<Blob> => {
+  const response = await apiFetch(`/video/jobs/${encode(id)}/preview`);
+  return response.blob();
 };

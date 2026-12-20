@@ -145,6 +145,18 @@ pub const ENDPOINTS: &[Endpoint] = &[
     endpoint("GET", "/video/media", "read", "Uploaded media files"),
     endpoint("PUT", "/video/media/{name}", "control", "Upload a media file"),
     endpoint("DELETE", "/video/media/{name}", "control", "Delete a media file"),
+    endpoint(
+        "POST",
+        "/video/jobs/{id}/mixer",
+        "control",
+        "Live mixer command: {cmd:program,input,ms} | {cmd:preview,input} | {cmd:take,ms}",
+    ),
+    endpoint(
+        "GET",
+        "/video/jobs/{id}/preview",
+        "read",
+        "JPEG preview of a running mixer",
+    ),
     endpoint("GET", "/video/jobs", "read", "Running video outputs"),
     endpoint(
         "PUT",

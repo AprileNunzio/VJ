@@ -9,7 +9,7 @@ use axum::{Extension, Json};
 use futures_util::StreamExt;
 use std::sync::Arc;
 use vj_kernel::Identifier;
-use vj_video::{JobStatus, MediaFile, PipelineSpec, VideoRunner};
+use vj_video::{JobStatus, MediaFile, MixerCommand, PipelineSpec, VideoRunner};
 
 pub const MAX_UPLOAD_BYTES: usize = 4 * 1024 * 1024 * 1024;
 
@@ -94,4 +94,27 @@ pub async fn stop(
     runner(&state)?.stop(&id).await?;
     audit::record(&state, &principal, "video.stop", &id).await;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn mixer_command(
+    State(state): State<ControlState>,
+    Extension(principal): Extension<Principal>,
+    Path(id): Path<String>,
+    Json(command): Json<MixerCommand>,
+) -> ControlResult<StatusCode> {
+    principal.require(Scope::Control)?;
+    Identifier::parse(&id)?;
+    runner(&state)?.mixer_command(&id, command).await?;
+    Ok(StatusCode::ACCEPTED)
+}
+
+pub async fn mixer_preview(
+    State(state): State<ControlState>,
+    Extension(principal): Extension<Principal>,
+    Path(id): Path<String>,
+) -> ControlResult<impl axum::response::IntoResponse> {
+    principal.require(Scope::Read)?;
+    Identifier::parse(&id)?;
+    let image = runner(&state)?.mixer_preview(&id).await?;
+    Ok(([(axum::http::header::CONTENT_TYPE, "image/jpeg")], image))
 }

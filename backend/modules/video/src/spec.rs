@@ -20,6 +20,7 @@ pub enum Source {
     File { name: String },
     TestPattern { pattern: TestPattern },
     Layers { layers: Vec<Layer> },
+    Mixer { inputs: Vec<LayerSource> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
