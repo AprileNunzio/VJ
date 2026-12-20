@@ -7,6 +7,7 @@ import "../nodes/vj-nodes-page.ts";
 import { projectorsStore } from "../projectors/projectors.store.ts";
 import "../projectors/vj-projector-inspector.ts";
 import type { StageSelection } from "../shell/routes.ts";
+import "../scenes/vj-scene-bar.ts";
 import "./vj-stage-sidebar.ts";
 
 export class VjStagePage extends LitElement {
@@ -20,11 +21,17 @@ export class VjStagePage extends LitElement {
       gap: var(--vj-space-3);
       min-height: 100%;
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      align-content: start;
+    }
+    vj-scene-bar {
+      grid-column: 1 / -1;
     }
     aside,
     .inspector {
       min-height: 0;
       padding: var(--vj-space-3);
+      border: 1px solid var(--md-sys-color-outline-variant);
       border-radius: var(--md-sys-shape-corner-large);
       background: var(--md-sys-color-surface-container-low);
     }
@@ -152,7 +159,8 @@ export class VjStagePage extends LitElement {
   }
 
   override render() {
-    return html`<aside aria-label="Proiettori e luci"><vj-stage-sidebar .selection=${this.selection}></vj-stage-sidebar></aside>
+    return html`<vj-scene-bar></vj-scene-bar>
+      <aside aria-label="Proiettori e luci"><vj-stage-sidebar .selection=${this.selection}></vj-stage-sidebar></aside>
       <section class="inspector" aria-label="Modifica">
         <a class="back" href="#/stage">← Elenco</a>
         ${this.#inspector()}

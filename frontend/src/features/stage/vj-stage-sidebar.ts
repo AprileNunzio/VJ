@@ -1,5 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
+import { LampCeiling, Plus, Projector, Search } from "lucide";
+import "../../design-system/components/icon/vj-icon.ts";
 import { findProfile, roleIndex } from "../lights/fixture-profiles.ts";
 import { type Fixture, fixtureEnd, formatAddress } from "../lights/fixtures.service.ts";
 import { type LightsState, lightsStore } from "../lights/lights.store.ts";
@@ -26,13 +28,25 @@ export class VjStageSidebar extends LitElement {
       gap: var(--vj-space-2);
       min-height: 0;
     }
+    .search {
+      --vj-icon-size: 0.9375rem;
+      position: relative;
+      display: grid;
+      align-items: center;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+    .search vj-icon {
+      position: absolute;
+      inset-inline-start: var(--vj-space-3);
+      pointer-events: none;
+    }
     input {
       box-sizing: border-box;
       width: 100%;
       min-height: var(--vj-field-height);
-      padding-inline: var(--vj-space-3);
+      padding-inline: 2.25rem var(--vj-space-3);
       border: 1px solid var(--md-sys-color-outline-variant);
-      border-radius: var(--md-sys-shape-corner-full);
+      border-radius: var(--md-sys-shape-corner-medium);
       background: var(--md-sys-color-surface-container-high);
       color: var(--md-sys-color-on-surface);
       font: var(--md-sys-typescale-body-medium);
@@ -60,19 +74,24 @@ export class VjStageSidebar extends LitElement {
       padding: var(--vj-space-1) var(--vj-space-2);
     }
     h2 {
+      --vj-icon-size: 0.875rem;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--vj-space-2);
       margin: 0;
-      font: var(--md-sys-typescale-label-large);
+      font: var(--md-sys-typescale-label-medium);
       color: var(--md-sys-color-on-surface-variant);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
     .add {
+      --vj-icon-size: 0.875rem;
       display: inline-grid;
       place-items: center;
-      min-width: 1.75rem;
-      min-height: 1.75rem;
-      padding-inline: var(--vj-space-2);
-      border-radius: var(--md-sys-shape-corner-full);
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-sys-shape-corner-small);
       color: var(--md-sys-color-primary);
       font: var(--md-sys-typescale-label-large);
       text-decoration: none;
@@ -81,33 +100,50 @@ export class VjStageSidebar extends LitElement {
       background: var(--md-sys-color-surface-container-highest);
     }
     .item {
+      position: relative;
       display: grid;
-      grid-template-columns: 0.75rem minmax(0, 1fr);
+      grid-template-columns: 2rem minmax(0, 1fr);
       align-items: center;
       gap: var(--vj-space-2);
       padding: var(--vj-space-2);
+      border: 1px solid transparent;
       border-radius: var(--md-sys-shape-corner-medium);
       color: var(--md-sys-color-on-surface);
       text-decoration: none;
+      transition: background-color 120ms ease, border-color 120ms ease;
     }
     .item:hover {
       background: var(--md-sys-color-surface-container-high);
     }
     .item[aria-current="page"] {
-      background: var(--md-sys-color-secondary-container);
-      color: var(--md-sys-color-on-secondary-container);
+      background: var(--md-sys-color-primary-container);
+      border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent);
     }
-    .dot {
-      width: 0.75rem;
-      height: 0.75rem;
-      border-radius: 50%;
-      border: 1px solid var(--md-sys-color-outline);
-      background: var(--md-sys-color-surface-container-lowest);
+    .tile {
+      --vj-icon-size: 1rem;
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: var(--md-sys-shape-corner-small);
+      background: var(--md-sys-color-surface-container-highest);
+      color: var(--md-sys-color-on-surface-variant);
     }
-    .dot.projector {
-      border-radius: 2px;
-      background: var(--md-sys-color-tertiary);
-      border-color: transparent;
+    .tile.projector {
+      color: var(--md-sys-color-secondary);
+    }
+    .tile.light {
+      position: relative;
+      overflow: hidden;
+    }
+    .tile.light::after {
+      content: "";
+      position: absolute;
+      inset: auto 0.25rem 0.1875rem;
+      height: 0.1875rem;
+      border-radius: 1px;
+      background: var(--lamp);
+      box-shadow: 0 0 0.5rem var(--lamp);
     }
     .text {
       display: grid;
@@ -191,7 +227,7 @@ export class VjStageSidebar extends LitElement {
   #projector(projector: ProjectorView) {
     const current = this.selection?.kind === "projector" && this.selection.id === projector.id;
     return html`<a class="item" href=${projectorHash(projector.id, current && this.selection?.kind === "projector" ? this.selection.tab : "screen")} aria-current=${current ? "page" : "false"}>
-      <span class="dot projector" aria-hidden="true"></span>
+      <span class="tile projector" aria-hidden="true"><vj-icon .icon=${Projector}></vj-icon></span>
       <span class="text"><strong>${projector.name}</strong><small>${projector.detail}</small></span>
     </a>`;
   }
@@ -199,7 +235,9 @@ export class VjStageSidebar extends LitElement {
   #light(fixture: Fixture) {
     const current = this.selection?.kind === "light" && this.selection.id === fixture.id;
     return html`<a class="item" href=${lightHash(fixture.id)} aria-current=${current ? "page" : "false"}>
-      <span class="dot" aria-hidden="true" style=${styleMap({ background: this.#lightColor(fixture) })}></span>
+      <span class="tile light" aria-hidden="true" style=${styleMap({ "--lamp": this.#lightColor(fixture), color: this.#lightColor(fixture) === "rgb(0 0 0)" ? "" : this.#lightColor(fixture) })}
+        ><vj-icon .icon=${LampCeiling}></vj-icon
+      ></span>
       <span class="text">
         <strong>${fixture.name}</strong>
         <small>${formatAddress(fixture.address)}–${formatAddress(fixtureEnd(fixture))} · ${lightsStore.outputName(fixture.output)}</small>
@@ -213,21 +251,27 @@ export class VjStageSidebar extends LitElement {
     const fixtures = this.lights.fixtures.filter((fixture) =>
       matches(query, fixture.name, formatAddress(fixture.address), lightsStore.outputName(fixture.output)),
     );
-    return html`<input
+    return html`<label class="search"><vj-icon .icon=${Search}></vj-icon><input
         type="search"
         placeholder="Cerca luce o proiettore"
         aria-label="Cerca luce o proiettore"
         maxlength="40"
         .value=${this.query}
         @input=${(event: Event) => (this.query = (event.target as HTMLInputElement).value.slice(0, 40))}
-      />
+      /></label>
       <div class="lists">
         <section aria-label="Proiettori">
-          <div class="heading"><h2>Proiettori</h2><a class="add" href="#/stage/new-projector" title="Aggiungi proiettore remoto" aria-label="Aggiungi proiettore">+</a></div>
+          <div class="heading">
+            <h2><vj-icon .icon=${Projector}></vj-icon>Proiettori</h2>
+            <a class="add" href="#/stage/new-projector" title="Aggiungi proiettore remoto" aria-label="Aggiungi proiettore"><vj-icon .icon=${Plus}></vj-icon></a>
+          </div>
           ${projectors.length ? projectors.map((projector) => this.#projector(projector)) : html`<p>${query ? "Nessun risultato." : "Caricamento…"}</p>`}
         </section>
         <section aria-label="Luci">
-          <div class="heading"><h2>Luci</h2><a class="add" href="#/stage/new-light" title="Aggiungi luce" aria-label="Aggiungi luce">+</a></div>
+          <div class="heading">
+            <h2><vj-icon .icon=${LampCeiling}></vj-icon>Luci</h2>
+            <a class="add" href="#/stage/new-light" title="Aggiungi luce" aria-label="Aggiungi luce"><vj-icon .icon=${Plus}></vj-icon></a>
+          </div>
           ${fixtures.length
             ? fixtures.map((fixture) => this.#light(fixture))
             : html`<p>${query ? "Nessun risultato." : html`Nessuna luce. <a href="#/stage/new-light">Aggiungi la prima</a>.`}</p>`}

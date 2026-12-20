@@ -28,6 +28,8 @@ export interface FixtureProfile {
   readonly id: string;
   readonly name: string;
   readonly channels: readonly ChannelDefinition[];
+  readonly panDegrees?: number;
+  readonly tiltDegrees?: number;
 }
 
 const HOME: Partial<Record<ChannelRole, number>> = { pan: 128, tilt: 128, dimmer: 255, white: 255 };
@@ -41,6 +43,8 @@ export const FIXTURE_PROFILES: readonly FixtureProfile[] = [
   {
     id: "mini-moving-head-14",
     name: "Mini LED moving head · 14 canali",
+    panDegrees: 540,
+    tiltDegrees: 180,
     channels: [
       channel("pan", "Pan"),
       channel("pan-fine", "Pan fine"),

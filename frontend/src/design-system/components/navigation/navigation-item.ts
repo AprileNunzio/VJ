@@ -1,5 +1,7 @@
+import type { IconNode } from "lucide";
+
 export interface NavigationItem {
   readonly id: string;
   readonly label: string;
-  readonly glyph: string;
+  readonly icon: IconNode;
 }

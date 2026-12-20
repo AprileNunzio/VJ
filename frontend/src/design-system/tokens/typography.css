@@ -1,7 +1,7 @@
 :root {
-  --md-ref-typeface-brand: "Roboto Flex", "Google Sans Flex", system-ui, sans-serif;
-  --md-ref-typeface-plain: "Roboto Flex", system-ui, sans-serif;
-  --md-ref-typeface-mono: ui-monospace, "Cascadia Mono", "Roboto Mono", monospace;
+  --md-ref-typeface-brand: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --md-ref-typeface-plain: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --md-ref-typeface-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
   --md-sys-typescale-display-medium: 600 2rem/2.5rem var(--md-ref-typeface-brand);
   --md-sys-typescale-headline-large: 600 1.375rem/1.75rem var(--md-ref-typeface-brand);
   --md-sys-typescale-headline-medium: 600 1.25rem/1.625rem var(--md-ref-typeface-brand);

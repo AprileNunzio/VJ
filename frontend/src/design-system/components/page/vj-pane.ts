@@ -14,6 +14,8 @@ export class VjPane extends LitElement {
       min-width: 0;
       border-radius: var(--md-sys-shape-corner-large);
       background: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      box-shadow: var(--vj-elevation-1);
       overflow: hidden;
     }
     :host([wide]) {

@@ -19,12 +19,13 @@ export class VjButton extends LitElement {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      --vj-icon-size: 1rem;
       gap: var(--vj-space-2);
       min-height: var(--vj-control-height);
       min-width: var(--vj-control-height);
       padding-inline: var(--vj-space-4);
       font: var(--md-sys-typescale-label-large);
-      border-radius: var(--md-sys-shape-corner-full);
+      border-radius: var(--md-sys-shape-corner-medium);
       cursor: pointer;
       user-select: none;
       transition:
@@ -33,8 +34,10 @@ export class VjButton extends LitElement {
         transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial);
     }
     button:active:not(:disabled) {
-      border-radius: var(--md-sys-shape-corner-medium);
       transform: scale(0.97);
+    }
+    button:hover:not(:disabled) {
+      filter: brightness(1.12);
     }
     button:focus-visible {
       outline: 3px solid var(--md-sys-color-primary);
@@ -46,12 +49,14 @@ export class VjButton extends LitElement {
     }
     :host([variant="filled"]) button,
     :host(:not([variant])) button {
-      background: var(--md-sys-color-primary);
-      color: var(--md-sys-color-on-primary);
+      background: var(--vj-accent-gradient);
+      color: #fff;
+      box-shadow: var(--vj-glow);
     }
     :host([variant="tonal"]) button {
-      background: var(--md-sys-color-secondary-container);
-      color: var(--md-sys-color-on-secondary-container);
+      background: var(--md-sys-color-surface-container-highest);
+      color: var(--md-sys-color-on-surface);
+      box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant);
     }
     :host([variant="outlined"]) button {
       border: 1px solid var(--md-sys-color-outline-variant);

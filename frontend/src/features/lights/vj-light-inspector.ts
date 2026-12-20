@@ -1,5 +1,8 @@
 import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
+import { Crosshair, Palette, Pencil, Power, SlidersHorizontal, Star, Trash } from "lucide";
+import type { IconNode } from "lucide";
+import "../../design-system/components/icon/vj-icon.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import "../../design-system/components/button/vj-button.ts";
 import { COLOR_PRESETS, type ColorPreset, hexToRgb, rgbToHex } from "./color-presets.ts";
@@ -8,8 +11,8 @@ import { type Fixture, fixtureEnd, formatAddress } from "./fixtures.service.ts";
 import { lightsStore } from "./lights.store.ts";
 import { dmxUniverse } from "./universe.ts";
 import "./vj-light-presets.ts";
-import "./vj-pan-tilt-pad.ts";
-import type { PanTilt } from "./vj-pan-tilt-pad.ts";
+import { hasPosition } from "./position.ts";
+import "./vj-position-control.ts";
 
 export class VjLightInspector extends LitElement {
   static override properties = {
@@ -56,12 +59,18 @@ export class VjLightInspector extends LitElement {
       align-content: start;
       gap: var(--vj-space-2);
       padding: var(--vj-space-3);
+      border: 1px solid var(--md-sys-color-outline-variant);
       border-radius: var(--md-sys-shape-corner-large);
       background: var(--md-sys-color-surface-container);
+      box-shadow: var(--vj-elevation-1);
     }
     h3 {
+      --vj-icon-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      gap: var(--vj-space-2);
       margin: 0;
-      font: var(--md-sys-typescale-label-large);
+      font: var(--md-sys-typescale-label-medium);
       color: var(--md-sys-color-on-surface-variant);
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -95,23 +104,38 @@ export class VjLightInspector extends LitElement {
     .channels {
       display: grid;
       gap: var(--vj-space-1) var(--vj-space-4);
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
     }
     .channel {
       display: grid;
-      grid-template-columns: 2.75rem minmax(5rem, 7rem) minmax(0, 1fr) 2.25rem;
+      grid-template-columns: 2.5rem minmax(4.5rem, 6.5rem) minmax(0, 1fr) 3rem 2.5rem;
       align-items: center;
       gap: var(--vj-space-2);
       min-height: 2rem;
     }
     .address,
-    output {
+    .percent {
       font: var(--md-sys-typescale-mono);
+      font-size: 0.75rem;
       color: var(--md-sys-color-on-surface-variant);
     }
-    output {
+    .percent {
       text-align: end;
+    }
+    input[type="number"] {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 1.625rem;
+      padding: 0 var(--vj-space-1);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-sys-shape-corner-extra-small);
+      background: var(--md-sys-color-surface-container-lowest);
       color: var(--md-sys-color-on-surface);
+      font: var(--md-sys-typescale-mono);
+      text-align: end;
+    }
+    .header-actions vj-button {
+      --vj-icon-size: 0.9375rem;
     }
     label {
       font: var(--md-sys-typescale-body-medium);
@@ -120,10 +144,39 @@ export class VjLightInspector extends LitElement {
       white-space: nowrap;
     }
     input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
       width: 100%;
+      height: 1.25rem;
       margin: 0;
-      accent-color: var(--md-sys-color-primary);
+      background: transparent;
       cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 0.25rem;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--md-sys-color-primary) var(--fill), var(--md-sys-color-surface-container-highest) var(--fill));
+    }
+    input[type="range"]::-moz-range-track {
+      height: 0.25rem;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--md-sys-color-primary) var(--fill), var(--md-sys-color-surface-container-highest) var(--fill));
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 0.875rem;
+      height: 0.875rem;
+      margin-top: -0.3125rem;
+      border: 2px solid var(--md-sys-color-primary);
+      border-radius: 50%;
+      background: var(--md-sys-color-surface);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 0.625rem;
+      height: 0.625rem;
+      border: 2px solid var(--md-sys-color-primary);
+      border-radius: 50%;
+      background: var(--md-sys-color-surface);
     }
     @media (min-width: 1100px) {
       .layout.moving {
@@ -199,7 +252,7 @@ export class VjLightInspector extends LitElement {
       fixture.output,
       fixture.address,
       profile.channels.map((definition, index) =>
-        definition.role === "pan" || definition.role === "tilt" ? this.#level(fixture, index) : 0,
+        ["pan", "pan-fine", "tilt", "tilt-fine"].includes(definition.role) ? this.#level(fixture, index) : 0,
       ),
     );
   }
@@ -222,7 +275,7 @@ export class VjLightInspector extends LitElement {
     if (rgb.some((index) => index < 0)) return nothing;
     const current = rgbToHex(rgb.map((index) => this.#level(fixture, index)));
     return html`<section>
-      <h3>Colore</h3>
+      ${this.#title(Palette, "Colore")}
       <div class="swatches">
         ${COLOR_PRESETS.map(
           (preset: ColorPreset) => html`<button
@@ -248,25 +301,20 @@ export class VjLightInspector extends LitElement {
   }
 
   #position(fixture: Fixture, profile: FixtureProfile) {
-    const pan = roleIndex(profile, "pan");
-    const tilt = roleIndex(profile, "tilt");
-    if (pan < 0 || tilt < 0) return nothing;
+    if (!hasPosition(profile)) return nothing;
     return html`<section>
-      <h3>Posizione</h3>
-      <vj-pan-tilt-pad
-        .pan=${this.#level(fixture, pan)}
-        .tilt=${this.#level(fixture, tilt)}
-        @pantilt=${(event: CustomEvent<PanTilt>) => {
-          this.#set(fixture, pan, event.detail.pan);
-          this.#set(fixture, tilt, event.detail.tilt);
-        }}
-      ></vj-pan-tilt-pad>
+      ${this.#title(Crosshair, "Posizione")}
+      <vj-position-control .fixture=${fixture} .revision=${this.revision}></vj-position-control>
     </section>`;
+  }
+
+  #title(icon: IconNode, label: string) {
+    return html`<h3><vj-icon .icon=${icon}></vj-icon>${label}</h3>`;
   }
 
   #channels(fixture: Fixture, profile: FixtureProfile) {
     return html`<section class="channels-section">
-      <h3>Canali</h3>
+      ${this.#title(SlidersHorizontal, "Canali")}
       <div class="channels">
         ${profile.channels.map((definition, index) => {
           const id = `ch-${index}`;
@@ -279,10 +327,23 @@ export class VjLightInspector extends LitElement {
               type="range"
               min="0"
               max="255"
+              style=${styleMap({ "--fill": `${(level / 255) * 100}%` })}
               .value=${String(level)}
               @input=${(event: Event) => this.#set(fixture, index, Number((event.target as HTMLInputElement).value))}
             />
-            <output for=${id}>${level}</output>
+            <input
+              type="number"
+              min="0"
+              max="255"
+              step="1"
+              aria-label=${`${definition.label} valore`}
+              .value=${String(level)}
+              @change=${(event: Event) => {
+                const value = Math.trunc(Number((event.target as HTMLInputElement).value));
+                if (Number.isFinite(value)) this.#set(fixture, index, value);
+              }}
+            />
+            <span class="percent">${Math.round((level / 255) * 100)}%</span>
           </div>`;
         })}
       </div>
@@ -293,7 +354,7 @@ export class VjLightInspector extends LitElement {
     const fixture = this.#fixture;
     if (!fixture) return html`<p class="meta">Luce non trovata.</p>`;
     const profile = findProfile(fixture.profile);
-    const moving = roleIndex(profile, "pan") >= 0;
+    const moving = hasPosition(profile);
     return html`<header>
         <div>
           <h2>${fixture.name}</h2>
@@ -301,17 +362,17 @@ export class VjLightInspector extends LitElement {
             ${formatAddress(fixture.address)}–${formatAddress(fixtureEnd(fixture))} · ${lightsStore.outputName(fixture.output)} · ${profile.name}
           </p>
         </div>
-        <div class="actions">
-          <vj-button variant="tonal" @click=${() => this.#off(fixture, profile)}>Spegni</vj-button>
-          <vj-button variant="outlined" @click=${() => this.#edit()}>Modifica</vj-button>
+        <div class="actions header-actions">
+          <vj-button variant="tonal" @click=${() => this.#off(fixture, profile)}><vj-icon .icon=${Power}></vj-icon>Spegni</vj-button>
+          <vj-button variant="outlined" @click=${() => this.#edit()}><vj-icon .icon=${Pencil}></vj-icon>Modifica</vj-button>
           ${this.confirming
             ? html`<vj-button variant="filled" @click=${() => void this.#remove(fixture)}>Conferma rimozione</vj-button>
                 <vj-button variant="text" @click=${() => (this.confirming = false)}>Annulla</vj-button>`
-            : html`<vj-button variant="text" @click=${() => (this.confirming = true)}>Rimuovi</vj-button>`}
+            : html`<vj-button variant="text" label="Rimuovi" @click=${() => (this.confirming = true)}><vj-icon .icon=${Trash}></vj-icon></vj-button>`}
         </div>
       </header>
       <section>
-        <h3>Preset</h3>
+        ${this.#title(Star, "Preset di questa luce")}
         <vj-light-presets .fixture=${fixture}></vj-light-presets>
       </section>
       <div class=${moving ? "layout moving" : "layout"}>

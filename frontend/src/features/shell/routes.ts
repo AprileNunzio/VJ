@@ -1,3 +1,4 @@
+import { Clapperboard, FolderOpen, Grid3x3, Settings, SlidersHorizontal, Sparkles } from "lucide";
 import type { NavigationItem } from "../../design-system/components/navigation/navigation-item.ts";
 
 export type RouteId = "stage" | "gallery" | "library" | "mixer" | "controllers" | "system";
@@ -19,15 +20,15 @@ export interface AppLocation {
   readonly selection?: StageSelection;
 }
 
-const STAGE_ROUTE: RouteDefinition = { id: "stage", label: "Palco", glyph: "◆" };
+const STAGE_ROUTE: RouteDefinition = { id: "stage", label: "Palco", icon: Clapperboard };
 
 export const ROUTES: readonly RouteDefinition[] = [
   STAGE_ROUTE,
-  { id: "gallery", label: "Galleria", glyph: "✧" },
-  { id: "library", label: "Catalogo", glyph: "❖" },
-  { id: "mixer", label: "Mixer", glyph: "⧉" },
-  { id: "controllers", label: "Controller", glyph: "▦" },
-  { id: "system", label: "Sistema", glyph: "⚙" },
+  { id: "gallery", label: "Galleria", icon: Sparkles },
+  { id: "library", label: "Catalogo", icon: FolderOpen },
+  { id: "mixer", label: "Mixer", icon: SlidersHorizontal },
+  { id: "controllers", label: "Controller", icon: Grid3x3 },
+  { id: "system", label: "Sistema", icon: Settings },
 ];
 
 export const PROJECTOR_TABS: readonly { readonly id: ProjectorTab; readonly label: string }[] = [

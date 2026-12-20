@@ -8,6 +8,7 @@ export class VjCard extends LitElement {
       padding: var(--vj-space-3);
       border-radius: var(--md-sys-shape-corner-large);
       background: var(--md-sys-color-surface-container-high);
+      border: 1px solid var(--md-sys-color-outline-variant);
       color: var(--md-sys-color-on-surface);
       transition: border-radius var(--md-sys-motion-spring-default-spatial-duration)
         var(--md-sys-motion-spring-default-spatial);

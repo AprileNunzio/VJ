@@ -1,4 +1,6 @@
 import { LitElement, css, html } from "lit";
+import { Power } from "lucide";
+import "../../design-system/components/icon/vj-icon.ts";
 import { lightsStore } from "../lights/lights.store.ts";
 import { dmxUniverse } from "../lights/universe.ts";
 import { ROUTES, type RouteId } from "./routes.ts";
@@ -12,7 +14,8 @@ export class VjTopBar extends LitElement {
   static override styles = css`
     :host {
       display: block;
-      background: var(--md-sys-color-surface-container);
+      background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 85%, transparent);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--md-sys-color-outline-variant);
       padding-top: env(safe-area-inset-top);
     }
@@ -27,12 +30,28 @@ export class VjTopBar extends LitElement {
       display: flex;
       align-items: center;
       gap: var(--vj-space-2);
-      font: var(--md-sys-typescale-title-large);
-      letter-spacing: 0.04em;
+      font: 700 1rem/1 var(--md-ref-typeface-brand);
+      letter-spacing: 0.08em;
+    }
+    .mark {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: var(--md-sys-shape-corner-small);
+      background: var(--vj-accent-gradient);
+      color: #fff;
+      font-size: 0.75rem;
+      box-shadow: var(--vj-glow);
     }
     .status {
+      position: absolute;
+      right: -0.1875rem;
+      bottom: -0.1875rem;
       width: 0.5rem;
       height: 0.5rem;
+      border: 2px solid var(--md-sys-color-surface-container-low);
       border-radius: 50%;
       background: var(--md-sys-color-error);
     }
@@ -48,42 +67,54 @@ export class VjTopBar extends LitElement {
       scrollbar-width: none;
     }
     a {
+      --vj-icon-size: 1rem;
       display: inline-flex;
       align-items: center;
-      gap: var(--vj-space-1);
+      gap: var(--vj-space-2);
       flex: none;
       min-height: var(--vj-control-height);
       padding-inline: var(--vj-space-3);
-      border-radius: var(--md-sys-shape-corner-full);
+      border-radius: var(--md-sys-shape-corner-medium);
       color: var(--md-sys-color-on-surface-variant);
       font: var(--md-sys-typescale-label-large);
       text-decoration: none;
+      transition: background-color 150ms ease, color 150ms ease;
     }
     a:hover {
       background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface);
     }
     a[aria-current="page"] {
-      background: var(--md-sys-color-secondary-container);
-      color: var(--md-sys-color-on-secondary-container);
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent);
+    }
+    a[aria-current="page"] vj-icon {
+      color: var(--md-sys-color-primary);
     }
     a:focus-visible,
     button:focus-visible {
       outline: 3px solid var(--md-sys-color-primary);
       outline-offset: 1px;
     }
-    .glyph {
-      font-size: 0.875em;
-    }
     button {
+      --vj-icon-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--vj-space-2);
       flex: none;
       min-height: var(--vj-control-height);
       padding-inline: var(--vj-space-3);
-      border: 1px solid var(--md-sys-color-error);
-      border-radius: var(--md-sys-shape-corner-full);
-      background: transparent;
+      border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 60%, transparent);
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: color-mix(in srgb, var(--md-sys-color-error) 14%, transparent);
       color: var(--md-sys-color-error);
       font: var(--md-sys-typescale-label-large);
       cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    button:hover {
+      background: color-mix(in srgb, var(--md-sys-color-error) 24%, transparent);
     }
     button:active {
       background: var(--md-sys-color-error);
@@ -128,15 +159,20 @@ export class VjTopBar extends LitElement {
 
   override render() {
     return html`<div class="bar">
-      <span class="brand"><span class="status" role="img" aria-label=${this.online ? "Motore collegato" : "Motore non collegato"}></span>VJ</span>
+      <span class="brand"
+        ><span class="mark">VJ<span class="status" role="img" aria-label=${this.online ? "Motore collegato" : "Motore non collegato"}></span></span
+        >Studio</span
+      >
       <nav aria-label="Navigazione principale">
         ${ROUTES.map(
           (route) => html`<a href=${`#/${route.id}`} aria-current=${route.id === this.selected ? "page" : "false"}
-            ><span class="glyph" aria-hidden="true">${route.glyph}</span>${route.label}</a
+            ><vj-icon .icon=${route.icon}></vj-icon>${route.label}</a
           >`,
         )}
       </nav>
-      <button type="button" title="Spegne tutte le luci" @click=${() => this.#blackout()}>Blackout<span class="label-long"> luci</span></button>
+      <button type="button" title="Spegne tutte le luci" @click=${() => this.#blackout()}>
+        <vj-icon .icon=${Power}></vj-icon>Blackout<span class="label-long"> luci</span>
+      </button>
     </div>`;
   }
 }
