@@ -12,6 +12,7 @@ import {
   loadLiveMixer,
   saveLiveMixer,
 } from "./live-mixer.service.ts";
+import "./vj-bpm-bar.ts";
 
 const TRANSITIONS: readonly { readonly label: string; readonly ms: number }[] = [
   { label: "Taglio", ms: 0 },
@@ -323,6 +324,7 @@ export class VjMixerPage extends LitElement {
           <vj-button variant="outlined" @click=${() => this.#toggleBlackout()}>
             ${this.mixer.blackout ? "Ripristina uscita" : "BLACKOUT"}
           </vj-button>
+          <vj-bpm-bar></vj-bpm-bar>
         </div>
       </vj-card>
 

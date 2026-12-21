@@ -8,6 +8,7 @@ import { ZONE_COMMAND_EVENT, type ZoneCommandDetail } from "../animations/show/s
 import { DEFAULT_CANVAS, type OutputResolution, loadOutputResolution } from "../devices/display.service.ts";
 import { LIVE_MIXER_KEY, type LiveMixerState, ZONES_SOURCE_ID, sanitizeMixerState } from "../mixer/live-mixer.service.ts";
 import { drawCalibration } from "./calibration-overlay.ts";
+import { DEFAULT_OUTPUT_PREFS, OUTPUT_COLOR_KEY, type OutputColorPrefs, sanitizeOutputPrefs } from "./output-prefs.service.ts";
 import { WarpRenderer, buildGeometry } from "./warp-renderer.ts";
 
 const DEFAULT_SOURCE_WIDTH = 1920;
@@ -79,6 +80,7 @@ export class VjOutputPage extends LitElement {
   #lastGuideAt = 0;
   #lastGuideChange = 0;
   #resolution: OutputResolution | null = null;
+  #colorPrefs: OutputColorPrefs = DEFAULT_OUTPUT_PREFS;
   #mixer: LiveMixerState | undefined;
   #overridePlayer: ZonePlayer | undefined;
   #overrideCanvas: HTMLCanvasElement | undefined;
@@ -172,14 +174,18 @@ export class VjOutputPage extends LitElement {
 
   async #pollGuides(): Promise<void> {
     try {
-      const [rawGuide, resolution, rawMixer] = await Promise.all([
+      const [rawGuide, resolution, rawMixer, rawColor] = await Promise.all([
         apiJson<unknown>(`/settings/${GUIDE_KEY}`).catch(() => undefined),
         loadOutputResolution("local").catch(() => null),
         apiJson<unknown>(`/settings/${LIVE_MIXER_KEY}`).catch(() => undefined),
+        apiJson<unknown>(`/settings/${OUTPUT_COLOR_KEY}`).catch(() => undefined),
       ]);
       this.#resolution = resolution;
       if (rawMixer !== undefined) {
         this.#mixer = sanitizeMixerState(rawMixer);
+      }
+      if (rawColor !== undefined) {
+        this.#colorPrefs = sanitizeOutputPrefs(rawColor);
       }
       const signal = parseGuideSignal(rawGuide);
       if (!signal) {
@@ -290,12 +296,17 @@ export class VjOutputPage extends LitElement {
       if (fading) {
         const progress = Math.min(1, Math.max(0, elapsed / this.#mixer.transitionMs));
         const outgoing = this.#ensureFrom(this.#mixer.fromId, targetW, targetH);
-        this.#renderer?.draw(width, height, [
-          { source: outgoing, geometry, alpha: 1 - progress },
-          { source: incoming, geometry, alpha: progress },
-        ]);
+        this.#renderer?.draw(
+          width,
+          height,
+          [
+            { source: outgoing, geometry, alpha: 1 - progress },
+            { source: incoming, geometry, alpha: progress },
+          ],
+          this.#colorPrefs,
+        );
       } else {
-        this.#renderer?.draw(width, height, [{ source: incoming, geometry, alpha: 1 }]);
+        this.#renderer?.draw(width, height, [{ source: incoming, geometry, alpha: 1 }], this.#colorPrefs);
       }
       return;
     }
@@ -311,7 +322,7 @@ export class VjOutputPage extends LitElement {
         alpha: 1,
       };
     });
-    this.#renderer?.draw(width, height, items);
+    this.#renderer?.draw(width, height, items, this.#colorPrefs);
   }
 
   override render() {

@@ -5,6 +5,7 @@ import "../../design-system/components/card/vj-card.ts";
 
 interface DiagnosticsView {
   readonly nodeId: string;
+  readonly coordinatorId: string;
   readonly rssMb: number | null;
   readonly cpuTempC: number | null;
   readonly meshEntries: number;
@@ -110,8 +111,8 @@ export class VjDiagnosticsPage extends LitElement {
       </div>
       <vj-card>
         <div class="metric">
-          <span class="label">Identità nodo & catena hash</span>
-          <code>${d?.nodeId ?? "—"} · ${d?.platform ?? ""}/${d?.arch ?? ""}</code>
+          <span class="label">Identità nodo, coordinator & catena hash</span>
+          <code>Nodo: ${d?.nodeId ?? "—"} · Coordinator: ${d?.coordinatorId ?? "—"} · ${d?.platform ?? ""}/${d?.arch ?? ""}</code>
           <code>Hash: ${d?.meshHeadHash ?? "genesis"}</code>
         </div>
       </vj-card>

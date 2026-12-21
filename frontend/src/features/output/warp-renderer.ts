@@ -1,7 +1,8 @@
 import type { ContentFit, MapPoint, ZoneMapping } from "../animations/show/model.ts";
+import { DEFAULT_OUTPUT_PREFS, type OutputColorPrefs } from "./output-prefs.service.ts";
 
 const VERTEX = `attribute vec2 position;attribute vec2 uv;uniform vec2 size;varying vec2 v;void main(){v=uv;vec2 c=position/size*2.0-1.0;gl_Position=vec4(c.x,-c.y,0.0,1.0);}`;
-const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D tex;uniform float alpha;varying vec2 v;void main(){vec4 c=texture2D(tex,v);gl_FragColor=vec4(c.rgb,c.a*alpha);}`;
+const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D tex;uniform float alpha;uniform float brightness;uniform float contrast;uniform float gammaVal;uniform vec3 gain;uniform vec4 edge;uniform float edgeGamma;varying vec2 v;void main(){vec4 c=texture2D(tex,v);vec3 rgb=(c.rgb-0.5)*contrast+0.5+brightness;rgb=max(rgb,vec3(0.0))*gain;rgb=pow(rgb,vec3(1.0/max(gammaVal,0.1)));float m=1.0;if(edge.x>0.0){m*=pow(clamp(v.x/edge.x,0.0,1.0),edgeGamma);}if(edge.y>0.0){m*=pow(clamp((1.0-v.x)/edge.y,0.0,1.0),edgeGamma);}if(edge.z>0.0){m*=pow(clamp(v.y/edge.z,0.0,1.0),edgeGamma);}if(edge.w>0.0){m*=pow(clamp((1.0-v.y)/edge.w,0.0,1.0),edgeGamma);}gl_FragColor=vec4(rgb*m,c.a*alpha);}`;
 const GRID = 24;
 const CELL_SUBDIVISIONS = 6;
 
@@ -208,6 +209,7 @@ export class WarpRenderer {
     width: number,
     height: number,
     items: readonly { readonly source: HTMLCanvasElement; readonly geometry: Float32Array; readonly alpha?: number }[],
+    prefs: OutputColorPrefs = DEFAULT_OUTPUT_PREFS,
   ): void {
     const gl = this.#gl;
     gl.viewport(0, 0, width, height);
@@ -217,6 +219,12 @@ export class WarpRenderer {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(this.#program);
     gl.uniform2f(gl.getUniformLocation(this.#program, "size"), width, height);
+    gl.uniform1f(gl.getUniformLocation(this.#program, "brightness"), prefs.brightness);
+    gl.uniform1f(gl.getUniformLocation(this.#program, "contrast"), prefs.contrast);
+    gl.uniform1f(gl.getUniformLocation(this.#program, "gammaVal"), prefs.gamma);
+    gl.uniform3f(gl.getUniformLocation(this.#program, "gain"), prefs.red, prefs.green, prefs.blue);
+    gl.uniform4f(gl.getUniformLocation(this.#program, "edge"), prefs.edge.left, prefs.edge.right, prefs.edge.top, prefs.edge.bottom);
+    gl.uniform1f(gl.getUniformLocation(this.#program, "edgeGamma"), prefs.edge.gamma);
     const alphaLoc = gl.getUniformLocation(this.#program, "alpha");
     gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
     const position = gl.getAttribLocation(this.#program, "position");

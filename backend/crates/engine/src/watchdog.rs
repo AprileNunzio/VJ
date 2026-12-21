@@ -5,6 +5,8 @@ use vj_control::ControlState;
 const CHECK_INTERVAL: Duration = Duration::from_secs(60);
 const STALE_PEER_MS: u64 = 10 * 60 * 1000;
 const HIGH_RSS_MB: u64 = 512;
+const MAX_LEDGER_ENTRIES: usize = 2000;
+const KEEP_LEDGER_ENTRIES: usize = 500;
 
 fn now_ms() -> u64 {
     SystemTime::now()
@@ -38,6 +40,17 @@ pub async fn run(state: ControlState, shutdown: impl Future<Output = ()>) {
                 let pruned = state.discovery.prune_stale(now_ms(), STALE_PEER_MS).await;
                 if pruned > 0 {
                     tracing::info!(pruned, "removed stale discovered LAN peers");
+                }
+                let compacted = {
+                    let mut ledger = state.mesh.write().await;
+                    if ledger.entries().len() > MAX_LEDGER_ENTRIES {
+                        ledger.compact(KEEP_LEDGER_ENTRIES)
+                    } else {
+                        0
+                    }
+                };
+                if compacted > 0 {
+                    tracing::info!(compacted, "compacted mesh ledger for memory hygiene");
                 }
                 if let Some(rss_mb) = read_rss_mb() {
                     if rss_mb >= HIGH_RSS_MB {

@@ -181,6 +181,15 @@ impl Ledger {
         }
         Ok(applied)
     }
+
+    pub fn compact(&mut self, keep_last: usize) -> usize {
+        if self.entries.len() <= keep_last {
+            return 0;
+        }
+        let drop_count = self.entries.len().saturating_sub(keep_last);
+        self.entries.drain(0..drop_count);
+        drop_count
+    }
 }
 
 fn hex_encode(bytes: &[u8]) -> String {

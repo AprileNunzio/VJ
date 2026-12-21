@@ -10,7 +10,9 @@ import "../modules/vj-modules-page.ts";
 import "../modules/vj-network-panel.ts";
 import "../nodes/vj-nodes-page.ts";
 import { SYSTEM_CARDS, type SystemCardDef, type SystemSection, isSystemSection } from "./system-apps.ts";
+import "./vj-calibration-page.ts";
 import "./vj-diagnostics-page.ts";
+import "./vj-show-backup-page.ts";
 import "./vj-system-info-page.ts";
 import "./vj-updates-page.ts";
 
@@ -137,6 +139,12 @@ export class VjSystemPage extends LitElement {
         break;
       case "diagnostics":
         content = html`<vj-diagnostics-page></vj-diagnostics-page>`;
+        break;
+      case "calibration":
+        content = html`<vj-calibration-page></vj-calibration-page>`;
+        break;
+      case "backup":
+        content = html`<vj-show-backup-page></vj-show-backup-page>`;
         break;
       case "hardware":
         content = this.online ? html`<vj-pane heading="Hardware collegato"><vj-hardware-panel></vj-hardware-panel></vj-pane>` : "";

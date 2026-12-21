@@ -1,14 +1,18 @@
 use crate::auth::{Principal, Scope};
 use crate::error::ControlResult;
+use crate::mesh_discovery::PeerDecision;
 use crate::state::ControlState;
 use axum::extract::State;
 use axum::{Extension, Json};
 use serde::Serialize;
+use std::time::{SystemTime, UNIX_EPOCH};
+use vj_mesh::{PeerStatus, elect_coordinator};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiagnosticsView {
     pub node_id: String,
+    pub coordinator_id: String,
     pub rss_mb: Option<u64>,
     pub cpu_temp_c: Option<f32>,
     pub mesh_entries: usize,
@@ -16,6 +20,14 @@ pub struct DiagnosticsView {
     pub discovered_peers: usize,
     pub platform: &'static str,
     pub arch: &'static str,
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| {
+            u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+        })
 }
 
 #[cfg(target_os = "linux")]
@@ -51,9 +63,30 @@ pub async fn summary(
         let ledger = state.mesh.read().await;
         (ledger.entries().len(), ledger.head_hash().to_owned())
     };
-    let discovered_peers = state.discovery.list().await.len();
+    let discovered = state.discovery.list().await;
+    let discovered_peers = discovered.len();
+    let now = now_ms();
+    let mut statuses = vec![PeerStatus {
+        node_id: state.node_id.clone(),
+        priority: 100,
+        last_seen_ms: now,
+        alive: true,
+    }];
+    for peer in &discovered {
+        if peer.status != PeerDecision::Rejected {
+            statuses.push(PeerStatus {
+                node_id: peer.node_id.clone(),
+                priority: 100,
+                last_seen_ms: peer.last_seen_ms,
+                alive: now.saturating_sub(peer.last_seen_ms) < 60_000,
+            });
+        }
+    }
+    let coordinator_id =
+        elect_coordinator(&statuses).map_or_else(|| state.node_id.clone(), ToOwned::to_owned);
     Ok(Json(DiagnosticsView {
         node_id: state.node_id.clone(),
+        coordinator_id,
         rss_mb: read_rss_mb(),
         cpu_temp_c: read_cpu_temp_c(),
         mesh_entries,

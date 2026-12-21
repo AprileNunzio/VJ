@@ -1,6 +1,6 @@
-import { Activity, Cpu, Download, Info, Lightbulb, Network, RefreshCw, Usb, Wifi, type IconNode } from "lucide";
+import { Activity, Archive, Cpu, Download, Info, Lightbulb, Network, Palette, RefreshCw, Usb, Wifi, type IconNode } from "lucide";
 
-export type SystemSection = "updates" | "diagnostics" | "hardware" | "dmx" | "network" | "engine" | "nodes" | "info";
+export type SystemSection = "updates" | "diagnostics" | "calibration" | "backup" | "hardware" | "dmx" | "network" | "engine" | "nodes" | "info";
 
 export interface SystemCardDef {
   readonly id: SystemSection | "sync";
@@ -25,6 +25,20 @@ export const SYSTEM_CARDS: readonly SystemCardDef[] = [
     description: "RAM live, temperatura CPU, nodi LAN e hash del registro.",
     icon: Activity,
     gradient: "linear-gradient(135deg, #10b981 0%, #0ea5e9 100%)",
+  },
+  {
+    id: "calibration",
+    title: "Colore & Edge Blend",
+    description: "Luminosità, contrasto, gamma, RGB e sfumatura bordi GPU.",
+    icon: Palette,
+    gradient: "linear-gradient(135deg, #f97316 0%, #ec4899 100%)",
+  },
+  {
+    id: "backup",
+    title: "Backup Show",
+    description: "Esporta o importa tutto lo show in formato .vjshow.",
+    icon: Archive,
+    gradient: "linear-gradient(135deg, #6366f1 0%, #14b8a6 100%)",
   },
   {
     id: "hardware",
