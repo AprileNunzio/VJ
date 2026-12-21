@@ -101,9 +101,96 @@ export const loadFixtureList = (): Promise<FixtureList> => apiJson<FixtureList>(
 export const loadSurface = (): Promise<Surface> => apiJson<Surface>("/fixtures/surface");
 export const loadMappings = (): Promise<MappingList> => apiJson<MappingList>("/mappings");
 
+export type ControllerRole = "lights" | "video" | "audio" | "hybrid";
+
+export interface ConnectedController {
+  readonly id: string;
+  readonly name: string;
+  readonly nodeId: string;
+  readonly nodeName: string;
+}
+
+export const CONTROLLER_ROLES: readonly ControllerRole[] = ["lights", "video", "audio", "hybrid"];
+
+export const ROLE_LABELS: Readonly<Record<ControllerRole, string>> = {
+  lights: "Luci",
+  video: "Video",
+  audio: "Audio",
+  hybrid: "Ibrido",
+};
+
+const ROLES_KEY = "controller-roles";
+
+const cleanMidi = (items: readonly { name: string; module: string | null }[]) =>
+  items.filter((device) => device.module === MODULE_ID && !/^MIDI(IN|OUT)\d/.test(device.name)).map((device) => device.name);
+
 export const loadControllers = async (): Promise<string[]> => {
   const { midi } = await apiJson<{ midi: { name: string; module: string | null }[] }>("/hardware");
-  return midi.filter((device) => device.module === MODULE_ID && !/^MIDI(IN|OUT)\d/.test(device.name)).map((device) => device.name);
+  return cleanMidi(midi);
+};
+
+export const loadAllControllers = async (): Promise<ConnectedController[]> => {
+  const found: ConnectedController[] = [];
+  try {
+    const local = await loadControllers();
+    for (const name of local) {
+      found.push({ id: `local:${name}`, name, nodeId: "local", nodeName: "Questo nodo" });
+    }
+  } catch {
+    void 0;
+  }
+  try {
+    const nodes = await apiJson<{ id: string; name: string }[]>("/nodes");
+    const remoteLists = await Promise.all(
+      nodes.map(async (node) => {
+        try {
+          const { midi } = await apiJson<{ midi: { name: string; module: string | null }[] }>(
+            `/nodes/${encodeURIComponent(node.id)}/proxy/hardware`,
+          );
+          return cleanMidi(midi).map((name) => ({
+            id: `${node.id}:${name}`,
+            name,
+            nodeId: node.id,
+            nodeName: node.name,
+          }));
+        } catch {
+          return [];
+        }
+      }),
+    );
+    for (const list of remoteLists) found.push(...list);
+  } catch {
+    void 0;
+  }
+  return found;
+};
+
+export const hasAnyController = async (): Promise<boolean> => {
+  const list = await loadAllControllers();
+  return list.length > 0;
+};
+
+export const loadControllerRoles = async (): Promise<Record<string, ControllerRole>> => {
+  try {
+    const raw = await apiJson<unknown>(`/settings/${ROLES_KEY}`);
+    if (!raw || typeof raw !== "object") return {};
+    const out: Record<string, ControllerRole> = {};
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+      if (CONTROLLER_ROLES.includes(value as ControllerRole)) {
+        out[key] = value as ControllerRole;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+};
+
+export const saveControllerRole = async (controllerId: string, role: ControllerRole): Promise<Record<string, ControllerRole>> => {
+  const current = await loadControllerRoles();
+  const next: Record<string, ControllerRole> = { ...current, [controllerId]: role };
+  await put(`/settings/${ROLES_KEY}`, next);
+  return next;
 };
 
 export const selectFixture = (fixture: string): Promise<void> => put("/fixtures/selection", { fixture });

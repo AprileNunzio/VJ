@@ -6,19 +6,25 @@ import { onKernelEvent } from "../../core/ipc/bridge.ts";
 import type { KernelEvent } from "../../core/ipc/contracts.ts";
 import { controllerStyles } from "./controller-styles.ts";
 import {
+  CONTROLLER_ROLES,
+  type ConnectedController,
+  type ControllerRole,
   type EngineFixture,
   type FixtureList,
   type MappingList,
   type PadPosition,
+  ROLE_LABELS,
   type Surface,
   applyLevels,
   deleteMapping,
-  loadControllers,
+  loadAllControllers,
+  loadControllerRoles,
   loadFixtureList,
   loadMappings,
   loadSurface,
   mappingId,
   samePad,
+  saveControllerRole,
   saveMapping,
   selectFixture,
   selectMapping,
@@ -36,6 +42,7 @@ export class VjControllersPage extends LitElement {
     surface: { state: true },
     mappings: { state: true },
     controllers: { state: true },
+    roles: { state: true },
     draft: { state: true },
     position: { state: true },
     flashed: { state: true },
@@ -108,7 +115,8 @@ export class VjControllersPage extends LitElement {
   declare lights: FixtureList;
   declare surface: Surface;
   declare mappings: MappingList;
-  declare controllers: readonly string[];
+  declare controllers: readonly ConnectedController[];
+  declare roles: Readonly<Record<string, ControllerRole>>;
   declare draft: MappingDraft | undefined;
   declare position: PadPosition | undefined;
   declare flashed: PadPosition | undefined;
@@ -122,6 +130,7 @@ export class VjControllersPage extends LitElement {
     this.surface = { faders: [], master: null, pads: [] };
     this.mappings = { active: null, mappings: [] };
     this.controllers = [];
+    this.roles = {};
     this.draft = undefined;
     this.position = undefined;
     this.flashed = undefined;
@@ -173,7 +182,13 @@ export class VjControllersPage extends LitElement {
 
   #detect(): Promise<void> {
     return this.#guard(async () => {
-      this.controllers = await loadControllers();
+      [this.controllers, this.roles] = await Promise.all([loadAllControllers(), loadControllerRoles()]);
+    });
+  }
+
+  #setRole(controllerId: string, role: ControllerRole): Promise<void> {
+    return this.#guard(async () => {
+      this.roles = await saveControllerRole(controllerId, role);
     });
   }
 
@@ -261,8 +276,21 @@ export class VjControllersPage extends LitElement {
     return html`<div class="group" role="group" aria-label="Controller">
       ${this.#caption(Grid3x3, "Controller")}
       ${this.controllers.length
-        ? this.controllers.map((name) => html`<span class="chip"><span class="dot"></span>${name} collegato</span>`)
-        : html`<p>Collega l'APC mini: si attiva da solo.</p>`}
+        ? this.controllers.map((controller) => {
+            const role: ControllerRole = this.roles[controller.id] ?? "lights";
+            return html`<div class="group">
+              <span class="chip"><span class="dot"></span>${controller.name} · ${controller.nodeName}</span>
+              ${CONTROLLER_ROLES.map(
+                (candidate) => html`<button
+                  type="button"
+                  class="chip"
+                  aria-pressed=${candidate === role ? "true" : "false"}
+                  @click=${() => void this.#setRole(controller.id, candidate)}
+                >${ROLE_LABELS[candidate]}</button>`,
+              )}
+            </div>`;
+          })
+        : html`<p>Collega un controller MIDI a un qualsiasi nodo: compare qui automaticamente.</p>`}
     </div>`;
   }
 

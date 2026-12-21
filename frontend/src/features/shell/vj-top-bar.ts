@@ -1,15 +1,19 @@
 import { LitElement, css, html } from "lit";
 import { Power } from "lucide";
 import "../../design-system/components/icon/vj-icon.ts";
+import { hasAnyController } from "../controllers/controllers.service.ts";
 import { effectEngine } from "../effects/effect-engine.ts";
 import { lightsStore } from "../lights/lights.store.ts";
 import { dmxUniverse } from "../lights/universe.ts";
 import { ROUTES, type RouteId } from "./routes.ts";
 
+const CONTROLLER_POLL_MS = 8000;
+
 export class VjTopBar extends LitElement {
   static override properties = {
     selected: {},
     online: { type: Boolean },
+    hasControllers: { state: true },
   };
 
   static override styles = css`
@@ -143,15 +147,43 @@ export class VjTopBar extends LitElement {
 
   declare selected: RouteId;
   declare online: boolean;
+  declare hasControllers: boolean;
+  #pollTimer: number | undefined;
 
   constructor() {
     super();
     this.selected = "stage";
     this.online = false;
+    this.hasControllers = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#pollTimer = window.setInterval(() => void this.#checkControllers(), CONTROLLER_POLL_MS);
+  }
+
+  override disconnectedCallback(): void {
+    window.clearInterval(this.#pollTimer);
+    super.disconnectedCallback();
   }
 
   override updated(changed: Map<string, unknown>): void {
-    if (changed.has("online")) this.toggleAttribute("online", this.online);
+    if (changed.has("online")) {
+      this.toggleAttribute("online", this.online);
+      if (this.online) void this.#checkControllers();
+    }
+  }
+
+  async #checkControllers(): Promise<void> {
+    if (!this.online) {
+      this.hasControllers = false;
+      return;
+    }
+    try {
+      this.hasControllers = await hasAnyController();
+    } catch {
+      this.hasControllers = false;
+    }
   }
 
   #blackout(): void {
@@ -160,13 +192,16 @@ export class VjTopBar extends LitElement {
   }
 
   override render() {
+    const visibleRoutes = ROUTES.filter(
+      (route) => route.id !== "controllers" || this.hasControllers || this.selected === "controllers",
+    );
     return html`<div class="bar">
       <span class="brand"
         ><span class="mark">VJ<span class="status" role="img" aria-label=${this.online ? "Motore collegato" : "Motore non collegato"}></span></span
         >Studio</span
       >
       <nav aria-label="Navigazione principale">
-        ${ROUTES.map(
+        ${visibleRoutes.map(
           (route) => html`<a href=${`#/${route.id}`} aria-current=${route.id === this.selected ? "page" : "false"}
             ><vj-icon .icon=${route.icon}></vj-icon>${route.label}</a
           >`,
