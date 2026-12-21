@@ -20,11 +20,20 @@ export class VjCornerEditor extends LitElement {
 
   static override styles = css`
     :host {
-      display: block;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      min-height: 12rem;
+      min-width: 0;
+      padding: 1.4rem;
+      overflow: hidden;
+      container-type: size;
     }
     .stage {
       position: relative;
-      width: 100%;
+      width: min(100cqi, calc(100cqb * var(--vj-ar, 1.7778)));
+      height: min(100cqb, calc(100cqi / var(--vj-ar, 1.7778)));
       overflow: visible;
       border-radius: var(--md-sys-shape-corner-large);
       background: #000;
@@ -141,7 +150,8 @@ export class VjCornerEditor extends LitElement {
   override render() {
     const points = this.corners.map((corner) => `${corner.x},${corner.y}`).join(" ");
     const meshed = this.columns > 0 && this.rows > 0;
-    return html`<div class="stage" style="aspect-ratio:${this.canvasWidth}/${this.canvasHeight}" role="group" aria-label="Mapping a quattro angoli">
+    const ratio = this.canvasWidth / Math.max(1, this.canvasHeight);
+    return html`<div class="stage" style="--vj-ar:${ratio}" role="group" aria-label="Mapping a quattro angoli">
       <svg viewBox="0 0 ${this.canvasWidth} ${this.canvasHeight}" preserveAspectRatio="none">${meshed ? this.#lines().map((line) => svg`<polyline points=${line}></polyline>`) : svg`<polygon points=${points}></polygon>`}</svg>
       ${this.corners.map(
         (corner, index) => html`<div

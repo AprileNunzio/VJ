@@ -1,15 +1,24 @@
 import { LitElement, css, html } from "lit";
+import { errorChannel } from "../../core/errors/error-channel.ts";
+import { apiFetch } from "../../core/ipc/http-bridge.ts";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
 import "../../design-system/components/page/vj-pane.ts";
 import "../../design-system/components/text-field/vj-text-field.ts";
 import { setFit, setMapping } from "../animations/show/actions.ts";
-import { FIT_LABELS, FIT_MODES, LIMITS, type ContentFit, type MapPoint, type ShowState, type ZoneConfig, type ZoneMapping } from "../animations/show/model.ts";
+import {
+  FIT_LABELS,
+  FIT_MODES,
+  LIMITS,
+  type ContentFit,
+  type MapPoint,
+  type ShowState,
+  type ZoneConfig,
+  type ZoneMapping,
+} from "../animations/show/model.ts";
 import { showStore } from "../animations/show/store.ts";
 import "../video/vj-corner-editor.ts";
 import { flatMesh } from "../video/vj-mesh-panel.ts";
-import { apiFetch } from "../../core/ipc/http-bridge.ts";
-import { errorChannel } from "../../core/errors/error-channel.ts";
 import { DEFAULT_CANVAS } from "./display.service.ts";
 
 const GUIDE_BEAT_MS = 1000;
@@ -47,51 +56,81 @@ export class VjZoneMapping extends LitElement {
     :host {
       display: contents;
     }
-    .modes {
+    .workspace {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: var(--vj-space-2);
+      height: 100%;
+      min-height: 0;
+    }
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: var(--vj-space-2);
     }
-    .modes button {
-      min-height: var(--vj-touch-target);
-      padding-inline: var(--vj-space-4);
-      border: 1px solid var(--md-sys-color-outline);
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .pill {
+      min-height: 2rem;
+      padding-inline: var(--vj-space-3);
+      border: 1px solid var(--md-sys-color-outline-variant);
       border-radius: var(--md-sys-shape-corner-full);
       background: transparent;
       color: var(--md-sys-color-on-surface);
-      font: var(--md-sys-typescale-label-large);
+      font: var(--md-sys-typescale-label-medium);
       cursor: pointer;
+      white-space: nowrap;
     }
-    .modes button[aria-pressed="true"] {
+    .pill[aria-pressed="true"] {
       border-color: transparent;
       background: var(--md-sys-color-secondary-container);
       color: var(--md-sys-color-on-secondary-container);
     }
-    .modes button:focus-visible {
-      outline: 3px solid var(--md-sys-color-primary);
-      outline-offset: 2px;
+    .pill:focus-visible {
+      outline: 2px solid var(--md-sys-color-primary);
+      outline-offset: 1px;
     }
-    .fields {
-      display: grid;
-      gap: var(--vj-space-3);
-      grid-template-columns: repeat(2, minmax(0, 12rem));
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--vj-space-3);
+    .status-dot {
+      display: inline-flex;
       align-items: center;
-    }
-    .banner {
-      padding: var(--vj-space-3);
-      border-radius: var(--md-sys-shape-corner-medium);
-      background: var(--md-sys-color-tertiary-container);
-      color: var(--md-sys-color-on-tertiary-container);
-      font: var(--md-sys-typescale-body-medium);
-    }
-    p {
-      margin: 0;
+      gap: 0.4rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-surface-container-highest);
       color: var(--md-sys-color-on-surface-variant);
+      font: var(--md-sys-typescale-label-small);
+    }
+    .status-dot[data-active="true"] {
+      background: #064e3b;
+      color: #d1fae5;
+    }
+    .grid-inputs {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--vj-space-2);
+      width: 11rem;
+    }
+    .stage-wrap {
+      display: grid;
+      min-height: 0;
+      height: 100%;
+    }
+    .rect-hint {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      margin: 0;
+      padding: var(--vj-space-4);
+      border-radius: var(--md-sys-shape-corner-large);
+      border: 1px dashed var(--md-sys-color-outline-variant);
+      color: var(--md-sys-color-on-surface-variant);
+      text-align: center;
     }
   `;
 
@@ -162,27 +201,20 @@ export class VjZoneMapping extends LitElement {
     this.#apply({ kind: "mesh", columns, rows, points: flatMesh(columns, rows, this.width, this.height) });
   }
 
-  #editor(mapping: ZoneMapping) {
+  #stage(mapping: ZoneMapping) {
     if (mapping.kind === "rect") {
-      return html`<p>La zona occupa tutto lo schermo. Scegli "4 angoli" o "Griglia" per adattarla a una superficie.</p>`;
+      return html`<p class="rect-hint">La zona occupa tutto lo schermo. Scegli "4 angoli" o "Griglia" per deformarla sulla superficie.</p>`;
     }
     const meshed = mapping.kind === "mesh";
-    return html`${meshed
-        ? html`<div class="fields">
-            <vj-text-field label="Colonne (1-16)" .value=${String(mapping.columns)} @valuechange=${(e: CustomEvent<string>) => this.#resize(cells(e.detail, mapping.columns), mapping.rows)}></vj-text-field>
-            <vj-text-field label="Righe (1-16)" .value=${String(mapping.rows)} @valuechange=${(e: CustomEvent<string>) => this.#resize(mapping.columns, cells(e.detail, mapping.rows))}></vj-text-field>
-          </div>`
-        : ""}
-      <vj-corner-editor
-        .corners=${mapping.points}
-        .columns=${meshed ? mapping.columns : 0}
-        .rows=${meshed ? mapping.rows : 0}
-        .canvasWidth=${this.width}
-        .canvasHeight=${this.height}
-        @cornerschange=${(e: CustomEvent<readonly MapPoint[]>) =>
-          this.#apply(meshed ? { ...mapping, points: e.detail } : { kind: "corners", points: e.detail })}
-      ></vj-corner-editor>
-      <div class="row"><vj-button variant="text" @click=${() => this.#mode(mapping.kind)}>Ripristina</vj-button></div>`;
+    return html`<vj-corner-editor
+      .corners=${mapping.points}
+      .columns=${meshed ? mapping.columns : 0}
+      .rows=${meshed ? mapping.rows : 0}
+      .canvasWidth=${this.width}
+      .canvasHeight=${this.height}
+      @cornerschange=${(e: CustomEvent<readonly MapPoint[]>) =>
+        this.#apply(meshed ? { ...mapping, points: e.detail } : { kind: "corners", points: e.detail })}
+    ></vj-corner-editor>`;
   }
 
   override render() {
@@ -192,25 +224,35 @@ export class VjZoneMapping extends LitElement {
     }
     const mapping: ZoneMapping = zone.mapping ?? { kind: "rect" };
     const fit: ContentFit = zone.fit ?? "contain";
-    return html`<vj-pane heading=${`Mapping di ${zone.name}`} wide>
-      <div class="banner" role="status">
-        ${this.calibrating
-          ? "Calibrazione attiva sul proiettore: il video è nascosto e sul muro vedi griglia e punti numerati."
-          : "Video live visibile sul proiettore."}
-      </div>
-      <div class="row">
-        <div class="modes" role="group" aria-label="Tipo di mapping">
-          ${MODES.map((mode) => html`<button type="button" aria-pressed=${mode.kind === mapping.kind ? "true" : "false"} @click=${() => this.#mode(mode.kind)}>${mode.label}</button>`)}
+    const meshed = mapping.kind === "mesh";
+    return html`<vj-pane heading=${`Mapping · ${zone.name}`} wide fit>
+      <span slot="tools" class="status-dot" data-active=${this.calibrating ? "true" : "false"}>
+        ${this.calibrating ? "● Griglia sul proiettore" : "● Video live"}
+      </span>
+      <div class="workspace">
+        <div class="toolbar">
+          <div class="group" role="group" aria-label="Tipo di mapping">
+            ${MODES.map((mode) => html`<button type="button" class="pill" aria-pressed=${mode.kind === mapping.kind ? "true" : "false"} @click=${() => this.#mode(mode.kind)}>${mode.label}</button>`)}
+          </div>
+          <div class="group" role="group" aria-label="Adattamento contenuto">
+            ${FIT_MODES.map((mode) => html`<button type="button" class="pill" aria-pressed=${mode === fit ? "true" : "false"} @click=${() => this.#fit(mode)}>${FIT_LABELS[mode]}</button>`)}
+          </div>
+          ${meshed
+            ? html`<div class="grid-inputs">
+                <vj-text-field label="Col" .value=${String(mapping.columns)} @valuechange=${(e: CustomEvent<string>) => this.#resize(cells(e.detail, mapping.columns), mapping.rows)}></vj-text-field>
+                <vj-text-field label="Righe" .value=${String(mapping.rows)} @valuechange=${(e: CustomEvent<string>) => this.#resize(mapping.columns, cells(e.detail, mapping.rows))}></vj-text-field>
+              </div>`
+            : ""}
+          <div class="group">
+            <vj-button variant="outlined" @click=${() => this.#toggleCalibration()}>
+              ${this.calibrating ? "Video live" : "Griglia"}
+            </vj-button>
+            ${mapping.kind !== "rect" ? html`<vj-button variant="text" @click=${() => this.#mode(mapping.kind)}>Reset</vj-button>` : ""}
+            <vj-button variant="filled" @click=${() => this.dispatchEvent(new CustomEvent("next"))}>Playlist</vj-button>
+          </div>
         </div>
-        <vj-button variant=${this.calibrating ? "outlined" : "filled"} @click=${() => this.#toggleCalibration()}>
-          ${this.calibrating ? "Mostra video live" : "Mostra griglia calibrazione"}
-        </vj-button>
+        <div class="stage-wrap">${this.#stage(mapping)}</div>
       </div>
-      <div class="modes" role="group" aria-label="Adattamento contenuto">
-        ${FIT_MODES.map((mode) => html`<button type="button" aria-pressed=${mode === fit ? "true" : "false"} @click=${() => this.#fit(mode)}>${FIT_LABELS[mode]}</button>`)}
-      </div>
-      ${this.#editor(mapping)}
-      <div class="row"><vj-button @click=${() => this.dispatchEvent(new CustomEvent("next"))}>Avanti: playlist</vj-button></div>
     </vj-pane>`;
   }
 }

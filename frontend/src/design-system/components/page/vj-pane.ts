@@ -4,6 +4,7 @@ export class VjPane extends LitElement {
   static override properties = {
     heading: {},
     wide: { type: Boolean, reflect: true },
+    fit: { type: Boolean, reflect: true },
   };
 
   static override styles = css`
@@ -26,7 +27,7 @@ export class VjPane extends LitElement {
       align-items: center;
       justify-content: space-between;
       gap: var(--vj-space-3);
-      padding: var(--vj-space-3) var(--vj-space-4) var(--vj-space-1);
+      padding: var(--vj-space-2) var(--vj-space-3) var(--vj-space-1);
     }
     h2 {
       margin: 0;
@@ -34,31 +35,42 @@ export class VjPane extends LitElement {
     }
     .content {
       display: grid;
-      gap: var(--vj-space-3);
+      gap: var(--vj-space-2);
       grid-template-columns: minmax(0, 1fr);
       align-content: start;
       min-height: 0;
       overflow: auto;
-      padding: var(--vj-space-2) var(--vj-space-4) var(--vj-space-4);
+      scrollbar-width: none;
+      padding: var(--vj-space-1) var(--vj-space-3) var(--vj-space-3);
       overscroll-behavior: contain;
+    }
+    .content::-webkit-scrollbar {
+      display: none;
+    }
+    :host([fit]) .content {
+      grid-template-rows: minmax(0, 1fr);
+      align-content: stretch;
+      overflow: hidden;
     }
     @media (max-width: 899px) {
       :host([wide]) {
         grid-column: auto;
       }
       .content {
-        overflow: visible;
+        overflow: auto;
       }
     }
   `;
 
   declare heading: string;
   declare wide: boolean;
+  declare fit: boolean;
 
   constructor() {
     super();
     this.heading = "";
     this.wide = false;
+    this.fit = false;
   }
 
   override render() {
