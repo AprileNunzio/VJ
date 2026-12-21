@@ -39,6 +39,8 @@ impl From<Day> for Weekday {
 pub struct ClockTime {
     pub hour: i8,
     pub minute: i8,
+    #[serde(default)]
+    pub second: i8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,8 +65,11 @@ const fn one() -> u8 {
 
 impl Recurrence {
     pub fn validate(&self) -> ScheduleResult<()> {
-        if !(0..24).contains(&self.time.hour) || !(0..60).contains(&self.time.minute) {
-            return Err(ScheduleError::Invalid("time must be within 00:00-23:59"));
+        if !(0..24).contains(&self.time.hour)
+            || !(0..60).contains(&self.time.minute)
+            || !(0..60).contains(&self.time.second)
+        {
+            return Err(ScheduleError::Invalid("time must be within 00:00:00-23:59:59"));
         }
         if !(1..=MAX_WEEK_INTERVAL).contains(&self.every_weeks) {
             return Err(ScheduleError::Invalid("every_weeks must be within 1-52"));
@@ -110,7 +115,7 @@ impl Recurrence {
                 continue;
             }
             let moment = date
-                .at(self.time.hour, self.time.minute, 0, 0)
+                .at(self.time.hour, self.time.minute, self.time.second, 0)
                 .to_zoned_datetime(zone.clone())?
                 .timestamp();
             if moment > after {

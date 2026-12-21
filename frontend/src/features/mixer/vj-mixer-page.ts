@@ -410,19 +410,28 @@ export class VjMixerPage extends LitElement {
         ${ANIMATIONS.map((anim) => this.#renderTile(anim.id, anim.name))}
       </div>
       <vj-cue-list
+        .nodes=${this.nodes}
         @cuetrigger=${(e: CustomEvent<CueItem>) => {
           const cue = e.detail;
-          void this.#update(
-            {
-              ...this.mixer,
-              fromId: this.mixer.programId,
-              programId: cue.sourceId,
-              transitionMs: cue.transitionMs,
-              takeAt: Date.now(),
-              blackout: false,
-            },
-            `Cue: ${sourceLabel(cue.sourceId)}.`,
-          );
+          const nextNode = cue.targetNode || this.targetNode;
+          const state = {
+            ...this.mixer,
+            fromId: this.mixer.programId,
+            programId: cue.sourceId,
+            transitionMs: cue.transitionMs,
+            takeAt: Date.now(),
+            blackout: cue.blackout,
+            targetDeviceId: this.targetDevice,
+          };
+          this.mixer = state;
+          this.#syncPlayers();
+          void saveLiveMixer(state, nextNode)
+            .then(() => {
+              this.status = `Cue: ${cue.label || sourceLabel(cue.sourceId)} → ${this.#nodeName(nextNode)}.`;
+            })
+            .catch((cause: unknown) => {
+              this.status = errorChannel.report(cause).message;
+            });
         }}
       ></vj-cue-list>
       <p class="hint">Un clic seleziona l'anteprima, doppio clic manda subito in onda. ${this.status}</p>

@@ -12,7 +12,11 @@ fn schedule(enabled: bool) -> Result<Schedule, Box<dyn std::error::Error>> {
         name: Label::parse("Accensione mattina")?,
         enabled,
         recurrence: Recurrence {
-            time: ClockTime { hour: 9, minute: 0 },
+            time: ClockTime {
+                hour: 9,
+                minute: 0,
+                second: 0,
+            },
             days: BTreeSet::new(),
             every_weeks: 1,
             anchor: date(2026, 1, 5),

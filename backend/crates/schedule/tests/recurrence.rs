@@ -11,7 +11,11 @@ fn at(text: &str) -> Result<Timestamp, jiff::Error> {
 
 fn recurrence(days: &[Day], every_weeks: u8) -> Recurrence {
     Recurrence {
-        time: ClockTime { hour: 8, minute: 30 },
+        time: ClockTime {
+            hour: 8,
+            minute: 30,
+            second: 0,
+        },
         days: days.iter().copied().collect::<BTreeSet<_>>(),
         every_weeks,
         anchor: date(2026, 12, 21),
