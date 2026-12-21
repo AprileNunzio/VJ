@@ -3,13 +3,23 @@ import { errorChannel } from "../../core/errors/error-channel.ts";
 import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
 import "../../design-system/components/page/vj-pane.ts";
-import { type DisplayInfo, listDisplays, loadSelectedDisplay, saveSelectedDisplay } from "./display.service.ts";
+import {
+  type DisplayInfo,
+  type OutputResolution,
+  RESOLUTION_PRESETS,
+  listDisplays,
+  loadOutputResolution,
+  loadSelectedDisplay,
+  saveOutputResolution,
+  saveSelectedDisplay,
+} from "./display.service.ts";
 
 export class VjDeviceScreen extends LitElement {
   static override properties = {
     deviceId: {},
     displays: { state: true },
     selected: { state: true },
+    resolution: { state: true },
     status: { state: true },
   };
 
@@ -52,6 +62,26 @@ export class VjDeviceScreen extends LitElement {
       color: #fff;
       font: var(--md-sys-typescale-title-large);
     }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--vj-space-2);
+    }
+    .chips button {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--vj-touch-target);
+      padding-inline: var(--vj-space-4);
+      border: 1px solid var(--md-sys-color-outline);
+      border-radius: var(--md-sys-shape-corner-full);
+      background: transparent;
+      font: var(--md-sys-typescale-label-large);
+    }
+    .chips button[aria-pressed="true"] {
+      border-color: transparent;
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+    }
     strong {
       font: var(--md-sys-typescale-title-medium);
     }
@@ -69,6 +99,7 @@ export class VjDeviceScreen extends LitElement {
   declare deviceId: string;
   declare displays: readonly DisplayInfo[];
   declare selected: string;
+  declare resolution: OutputResolution | null;
   declare status: string;
 
   constructor() {
@@ -76,6 +107,7 @@ export class VjDeviceScreen extends LitElement {
     this.deviceId = "local";
     this.displays = [];
     this.selected = "";
+    this.resolution = null;
     this.status = "";
   }
 
@@ -86,9 +118,14 @@ export class VjDeviceScreen extends LitElement {
 
   async #load(): Promise<void> {
     try {
-      const [displays, selected] = await Promise.all([listDisplays(), loadSelectedDisplay(this.deviceId)]);
+      const [displays, selected, resolution] = await Promise.all([
+        listDisplays(),
+        loadSelectedDisplay(this.deviceId),
+        loadOutputResolution(this.deviceId),
+      ]);
       this.displays = displays;
       this.selected = selected ?? displays.find((display) => display.primary)?.id ?? displays[0]?.id ?? "";
+      this.resolution = resolution;
     } catch (cause) {
       this.status = errorChannel.report(cause).message;
     }
@@ -105,6 +142,22 @@ export class VjDeviceScreen extends LitElement {
     }
   }
 
+  async #chooseResolution(value: OutputResolution | null, label: string): Promise<void> {
+    this.resolution = value;
+    try {
+      await saveOutputResolution(this.deviceId, value);
+      this.status = `Risoluzione uscita: ${label}.`;
+    } catch (cause) {
+      this.status = errorChannel.report(cause).message;
+    }
+  }
+
+  #isPresetActive(value: OutputResolution | null): boolean {
+    if (!value && !this.resolution) return true;
+    if (!value || !this.resolution) return false;
+    return value.width === this.resolution.width && value.height === this.resolution.height;
+  }
+
   #card(display: DisplayInfo) {
     const ratio = `${display.width} / ${display.height}`;
     return html`<button type="button" aria-pressed=${display.id === this.selected ? "true" : "false"} @click=${() => void this.#choose(display)}>
@@ -117,11 +170,21 @@ export class VjDeviceScreen extends LitElement {
   override render() {
     return html`<vj-pane heading="Su quale schermo proiettare?" wide>
       ${this.displays.length
-        ? html`<div class="grid">${this.displays.map((display) => this.#card(display))}</div>
-            <div class="next">
-              <vj-button @click=${() => (globalThis.location.hash = `/stage/projector/${this.deviceId}/zones`)}>Avanti: mapping e zone</vj-button>
-            </div>`
+        ? html`<div class="grid">${this.displays.map((display) => this.#card(display))}</div>`
         : html`<vj-empty-state headline="Nessuno schermo rilevato" supporting="Collega un proiettore o un monitor a questo computer: comparirà qui da solo."></vj-empty-state>`}
+      <strong>Risoluzione proiezione</strong>
+      <div class="chips" role="group" aria-label="Risoluzione uscita">
+        ${RESOLUTION_PRESETS.map(
+          (preset) => html`<button
+            type="button"
+            aria-pressed=${this.#isPresetActive(preset.value) ? "true" : "false"}
+            @click=${() => void this.#chooseResolution(preset.value, preset.label)}
+          >${preset.label}</button>`,
+        )}
+      </div>
+      <div class="next">
+        <vj-button @click=${() => (globalThis.location.hash = `/stage/projector/${this.deviceId}/zones`)}>Avanti: mapping e zone</vj-button>
+      </div>
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}
     </vj-pane>`;
   }

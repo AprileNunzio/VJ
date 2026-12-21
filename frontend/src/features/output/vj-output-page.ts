@@ -5,17 +5,18 @@ import { ZonePlayer } from "../animations/engine/zone-player.ts";
 import type { ShowState, ZoneMapping } from "../animations/show/model.ts";
 import { showStore } from "../animations/show/store.ts";
 import { ZONE_COMMAND_EVENT, type ZoneCommandDetail } from "../animations/show/sync.ts";
-import { DEFAULT_CANVAS } from "../devices/display.service.ts";
+import { DEFAULT_CANVAS, type OutputResolution, loadOutputResolution } from "../devices/display.service.ts";
+import { drawCalibration } from "./calibration-overlay.ts";
 import { WarpRenderer, buildGeometry } from "./warp-renderer.ts";
 
 const SOURCE_WIDTH = 1280;
 const SOURCE_HEIGHT = 720;
-const GUIDE_POLL_MS = 2000;
-const GUIDE_FRESH_MS = 7000;
+const GUIDE_POLL_MS = 600;
+const GUIDE_FRESH_MS = 4500;
 const GUIDE_KEY = "output-guides";
-const COLORS = ["#ff4d6d", "#4dd2ff", "#ffd24d", "#7dff7d", "#c58bff", "#ff9a4d"];
 
 interface Layer {
+  readonly id: string;
   readonly player: ZonePlayer;
   readonly canvas: HTMLCanvasElement;
   mapping: ZoneMapping;
@@ -23,17 +24,25 @@ interface Layer {
   signature: string;
 }
 
-const outline = (mapping: ZoneMapping, width: number, height: number): readonly { x: number; y: number }[] => {
-  if (mapping.kind === "rect") return [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }];
-  if (mapping.kind === "corners") return mapping.points;
-  const { columns, rows, points } = mapping;
-  const at = (c: number, r: number) => points[r * (columns + 1) + c] ?? { x: 0, y: 0 };
-  const edge: { x: number; y: number }[] = [];
-  for (let c = 0; c <= columns; c += 1) edge.push(at(c, 0));
-  for (let r = 1; r <= rows; r += 1) edge.push(at(columns, r));
-  for (let c = columns - 1; c >= 0; c -= 1) edge.push(at(c, rows));
-  for (let r = rows - 1; r >= 1; r -= 1) edge.push(at(0, r));
-  return edge;
+interface GuideSignal {
+  readonly active: boolean;
+  readonly zoneId: string;
+  readonly at: number;
+}
+
+const parseGuideSignal = (value: unknown): GuideSignal | undefined => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return { active: true, zoneId: "", at: value };
+  }
+  if (value && typeof value === "object" && "active" in value) {
+    const raw = value as { active: unknown; zoneId?: unknown; at?: unknown };
+    return {
+      active: Boolean(raw.active),
+      zoneId: typeof raw.zoneId === "string" ? raw.zoneId : "",
+      at: typeof raw.at === "number" && Number.isFinite(raw.at) ? raw.at : 0,
+    };
+  }
+  return undefined;
 };
 
 export class VjOutputPage extends LitElement {
@@ -42,8 +51,11 @@ export class VjOutputPage extends LitElement {
       position: fixed;
       inset: 0;
       display: block;
+      width: 100vw;
+      height: 100vh;
       background: #000;
       cursor: none;
+      overflow: hidden;
     }
     canvas {
       position: absolute;
@@ -57,8 +69,10 @@ export class VjOutputPage extends LitElement {
   #renderer: WarpRenderer | undefined;
   #frame = 0;
   #guides = false;
-  #lastGuideValue: unknown;
+  #activeZoneId = "";
+  #lastGuideAt = 0;
   #lastGuideChange = 0;
+  #resolution: OutputResolution | null = null;
   #pollTimer: number | undefined;
   #unsubscribe: (() => void) | undefined;
 
@@ -84,6 +98,7 @@ export class VjOutputPage extends LitElement {
     this.#sync(showStore.state);
     this.#unsubscribe = showStore.subscribe((state) => this.#sync(state));
     window.addEventListener(ZONE_COMMAND_EVENT, this.#onCommand);
+    void this.#pollGuides();
     this.#pollTimer = window.setInterval(() => void this.#pollGuides(), GUIDE_POLL_MS);
     const loop = (): void => {
       this.#frame = requestAnimationFrame(loop);
@@ -116,7 +131,7 @@ export class VjOutputPage extends LitElement {
         const player = new ZonePlayer(canvas, () => undefined);
         player.resize(SOURCE_WIDTH, SOURCE_HEIGHT);
         player.start();
-        layer = { player, canvas, mapping: zone.mapping ?? { kind: "rect" }, name: zone.name, signature: "" };
+        layer = { id: zone.id, player, canvas, mapping: zone.mapping ?? { kind: "rect" }, name: zone.name, signature: "" };
         this.#layers.set(zone.id, layer);
       }
       layer.mapping = zone.mapping ?? { kind: "rect" };
@@ -131,23 +146,60 @@ export class VjOutputPage extends LitElement {
 
   async #pollGuides(): Promise<void> {
     try {
-      const value = await apiJson<unknown>(`/settings/${GUIDE_KEY}`);
-      if (value !== this.#lastGuideValue) {
-        this.#lastGuideValue = value;
+      const [rawGuide, resolution] = await Promise.all([
+        apiJson<unknown>(`/settings/${GUIDE_KEY}`),
+        loadOutputResolution("local").catch(() => null),
+      ]);
+      this.#resolution = resolution;
+      const signal = parseGuideSignal(rawGuide);
+      if (!signal) {
+        this.#guides = false;
+        return;
+      }
+      if (!signal.active) {
+        this.#guides = false;
+        this.#activeZoneId = "";
+        this.#lastGuideAt = signal.at;
+        return;
+      }
+      this.#activeZoneId = signal.zoneId;
+      if (signal.at !== this.#lastGuideAt) {
+        this.#lastGuideAt = signal.at;
         this.#lastGuideChange = performance.now();
       }
+      this.#guides = performance.now() - this.#lastGuideChange < GUIDE_FRESH_MS;
     } catch {
-      this.#lastGuideValue = undefined;
+      this.#guides = false;
     }
-    this.#guides = this.#lastGuideValue !== undefined && performance.now() - this.#lastGuideChange < GUIDE_FRESH_MS;
   }
 
   #paint(stage: HTMLCanvasElement): void {
-    const width = Math.max(1, Math.round(stage.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
-    const height = Math.max(1, Math.round(stage.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const width = this.#resolution?.width ?? Math.max(1, Math.round(stage.clientWidth * ratio));
+    const height = this.#resolution?.height ?? Math.max(1, Math.round(stage.clientHeight * ratio));
     if (stage.width !== width || stage.height !== height) {
       stage.width = width;
       stage.height = height;
+    }
+    const overlay = this.renderRoot.querySelector<HTMLCanvasElement>("#guides");
+    if (this.#guides) {
+      this.#renderer?.draw(width, height, []);
+      if (overlay) {
+        drawCalibration(
+          overlay,
+          [...this.#layers.values()].map((layer) => ({ id: layer.id, name: layer.name, mapping: layer.mapping })),
+          this.#activeZoneId,
+          DEFAULT_CANVAS.width,
+          DEFAULT_CANVAS.height,
+          width,
+          height,
+        );
+      }
+      return;
+    }
+    if (overlay) {
+      const g = overlay.getContext("2d");
+      if (g) g.clearRect(0, 0, overlay.width, overlay.height);
     }
     const scaleX = width / DEFAULT_CANVAS.width;
     const scaleY = height / DEFAULT_CANVAS.height;
@@ -156,37 +208,6 @@ export class VjOutputPage extends LitElement {
       geometry: buildGeometry(layer.mapping, width, height, scaleX, scaleY),
     }));
     this.#renderer?.draw(width, height, items);
-    this.#drawGuides(width, height, scaleX, scaleY);
-  }
-
-  #drawGuides(width: number, height: number, scaleX: number, scaleY: number): void {
-    const overlay = this.renderRoot.querySelector<HTMLCanvasElement>("#guides");
-    const g = overlay?.getContext("2d");
-    if (!overlay || !g) return;
-    if (overlay.width !== width || overlay.height !== height) {
-      overlay.width = width;
-      overlay.height = height;
-    }
-    g.clearRect(0, 0, width, height);
-    if (!this.#guides) return;
-    let index = 0;
-    for (const layer of this.#layers.values()) {
-      const color = COLORS[index % COLORS.length] ?? "#fff";
-      index += 1;
-      const points = outline(layer.mapping, DEFAULT_CANVAS.width, DEFAULT_CANVAS.height);
-      g.beginPath();
-      points.forEach((point, i) => (i === 0 ? g.moveTo(point.x * scaleX, point.y * scaleY) : g.lineTo(point.x * scaleX, point.y * scaleY)));
-      g.closePath();
-      g.lineWidth = Math.max(3, width / 480);
-      g.strokeStyle = color;
-      g.stroke();
-      const first = points[0];
-      if (first) {
-        g.fillStyle = color;
-        g.font = `${Math.round(width / 60)}px sans-serif`;
-        g.fillText(layer.name, first.x * scaleX + 12, first.y * scaleY + width / 50);
-      }
-    }
   }
 
   override render() {

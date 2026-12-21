@@ -12,7 +12,7 @@ import { apiFetch } from "../../core/ipc/http-bridge.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { DEFAULT_CANVAS } from "./display.service.ts";
 
-const GUIDE_BEAT_MS = 3000;
+const GUIDE_BEAT_MS = 1000;
 
 type Kind = ZoneMapping["kind"];
 
@@ -40,6 +40,7 @@ export class VjZoneMapping extends LitElement {
     width: { type: Number },
     height: { type: Number },
     show: { state: true },
+    calibrating: { state: true },
   };
 
   static override styles = css`
@@ -79,6 +80,14 @@ export class VjZoneMapping extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: var(--vj-space-3);
+      align-items: center;
+    }
+    .banner {
+      padding: var(--vj-space-3);
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-tertiary-container);
+      color: var(--md-sys-color-on-tertiary-container);
+      font: var(--md-sys-typescale-body-medium);
     }
     p {
       margin: 0;
@@ -90,11 +99,20 @@ export class VjZoneMapping extends LitElement {
   declare width: number;
   declare height: number;
   declare show: ShowState;
+  declare calibrating: boolean;
   #unsubscribe: (() => void) | undefined;
   #beat: number | undefined;
 
-  #announce(): void {
-    apiFetch("/settings/output-guides", { method: "PUT", body: JSON.stringify(Date.now()) }).catch((cause: unknown) => errorChannel.report(cause));
+  #announce(active: boolean): void {
+    const payload = { active, zoneId: active ? this.zoneId : "", at: Date.now() };
+    apiFetch("/settings/output-guides", { method: "PUT", body: JSON.stringify(payload) }).catch((cause: unknown) =>
+      errorChannel.report(cause),
+    );
+  }
+
+  #toggleCalibration(): void {
+    this.calibrating = !this.calibrating;
+    this.#announce(this.calibrating);
   }
 
   constructor() {
@@ -103,18 +121,22 @@ export class VjZoneMapping extends LitElement {
     this.width = DEFAULT_CANVAS.width;
     this.height = DEFAULT_CANVAS.height;
     this.show = showStore.state;
+    this.calibrating = true;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.#unsubscribe = showStore.subscribe((state) => (this.show = state));
-    this.#announce();
-    this.#beat = window.setInterval(() => this.#announce(), GUIDE_BEAT_MS);
+    this.#announce(this.calibrating);
+    this.#beat = window.setInterval(() => {
+      if (this.calibrating) this.#announce(true);
+    }, GUIDE_BEAT_MS);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this.#beat);
+    this.#announce(false);
     this.#unsubscribe?.();
   }
 
@@ -166,8 +188,18 @@ export class VjZoneMapping extends LitElement {
     }
     const mapping: ZoneMapping = zone.mapping ?? { kind: "rect" };
     return html`<vj-pane heading=${`Mapping di ${zone.name}`} wide>
-      <div class="modes" role="group" aria-label="Tipo di mapping">
-        ${MODES.map((mode) => html`<button type="button" aria-pressed=${mode.kind === mapping.kind ? "true" : "false"} @click=${() => this.#mode(mode.kind)}>${mode.label}</button>`)}
+      <div class="banner" role="status">
+        ${this.calibrating
+          ? "Calibrazione attiva sul proiettore: il video è nascosto e sul muro vedi griglia e punti numerati."
+          : "Video live visibile sul proiettore."}
+      </div>
+      <div class="row">
+        <div class="modes" role="group" aria-label="Tipo di mapping">
+          ${MODES.map((mode) => html`<button type="button" aria-pressed=${mode.kind === mapping.kind ? "true" : "false"} @click=${() => this.#mode(mode.kind)}>${mode.label}</button>`)}
+        </div>
+        <vj-button variant=${this.calibrating ? "outlined" : "filled"} @click=${() => this.#toggleCalibration()}>
+          ${this.calibrating ? "Mostra video live" : "Mostra griglia calibrazione"}
+        </vj-button>
       </div>
       ${this.#editor(mapping)}
       <div class="row"><vj-button @click=${() => this.dispatchEvent(new CustomEvent("next"))}>Avanti: playlist</vj-button></div>

@@ -166,12 +166,27 @@ for _ in $(seq 1 60); do
 done
 token="$(tr -d '[:space:]' <"${state}/bootstrap-admin-token")"
 pin="$(openssl x509 -in "${state}/tls-cert.pem" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"
-exec cage -s -- "${browser}" --kiosk --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
+exec cage -s -- "${browser}" --kiosk --start-fullscreen --window-position=0,0 \
+  --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
+  --disable-translate --disable-features=Translate,TranslateUI --lang=it \
+  --disable-session-crashed-bubble --disable-component-update \
+  --check-for-update-interval=31536000 \
   --ozone-platform=wayland --user-data-dir="${state}/kiosk-profile" \
   --ignore-certificate-errors-spki-list="${pin}" --autoplay-policy=no-user-gesture-required \
   "https://localhost:8443/?token=${token}#/output"
 START
   chmod 0755 /usr/local/lib/vj/vj-output-start
+  install -d -m 0755 /etc/chromium/policies/managed
+  cat >/etc/chromium/policies/managed/vj-kiosk.json <<'POLICY'
+{
+  "TranslateEnabled": false,
+  "SpellcheckEnabled": false,
+  "DefaultNotificationsSetting": 2,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false
+}
+POLICY
+  chmod 0644 /etc/chromium/policies/managed/vj-kiosk.json
   cat >/etc/systemd/system/vj-output.service <<'UNIT'
 [Unit]
 Description=Uscita video VJ su HDMI
