@@ -31,25 +31,31 @@ export class VjSystemPage extends LitElement {
     .grid {
       display: grid;
       gap: var(--vj-space-4);
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+      align-content: start;
+      align-items: stretch;
     }
     .app-card {
       position: relative;
-      display: grid;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
       gap: var(--vj-space-3);
-      padding: var(--vj-space-5);
-      border: 0;
-      border-radius: var(--md-sys-shape-corner-extra-large, 1.5rem);
+      min-height: 10.5rem;
+      padding: var(--vj-space-4);
+      border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+      border-radius: var(--md-sys-shape-corner-extra-large, 1.25rem);
       background: var(--md-sys-color-surface-container-high);
       color: var(--md-sys-color-on-surface);
       text-align: start;
       cursor: pointer;
       overflow: hidden;
-      transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1);
+      transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms ease;
     }
     .app-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      transform: translateY(-3px);
+      border-color: var(--md-sys-color-outline);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
     }
     .app-card:active {
       transform: translateY(-1px) scale(0.99);
@@ -61,38 +67,42 @@ export class VjSystemPage extends LitElement {
     .accent {
       position: absolute;
       inset: 0 0 auto 0;
-      height: 5px;
+      height: 4px;
     }
     .icon-badge {
+      --vj-icon-size: 1.5rem;
       display: inline-grid;
       place-items: center;
       width: 3rem;
       height: 3rem;
       border-radius: var(--md-sys-shape-corner-large);
-      color: #fff;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      flex: none;
     }
     .title {
       font: var(--md-sys-typescale-title-medium);
       font-weight: 600;
+      line-height: 1.2;
     }
     .desc {
       color: var(--md-sys-color-on-surface-variant);
       font: var(--md-sys-typescale-body-medium);
+      line-height: 1.35;
     }
     .back-row {
       display: flex;
       align-items: center;
       gap: var(--vj-space-2);
-      margin-bottom: var(--vj-space-2);
     }
     .back-btn {
+      --vj-icon-size: 1.125rem;
       display: inline-flex;
       align-items: center;
       gap: var(--vj-space-2);
-      min-height: var(--vj-touch-target);
+      min-height: var(--vj-control-height);
       padding-inline: var(--vj-space-3);
-      border: 0;
+      border: 1px solid var(--md-sys-color-outline-variant);
       border-radius: var(--md-sys-shape-corner-full);
       background: var(--md-sys-color-surface-container-high);
       color: var(--md-sys-color-on-surface);
@@ -121,7 +131,7 @@ export class VjSystemPage extends LitElement {
     return html`<button type="button" class="app-card" @click=${() => this.#open(card)}>
       <span class="accent" style="background:${card.gradient}"></span>
       <span class="icon-badge" style="background:${card.gradient}">
-        <vj-icon .node=${card.icon}></vj-icon>
+        <vj-icon .icon=${card.icon}></vj-icon>
       </span>
       <span class="title">${card.title}</span>
       <span class="desc">${card.description}</span>
@@ -165,10 +175,10 @@ export class VjSystemPage extends LitElement {
         content = html`<vj-system-info-page></vj-system-info-page>`;
         break;
     }
-    return html`<vj-page heading=${title} subtitle=${subtitle}>
+    return html`<vj-page stack heading=${title} subtitle=${subtitle}>
       <div class="back-row">
         <button type="button" class="back-btn" @click=${() => (globalThis.location.hash = "#/system")}>
-          <vj-icon .node=${ArrowLeft}></vj-icon>
+          <vj-icon .icon=${ArrowLeft}></vj-icon>
           <span>Tutte le impostazioni</span>
         </button>
       </div>
@@ -178,7 +188,7 @@ export class VjSystemPage extends LitElement {
 
   override render() {
     if (isSystemSection(this.section)) return this.#renderSection(this.section);
-    return html`<vj-page heading="Sistema" subtitle="Ogni impostazione è una pagina indipendente.">
+    return html`<vj-page stack heading="Sistema" subtitle="Ogni impostazione è una pagina indipendente.">
       <div class="grid">${SYSTEM_CARDS.map((card) => this.#renderCard(card))}</div>
     </vj-page>`;
   }

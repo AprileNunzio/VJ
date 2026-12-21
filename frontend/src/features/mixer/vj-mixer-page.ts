@@ -42,8 +42,13 @@ export class VjMixerPage extends LitElement {
     }
     .monitors {
       display: grid;
-      gap: var(--vj-space-4);
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: var(--vj-space-3);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 720px) {
+      .monitors {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
     .monitor-wrap {
       display: grid;
@@ -73,6 +78,7 @@ export class VjMixerPage extends LitElement {
     .screen {
       position: relative;
       width: 100%;
+      max-height: 36vh;
       aspect-ratio: 16 / 9;
       border-radius: var(--md-sys-shape-corner-large);
       background: #000000;
@@ -285,7 +291,7 @@ export class VjMixerPage extends LitElement {
   }
 
   override render() {
-    return html`<vj-page heading="Mixer live" subtitle="Regia collegata direttamente al proiettore HDMI: anteprima, programma e blackout istantaneo.">
+    return html`<vj-page stack heading="Mixer live" subtitle="Regia collegata direttamente al proiettore HDMI: anteprima, programma e blackout istantaneo.">
       <div class="monitors">
         <div class="monitor-wrap">
           <div class="monitor-label">

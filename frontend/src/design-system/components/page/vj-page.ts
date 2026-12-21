@@ -4,6 +4,7 @@ export class VjPage extends LitElement {
   static override properties = {
     heading: {},
     subtitle: {},
+    stack: { type: Boolean, reflect: true },
   };
 
   static override styles = css`
@@ -49,8 +50,20 @@ export class VjPage extends LitElement {
       min-height: 0;
       align-content: start;
     }
+    :host([stack]) .body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--vj-space-4);
+      overflow-y: auto;
+      scrollbar-width: none;
+      align-items: stretch;
+      padding-bottom: var(--vj-space-4);
+    }
+    :host([stack]) .body::-webkit-scrollbar {
+      display: none;
+    }
     @media (min-width: 900px) {
-      .body {
+      :host(:not([stack])) .body {
         grid-template-columns: repeat(auto-fit, minmax(var(--vj-pane-min), 1fr));
         grid-auto-flow: column;
         grid-auto-columns: minmax(var(--vj-pane-min), 1fr);
@@ -62,11 +75,13 @@ export class VjPage extends LitElement {
 
   declare heading: string;
   declare subtitle: string;
+  declare stack: boolean;
 
   constructor() {
     super();
     this.heading = "";
     this.subtitle = "";
+    this.stack = false;
   }
 
   override render() {

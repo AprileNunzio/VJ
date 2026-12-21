@@ -203,7 +203,7 @@ export class VjSyncPage extends LitElement {
   }
 
   override render() {
-    return html`<vj-page heading="Sync rete e nodi">
+    return html`<vj-page stack heading="Sync rete e nodi">
       <vj-card>
         <div class="card-body">
           <div class="row" style="justify-content: space-between">
