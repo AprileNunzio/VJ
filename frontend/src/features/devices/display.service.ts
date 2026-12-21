@@ -22,7 +22,8 @@ export const RESOLUTION_PRESETS: readonly { readonly id: string; readonly label:
   { id: "auto", label: "Auto (nativo)", value: null },
   { id: "720p", label: "1280×720", value: { width: 1280, height: 720 } },
   { id: "1080p", label: "1920×1080", value: { width: 1920, height: 1080 } },
-  { id: "4k", label: "3840×2160", value: { width: 3840, height: 2160 } },
+  { id: "1440p", label: "2560×1440 (2K)", value: { width: 2560, height: 1440 } },
+  { id: "4k", label: "3840×2160 (4K)", value: { width: 3840, height: 2160 } },
   { id: "xga", label: "1024×768", value: { width: 1024, height: 768 } },
 ];
 

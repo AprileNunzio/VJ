@@ -9,8 +9,12 @@ User=vj
 Group=vj
 SupplementaryGroups=dialout audio video render
 ExecStart=/usr/local/bin/vj-headless
-Restart=on-failure
+Restart=always
 RestartSec=3
+MemoryAccounting=yes
+MemoryHigh=512M
+MemoryMax=768M
+TasksMax=256
 StateDirectory=vj
 ConfigurationDirectory=vj
 Environment=VJ_LOG=info

@@ -166,6 +166,10 @@ for _ in $(seq 1 60); do
 done
 token="$(tr -d '[:space:]' <"${state}/bootstrap-admin-token")"
 pin="$(openssl x509 -in "${state}/tls-cert.pem" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"
+rm -rf "${state}/kiosk-profile/Default/Cache" \
+  "${state}/kiosk-profile/Default/Code Cache" \
+  "${state}/kiosk-profile/Default/GPUCache" \
+  "${state}/kiosk-profile/Default/Service Worker/CacheStorage"
 exec cage -s -- "${browser}" --kiosk --start-fullscreen --window-position=0,0 \
   --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
   --disable-translate --disable-features=Translate,TranslateUI --lang=it \
@@ -213,6 +217,9 @@ ExecStartPre=+/bin/sh -c 'command -v chvt >/dev/null 2>&1 && chvt 7 || true'
 ExecStart=/usr/local/lib/vj/vj-output-start
 Restart=always
 RestartSec=5
+MemoryAccounting=yes
+MemoryHigh=768M
+MemoryMax=1280M
 NoNewPrivileges=yes
 ProtectProc=invisible
 ProcSubset=pid
@@ -249,6 +256,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" upgrade
 apt-get -y autoremove --purge
+apt-get -y clean
 OSUP
   chmod 0755 /usr/local/sbin/vj-os-upgrade
   cat >/etc/systemd/system/vj-os-upgrade.service <<'UNIT'
@@ -290,7 +298,17 @@ curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${work}/install.sh" "${base}
 curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${work}/SHA256SUMS" "${base}/SHA256SUMS"
 (cd "${work}" && grep -F " install.sh" SHA256SUMS | sha256sum --check --strict -)
 VJ_SKIP_MATTER=1 bash "${work}/install.sh"
-systemctl is-active --quiet vj-headless.service || systemctl restart vj-headless.service
+rm -rf /var/lib/vj/kiosk-profile/Default/Cache \
+  "/var/lib/vj/kiosk-profile/Default/Code Cache" \
+  /var/lib/vj/kiosk-profile/Default/GPUCache \
+  "/var/lib/vj/kiosk-profile/Default/Service Worker/CacheStorage"
+apt-get -y clean >/dev/null 2>&1 || true
+systemctl daemon-reload
+systemctl restart vj-headless.service
+for _ in $(seq 1 30); do
+  curl -kfsS https://127.0.0.1:8443/api/v1/health >/dev/null 2>&1 && break
+  sleep 0.5
+done
 if systemctl is-enabled --quiet vj-output.service 2>/dev/null; then
   systemctl restart vj-output.service || true
 fi

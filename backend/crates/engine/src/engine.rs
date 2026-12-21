@@ -1,5 +1,5 @@
 use crate::config::EngineConfig;
-use crate::{autoconnect, executor, lighting, matter, mesh_discovery, mesh_sync};
+use crate::{autoconnect, executor, lighting, matter, mesh_discovery, mesh_sync, watchdog};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -130,6 +130,7 @@ impl Engine {
         finish("hls", hls).await;
         finish("mesh_discovery", mesh_tasks.0).await;
         finish("mesh_sync", mesh_tasks.1).await;
+        finish("watchdog", mesh_tasks.2).await;
         finish("autoconnect", autoconnecting).await;
         finish("lighting", lighting).await;
         finish("scheduler", scheduling).await;
@@ -160,12 +161,13 @@ fn spawn_mesh_tasks(
     state: ControlState,
     control_port: u16,
     stopped: watch::Receiver<bool>,
-) -> (JoinHandle<()>, JoinHandle<()>) {
+) -> (JoinHandle<()>, JoinHandle<()>, JoinHandle<()>) {
     let discovering = tokio::spawn(mesh_discovery::run(
         state.clone(),
         control_port,
         wait_for_stop(stopped.clone()),
     ));
-    let syncing = tokio::spawn(mesh_sync::run(state, wait_for_stop(stopped)));
-    (discovering, syncing)
+    let syncing = tokio::spawn(mesh_sync::run(state.clone(), wait_for_stop(stopped.clone())));
+    let watching = tokio::spawn(watchdog::run(state, wait_for_stop(stopped)));
+    (discovering, syncing, watching)
 }

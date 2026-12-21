@@ -9,8 +9,10 @@ import { DEFAULT_CANVAS, type OutputResolution, loadOutputResolution } from "../
 import { drawCalibration } from "./calibration-overlay.ts";
 import { WarpRenderer, buildGeometry } from "./warp-renderer.ts";
 
-const SOURCE_WIDTH = 1280;
-const SOURCE_HEIGHT = 720;
+const DEFAULT_SOURCE_WIDTH = 1920;
+const DEFAULT_SOURCE_HEIGHT = 1080;
+const MAX_SOURCE_WIDTH = 3840;
+const MAX_SOURCE_HEIGHT = 2160;
 const GUIDE_POLL_MS = 600;
 const GUIDE_FRESH_MS = 4500;
 const GUIDE_KEY = "output-guides";
@@ -21,6 +23,8 @@ interface Layer {
   readonly canvas: HTMLCanvasElement;
   mapping: ZoneMapping;
   fit: ContentFit;
+  sourceWidth: number;
+  sourceHeight: number;
   name: string;
   signature: string;
 }
@@ -130,7 +134,7 @@ export class VjOutputPage extends LitElement {
       if (!layer) {
         const canvas = document.createElement("canvas");
         const player = new ZonePlayer(canvas, () => undefined);
-        player.resize(SOURCE_WIDTH, SOURCE_HEIGHT);
+        player.resize(DEFAULT_SOURCE_WIDTH, DEFAULT_SOURCE_HEIGHT);
         player.start();
         layer = {
           id: zone.id,
@@ -138,6 +142,8 @@ export class VjOutputPage extends LitElement {
           canvas,
           mapping: zone.mapping ?? { kind: "rect" },
           fit: zone.fit ?? "contain",
+          sourceWidth: DEFAULT_SOURCE_WIDTH,
+          sourceHeight: DEFAULT_SOURCE_HEIGHT,
           name: zone.name,
           signature: "",
         };
@@ -185,8 +191,8 @@ export class VjOutputPage extends LitElement {
 
   #paint(stage: HTMLCanvasElement): void {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const width = this.#resolution?.width ?? Math.max(1, Math.round(stage.clientWidth * ratio));
-    const height = this.#resolution?.height ?? Math.max(1, Math.round(stage.clientHeight * ratio));
+    const width = Math.min(MAX_SOURCE_WIDTH, this.#resolution?.width ?? Math.max(1, Math.round(stage.clientWidth * ratio)));
+    const height = Math.min(MAX_SOURCE_HEIGHT, this.#resolution?.height ?? Math.max(1, Math.round(stage.clientHeight * ratio)));
     if (stage.width !== width || stage.height !== height) {
       stage.width = width;
       stage.height = height;
@@ -213,10 +219,19 @@ export class VjOutputPage extends LitElement {
     }
     const scaleX = width / DEFAULT_CANVAS.width;
     const scaleY = height / DEFAULT_CANVAS.height;
-    const items = [...this.#layers.values()].map((layer) => ({
-      source: layer.canvas,
-      geometry: buildGeometry(layer.mapping, width, height, scaleX, scaleY, layer.fit, SOURCE_WIDTH / SOURCE_HEIGHT),
-    }));
+    const targetW = Math.min(MAX_SOURCE_WIDTH, Math.max(DEFAULT_SOURCE_WIDTH, width));
+    const targetH = Math.min(MAX_SOURCE_HEIGHT, Math.max(DEFAULT_SOURCE_HEIGHT, height));
+    const items = [...this.#layers.values()].map((layer) => {
+      if (layer.sourceWidth !== targetW || layer.sourceHeight !== targetH) {
+        layer.sourceWidth = targetW;
+        layer.sourceHeight = targetH;
+        layer.player.resize(targetW, targetH);
+      }
+      return {
+        source: layer.canvas,
+        geometry: buildGeometry(layer.mapping, width, height, scaleX, scaleY, layer.fit, layer.sourceWidth / layer.sourceHeight),
+      };
+    });
     this.#renderer?.draw(width, height, items);
   }
 

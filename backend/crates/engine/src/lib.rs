@@ -7,6 +7,7 @@ mod logging;
 mod matter;
 mod mesh_discovery;
 mod mesh_sync;
+mod watchdog;
 
 pub use config::{DESKTOP_LOOPBACK_PORT, EngineConfig};
 pub use engine::Engine;

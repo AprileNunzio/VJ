@@ -3,6 +3,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
+const MAX_DISCOVERED_PEERS: usize = 64;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PeerDecision {
@@ -49,6 +51,15 @@ impl DiscoveryRegistry {
             existing.last_seen_ms = now_ms;
             return;
         }
+        if guard.len() >= MAX_DISCOVERED_PEERS
+            && let Some(oldest_key) = guard
+                .iter()
+                .filter(|(_, peer)| peer.status == PeerDecision::Pending)
+                .min_by_key(|(_, peer)| peer.last_seen_ms)
+                .map(|(key, _)| key.clone())
+        {
+            guard.remove(&oldest_key);
+        }
         guard.insert(
             node_id.clone(),
             DiscoveredPeer {
@@ -60,6 +71,15 @@ impl DiscoveryRegistry {
                 status: PeerDecision::Pending,
             },
         );
+    }
+
+    pub async fn prune_stale(&self, now_ms: u64, max_age_ms: u64) -> usize {
+        let mut guard = self.inner.write().await;
+        let before = guard.len();
+        guard.retain(|_, peer| {
+            peer.status != PeerDecision::Pending || now_ms.saturating_sub(peer.last_seen_ms) <= max_age_ms
+        });
+        before.saturating_sub(guard.len())
     }
 
     pub async fn list(&self) -> Vec<DiscoveredPeer> {

@@ -1,9 +1,9 @@
 import type { ContentFit, MapPoint, ZoneMapping } from "../animations/show/model.ts";
 
 const VERTEX = `attribute vec2 position;attribute vec2 uv;uniform vec2 size;varying vec2 v;void main(){v=uv;vec2 c=position/size*2.0-1.0;gl_Position=vec4(c.x,-c.y,0.0,1.0);}`;
-const FRAGMENT = `precision mediump float;uniform sampler2D tex;varying vec2 v;void main(){gl_FragColor=texture2D(tex,v);}`;
-const GRID = 12;
-const CELL_SUBDIVISIONS = 4;
+const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D tex;varying vec2 v;void main(){gl_FragColor=texture2D(tex,v);}`;
+const GRID = 24;
+const CELL_SUBDIVISIONS = 6;
 
 export interface WarpItem {
   readonly source: HTMLCanvasElement;
@@ -176,6 +176,13 @@ export class WarpRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const aniso = gl.getExtension("EXT_texture_filter_anisotropic") as
+      | { readonly TEXTURE_MAX_ANISOTROPY_EXT: number; readonly MAX_TEXTURE_MAX_ANISOTROPY_EXT: number }
+      | null;
+    if (aniso) {
+      const maxAniso = Number(gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) || 1;
+      gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, Math.max(1, maxAniso)));
+    }
   }
 
   #compile(type: number, source: string): WebGLShader {
