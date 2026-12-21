@@ -1,4 +1,4 @@
-import type { MapPoint, ZoneMapping } from "../animations/show/model.ts";
+import type { ContentFit, MapPoint, ZoneMapping } from "../animations/show/model.ts";
 
 const VERTEX = `attribute vec2 position;attribute vec2 uv;uniform vec2 size;varying vec2 v;void main(){v=uv;vec2 c=position/size*2.0-1.0;gl_Position=vec4(c.x,-c.y,0.0,1.0);}`;
 const FRAGMENT = `precision mediump float;uniform sampler2D tex;varying vec2 v;void main(){gl_FragColor=texture2D(tex,v);}`;
@@ -37,21 +37,94 @@ const pushQuad = (out: number[], a: number[], b: number[], c: number[], d: numbe
   out.push(...a, ...b, ...c, ...a, ...c, ...d);
 };
 
-export const buildGeometry = (mapping: ZoneMapping, width: number, height: number, scaleX: number, scaleY: number): Float32Array => {
+const distance = (a: MapPoint, b: MapPoint): number => Math.hypot(b.x - a.x, b.y - a.y);
+
+const estimateAspect = (mapping: ZoneMapping, width: number, height: number): number => {
+  if (mapping.kind === "rect") return width / Math.max(1, height);
+  if (mapping.kind === "corners") {
+    const [p0, p1, p2, p3] = mapping.points;
+    if (!p0 || !p1 || !p2 || !p3) return width / Math.max(1, height);
+    const w = (distance(p0, p1) + distance(p3, p2)) * 0.5;
+    const h = (distance(p0, p3) + distance(p1, p2)) * 0.5;
+    return Math.max(1e-3, w) / Math.max(1e-3, h);
+  }
+  const { columns, rows, points } = mapping;
+  const tl = points[0];
+  const tr = points[columns];
+  const bl = points[rows * (columns + 1)];
+  const br = points[rows * (columns + 1) + columns];
+  if (!tl || !tr || !bl || !br) return width / Math.max(1, height);
+  const w = (distance(tl, tr) + distance(bl, br)) * 0.5;
+  const h = (distance(tl, bl) + distance(tr, br)) * 0.5;
+  return Math.max(1e-3, w) / Math.max(1e-3, h);
+};
+
+const uvWindow = (fit: ContentFit, sourceAspect: number, targetAspect: number): { u0: number; v0: number; u1: number; v1: number } => {
+  if (fit === "stretch" || Math.abs(sourceAspect - targetAspect) < 1e-3) {
+    return { u0: 0, v0: 0, u1: 1, v1: 1 };
+  }
+  if (fit === "cover") {
+    if (sourceAspect > targetAspect) {
+      const span = targetAspect / sourceAspect;
+      const pad = (1 - span) * 0.5;
+      return { u0: pad, v0: 0, u1: 1 - pad, v1: 1 };
+    }
+    const span = sourceAspect / targetAspect;
+    const pad = (1 - span) * 0.5;
+    return { u0: 0, v0: pad, u1: 1, v1: 1 - pad };
+  }
+  return { u0: 0, v0: 0, u1: 1, v1: 1 };
+};
+
+const containBox = (sourceAspect: number, targetAspect: number): { x0: number; y0: number; x1: number; y1: number } => {
+  if (sourceAspect > targetAspect) {
+    const span = targetAspect / sourceAspect;
+    const pad = (1 - span) * 0.5;
+    return { x0: 0, y0: pad, x1: 1, y1: 1 - pad };
+  }
+  const span = sourceAspect / targetAspect;
+  const pad = (1 - span) * 0.5;
+  return { x0: pad, y0: 0, x1: 1 - pad, y1: 1 };
+};
+
+export const buildGeometry = (
+  mapping: ZoneMapping,
+  width: number,
+  height: number,
+  scaleX: number,
+  scaleY: number,
+  fit: ContentFit = "stretch",
+  sourceAspect = 16 / 9,
+): Float32Array => {
   const out: number[] = [];
-  const vertex = (point: MapPoint, u: number, v: number): number[] => [point.x * scaleX, point.y * scaleY, u, v];
+  const targetAspect = estimateAspect(mapping, width, height);
+  const uv = uvWindow(fit, sourceAspect, targetAspect);
+  const mapU = (u: number): number => uv.u0 + (uv.u1 - uv.u0) * u;
+  const mapV = (v: number): number => uv.v0 + (uv.v1 - uv.v0) * v;
+  const vertex = (point: MapPoint, u: number, v: number): number[] => [point.x * scaleX, point.y * scaleY, mapU(u), mapV(v)];
   if (mapping.kind === "rect") {
-    const q = [vertex({ x: 0, y: 0 }, 0, 0), vertex({ x: width / scaleX, y: 0 }, 1, 0), vertex({ x: width / scaleX, y: height / scaleY }, 1, 1), vertex({ x: 0, y: height / scaleY }, 0, 1)];
+    const box = fit === "contain" ? containBox(sourceAspect, targetAspect) : { x0: 0, y0: 0, x1: 1, y1: 1 };
+    const w = width / scaleX;
+    const h = height / scaleY;
+    const q = [
+      vertex({ x: box.x0 * w, y: box.y0 * h }, 0, 0),
+      vertex({ x: box.x1 * w, y: box.y0 * h }, 1, 0),
+      vertex({ x: box.x1 * w, y: box.y1 * h }, 1, 1),
+      vertex({ x: box.x0 * w, y: box.y1 * h }, 0, 1),
+    ];
     pushQuad(out, q[0] ?? [], q[1] ?? [], q[2] ?? [], q[3] ?? []);
   } else if (mapping.kind === "corners") {
     const map = homography(mapping.points);
     if (map) {
+      const box = fit === "contain" ? containBox(sourceAspect, targetAspect) : { x0: 0, y0: 0, x1: 1, y1: 1 };
       for (let row = 0; row < GRID; row += 1) {
         for (let col = 0; col < GRID; col += 1) {
           const at = (i: number, j: number): number[] => {
             const u = i / GRID;
             const v = j / GRID;
-            return vertex(map(u, v), u, v);
+            const px = box.x0 + (box.x1 - box.x0) * u;
+            const py = box.y0 + (box.y1 - box.y0) * v;
+            return vertex(map(px, py), u, v);
           };
           pushQuad(out, at(col, row), at(col + 1, row), at(col + 1, row + 1), at(col, row + 1));
         }

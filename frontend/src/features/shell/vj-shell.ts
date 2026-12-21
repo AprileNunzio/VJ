@@ -4,6 +4,7 @@ import "../boot/vj-boot-page.ts";
 import "../controllers/vj-controllers-page.ts";
 import "../mixer/vj-mixer-page.ts";
 import "../stage/vj-stage-page.ts";
+import "../sync/vj-sync-page.ts";
 import "../system/vj-system-page.ts";
 import "./vj-top-bar.ts";
 import { errorChannel } from "../../core/errors/error-channel.ts";
@@ -91,6 +92,8 @@ export class VjShell extends LitElement {
   #page(online: boolean) {
     const { selection, route } = this.location;
     switch (route.id) {
+      case "sync":
+        return html`<vj-sync-page></vj-sync-page>`;
       case "system":
         return html`<vj-system-page ?online=${online}></vj-system-page>`;
       case "controllers":

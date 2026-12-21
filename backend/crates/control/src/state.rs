@@ -36,6 +36,8 @@ pub struct ControlState {
     pub usb_dmx: Arc<vj_dmx::UsbDmxHub>,
     pub desk: Arc<crate::lights::LightDesk>,
     pub mesh: Arc<tokio::sync::RwLock<vj_mesh::Ledger>>,
+    pub discovery: crate::mesh_discovery::DiscoveryRegistry,
+    pub node_id: String,
 }
 
 impl ControlState {
@@ -94,6 +96,8 @@ impl ControlState {
             usb_dmx: Arc::default(),
             desk: Arc::default(),
             mesh: Arc::new(tokio::sync::RwLock::new(vj_mesh::Ledger::new(local_node_id()))),
+            discovery: crate::mesh_discovery::DiscoveryRegistry::new(),
+            node_id: local_node_id(),
         }
     }
 }

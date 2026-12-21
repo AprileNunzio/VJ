@@ -9,6 +9,7 @@ mod library;
 pub mod logs;
 mod mappings;
 pub mod mesh;
+mod mesh_peers;
 mod modules;
 mod nodes;
 mod schedules;
@@ -108,4 +109,7 @@ pub fn routes() -> Router<ControlState> {
         .route("/mesh/merge", post(mesh::merge))
         .route("/mesh/blackout", post(mesh::blackout))
         .route("/mesh/sync", post(mesh::sync_peers))
+        .route("/mesh/discovered", get(mesh_peers::list_discovered))
+        .route("/mesh/discovered/{id}/accept", post(mesh_peers::accept_peer))
+        .route("/mesh/discovered/{id}/reject", post(mesh_peers::reject_peer))
 }

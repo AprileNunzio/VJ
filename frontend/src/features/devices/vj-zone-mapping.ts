@@ -3,8 +3,8 @@ import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/empty-state/vj-empty-state.ts";
 import "../../design-system/components/page/vj-pane.ts";
 import "../../design-system/components/text-field/vj-text-field.ts";
-import { setMapping } from "../animations/show/actions.ts";
-import { LIMITS, type MapPoint, type ShowState, type ZoneConfig, type ZoneMapping } from "../animations/show/model.ts";
+import { setFit, setMapping } from "../animations/show/actions.ts";
+import { FIT_LABELS, FIT_MODES, LIMITS, type ContentFit, type MapPoint, type ShowState, type ZoneConfig, type ZoneMapping } from "../animations/show/model.ts";
 import { showStore } from "../animations/show/store.ts";
 import "../video/vj-corner-editor.ts";
 import { flatMesh } from "../video/vj-mesh-panel.ts";
@@ -148,6 +148,10 @@ export class VjZoneMapping extends LitElement {
     showStore.update((state) => setMapping(state, this.zoneId, mapping));
   }
 
+  #fit(fit: ContentFit): void {
+    showStore.update((state) => setFit(state, this.zoneId, fit));
+  }
+
   #mode(kind: Kind): void {
     if (kind === "rect") this.#apply({ kind });
     else if (kind === "corners") this.#apply({ kind, points: corners(this.width, this.height) });
@@ -187,6 +191,7 @@ export class VjZoneMapping extends LitElement {
       return html`<vj-pane heading="Mapping"><vj-empty-state headline="Scegli una zona" supporting="Seleziona o crea una zona per posizionarla sullo schermo."></vj-empty-state></vj-pane>`;
     }
     const mapping: ZoneMapping = zone.mapping ?? { kind: "rect" };
+    const fit: ContentFit = zone.fit ?? "contain";
     return html`<vj-pane heading=${`Mapping di ${zone.name}`} wide>
       <div class="banner" role="status">
         ${this.calibrating
@@ -200,6 +205,9 @@ export class VjZoneMapping extends LitElement {
         <vj-button variant=${this.calibrating ? "outlined" : "filled"} @click=${() => this.#toggleCalibration()}>
           ${this.calibrating ? "Mostra video live" : "Mostra griglia calibrazione"}
         </vj-button>
+      </div>
+      <div class="modes" role="group" aria-label="Adattamento contenuto">
+        ${FIT_MODES.map((mode) => html`<button type="button" aria-pressed=${mode === fit ? "true" : "false"} @click=${() => this.#fit(mode)}>${FIT_LABELS[mode]}</button>`)}
       </div>
       ${this.#editor(mapping)}
       <div class="row"><vj-button @click=${() => this.dispatchEvent(new CustomEvent("next"))}>Avanti: playlist</vj-button></div>

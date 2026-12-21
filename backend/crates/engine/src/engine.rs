@@ -1,5 +1,5 @@
 use crate::config::EngineConfig;
-use crate::{autoconnect, executor, lighting, matter, mesh_sync};
+use crate::{autoconnect, executor, lighting, matter, mesh_discovery, mesh_sync};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -105,7 +105,7 @@ impl Engine {
             wait_for_stop(stopped.clone()),
         ));
 
-        let mesh_syncing = tokio::spawn(mesh_sync::run(state.clone(), wait_for_stop(stopped.clone())));
+        let mesh_tasks = spawn_mesh_tasks(state.clone(), config.control.bind.port(), stopped.clone());
 
         let hls_directory = vj_video::hls_root(&config.control.state_dir.join("media"));
         tokio::fs::create_dir_all(&hls_directory)
@@ -128,7 +128,8 @@ impl Engine {
             tracing::debug!("all shutdown listeners already stopped");
         }
         finish("hls", hls).await;
-        finish("mesh_sync", mesh_syncing).await;
+        finish("mesh_discovery", mesh_tasks.0).await;
+        finish("mesh_sync", mesh_tasks.1).await;
         finish("autoconnect", autoconnecting).await;
         finish("lighting", lighting).await;
         finish("scheduler", scheduling).await;
@@ -153,4 +154,18 @@ async fn wait_for_stop(mut stopped: watch::Receiver<bool>) {
     if stopped.wait_for(|value| *value).await.is_err() {
         tracing::debug!("shutdown channel dropped");
     }
+}
+
+fn spawn_mesh_tasks(
+    state: ControlState,
+    control_port: u16,
+    stopped: watch::Receiver<bool>,
+) -> (JoinHandle<()>, JoinHandle<()>) {
+    let discovering = tokio::spawn(mesh_discovery::run(
+        state.clone(),
+        control_port,
+        wait_for_stop(stopped.clone()),
+    ));
+    let syncing = tokio::spawn(mesh_sync::run(state, wait_for_stop(stopped)));
+    (discovering, syncing)
 }

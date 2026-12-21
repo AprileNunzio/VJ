@@ -1,7 +1,7 @@
-import { Clapperboard, Grid3x3, Settings, SlidersHorizontal, Sparkles } from "lucide";
+import { Clapperboard, Grid3x3, RefreshCw, Settings, SlidersHorizontal, Sparkles } from "lucide";
 import type { NavigationItem } from "../../design-system/components/navigation/navigation-item.ts";
 
-export type RouteId = "stage" | "gallery" | "mixer" | "controllers" | "system";
+export type RouteId = "stage" | "gallery" | "mixer" | "controllers" | "sync" | "system";
 
 export type ProjectorTab = "screen" | "zones" | "show" | "video";
 
@@ -32,6 +32,7 @@ export const ROUTES: readonly RouteDefinition[] = [
   { id: "gallery", label: "Galleria", icon: Sparkles },
   { id: "mixer", label: "Mixer", icon: SlidersHorizontal },
   { id: "controllers", label: "Controller", icon: Grid3x3 },
+  { id: "sync", label: "Sync", icon: RefreshCw },
   { id: "system", label: "Sistema", icon: Settings },
 ];
 

@@ -1,5 +1,7 @@
 export type LoopMode = "off" | "entry" | "playlist";
 
+export type ContentFit = "contain" | "cover" | "stretch";
+
 export const MEDIA_ENTRY = "media";
 
 export interface PlaylistEntry {
@@ -26,6 +28,7 @@ export interface ZoneConfig {
   readonly loop: LoopMode;
   readonly audio: boolean;
   readonly mapping?: ZoneMapping;
+  readonly fit?: ContentFit;
 }
 
 export interface ShowState {
@@ -50,4 +53,12 @@ export const LOOP_LABELS: Readonly<Record<LoopMode, string>> = {
   off: "Una volta",
   entry: "Ripeti brano",
   playlist: "Ripeti playlist",
+};
+
+export const FIT_MODES: readonly ContentFit[] = ["contain", "cover", "stretch"];
+
+export const FIT_LABELS: Readonly<Record<ContentFit, string>> = {
+  contain: "Adatta (no distorsioni)",
+  cover: "Riempi (taglia)",
+  stretch: "Stira",
 };

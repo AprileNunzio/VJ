@@ -1,8 +1,10 @@
 import { findAnimation } from "../catalog.ts";
 import {
+  FIT_MODES,
   LIMITS,
   LOOP_MODES,
   MEDIA_ENTRY,
+  type ContentFit,
   type LoopMode,
   type MapPoint,
   type PlaylistEntry,
@@ -75,12 +77,16 @@ export const sanitizeMapping = (value: unknown): ZoneMapping | undefined => {
 const sanitizeLoop = (value: unknown): LoopMode =>
   LOOP_MODES.find((mode) => mode === value) ?? "playlist";
 
+const sanitizeFit = (value: unknown): ContentFit | undefined =>
+  FIT_MODES.find((mode) => mode === value);
+
 const sanitizeZone = (value: unknown, index: number): ZoneConfig | undefined => {
   if (!isRecord(value) || typeof value["id"] !== "string" || !ID_PATTERN.test(value["id"])) return undefined;
   const entries = Array.isArray(value["entries"])
     ? value["entries"].map(sanitizeEntry).filter((entry): entry is PlaylistEntry => entry !== undefined)
     : [];
   const mapping = sanitizeMapping(value["mapping"]);
+  const fit = sanitizeFit(value["fit"]);
   return {
     id: value["id"],
     name: cleanName(value["name"], `Zona ${index + 1}`),
@@ -88,6 +94,7 @@ const sanitizeZone = (value: unknown, index: number): ZoneConfig | undefined => 
     loop: sanitizeLoop(value["loop"]),
     audio: value["audio"] === true,
     ...(mapping ? { mapping } : {}),
+    ...(fit ? { fit } : {}),
   };
 };
 

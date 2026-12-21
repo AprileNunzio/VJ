@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { apiJson } from "../../core/ipc/http-bridge.ts";
 import { ZonePlayer } from "../animations/engine/zone-player.ts";
-import type { ShowState, ZoneMapping } from "../animations/show/model.ts";
+import type { ContentFit, ShowState, ZoneMapping } from "../animations/show/model.ts";
 import { showStore } from "../animations/show/store.ts";
 import { ZONE_COMMAND_EVENT, type ZoneCommandDetail } from "../animations/show/sync.ts";
 import { DEFAULT_CANVAS, type OutputResolution, loadOutputResolution } from "../devices/display.service.ts";
@@ -20,6 +20,7 @@ interface Layer {
   readonly player: ZonePlayer;
   readonly canvas: HTMLCanvasElement;
   mapping: ZoneMapping;
+  fit: ContentFit;
   name: string;
   signature: string;
 }
@@ -131,10 +132,19 @@ export class VjOutputPage extends LitElement {
         const player = new ZonePlayer(canvas, () => undefined);
         player.resize(SOURCE_WIDTH, SOURCE_HEIGHT);
         player.start();
-        layer = { id: zone.id, player, canvas, mapping: zone.mapping ?? { kind: "rect" }, name: zone.name, signature: "" };
+        layer = {
+          id: zone.id,
+          player,
+          canvas,
+          mapping: zone.mapping ?? { kind: "rect" },
+          fit: zone.fit ?? "contain",
+          name: zone.name,
+          signature: "",
+        };
         this.#layers.set(zone.id, layer);
       }
       layer.mapping = zone.mapping ?? { kind: "rect" };
+      layer.fit = zone.fit ?? "contain";
       layer.name = zone.name;
       const signature = JSON.stringify([zone.entries, zone.loop, zone.audio]);
       if (signature !== layer.signature) {
@@ -205,7 +215,7 @@ export class VjOutputPage extends LitElement {
     const scaleY = height / DEFAULT_CANVAS.height;
     const items = [...this.#layers.values()].map((layer) => ({
       source: layer.canvas,
-      geometry: buildGeometry(layer.mapping, width, height, scaleX, scaleY),
+      geometry: buildGeometry(layer.mapping, width, height, scaleX, scaleY, layer.fit, SOURCE_WIDTH / SOURCE_HEIGHT),
     }));
     this.#renderer?.draw(width, height, items);
   }

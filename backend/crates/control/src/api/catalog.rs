@@ -243,6 +243,24 @@ pub const ENDPOINTS: &[Endpoint] = &[
         "control",
         "Pull and push mesh ledger with all paired peers",
     ),
+    endpoint(
+        "GET",
+        "/mesh/discovered",
+        "read",
+        "LAN nodes automatically discovered via UDP beacon",
+    ),
+    endpoint(
+        "POST",
+        "/mesh/discovered/{id}/accept",
+        "admin",
+        "Accept a discovered LAN node; optional body {token} pairs it immediately",
+    ),
+    endpoint(
+        "POST",
+        "/mesh/discovered/{id}/reject",
+        "admin",
+        "Reject a discovered LAN node",
+    ),
 ];
 
 pub async fn list(Extension(principal): Extension<Principal>) -> ControlResult<Json<&'static [Endpoint]>> {
