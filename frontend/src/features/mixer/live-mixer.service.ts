@@ -16,6 +16,10 @@ export interface LiveMixerState {
   readonly takeAt: number;
   readonly blackout: boolean;
   readonly targetDeviceId?: string;
+  readonly mixRatio?: number;
+  readonly dimmer?: number;
+  readonly freeze?: boolean;
+  readonly flash?: boolean;
 }
 
 export interface MixerTargetDevice {
@@ -36,6 +40,10 @@ export const DEFAULT_MIXER_STATE: LiveMixerState = {
   takeAt: 0,
   blackout: false,
   targetDeviceId: ALL_DEVICES_ID,
+  mixRatio: 0,
+  dimmer: 1,
+  freeze: false,
+  flash: false,
 };
 
 const isString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
@@ -45,6 +53,8 @@ export const sanitizeMixerState = (value: unknown): LiveMixerState => {
   if (!value || typeof value !== "object") return DEFAULT_MIXER_STATE;
   const raw = value as Record<string, unknown>;
   const transitionMs = isNumber(raw["transitionMs"]) ? Math.max(0, Math.min(10000, Math.round(raw["transitionMs"]))) : 500;
+  const mixRatio = isNumber(raw["mixRatio"]) ? Math.max(0, Math.min(1, raw["mixRatio"])) : 0;
+  const dimmer = isNumber(raw["dimmer"]) ? Math.max(0, Math.min(1, raw["dimmer"])) : 1;
   return {
     programId: isString(raw["programId"]) ? raw["programId"] : ZONES_SOURCE_ID,
     previewId: isString(raw["previewId"]) ? raw["previewId"] : ZONES_SOURCE_ID,
@@ -53,6 +63,10 @@ export const sanitizeMixerState = (value: unknown): LiveMixerState => {
     takeAt: isNumber(raw["takeAt"]) ? raw["takeAt"] : 0,
     blackout: raw["blackout"] === true,
     targetDeviceId: isString(raw["targetDeviceId"]) ? raw["targetDeviceId"] : ALL_DEVICES_ID,
+    mixRatio,
+    dimmer,
+    freeze: raw["freeze"] === true,
+    flash: raw["flash"] === true,
   };
 };
 

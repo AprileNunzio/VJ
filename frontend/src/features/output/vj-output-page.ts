@@ -293,6 +293,12 @@ export class VjOutputPage extends LitElement {
       this.#renderer?.draw(width, height, []);
       return;
     }
+    const dimmer = this.#mixer?.dimmer ?? 1;
+    const effectiveColor = {
+      ...this.#colorPrefs,
+      brightness: this.#colorPrefs.brightness * Math.max(0, Math.min(1, dimmer)) * (this.#mixer?.flash ? 1.85 : 1),
+    };
+    this.#overridePlayer?.setPlaying(!this.#mixer?.freeze);
     const scaleX = width / DEFAULT_CANVAS.width;
     const scaleY = height / DEFAULT_CANVAS.height;
     const constrained = isConstrainedGpu();
@@ -300,6 +306,7 @@ export class VjOutputPage extends LitElement {
     const targetH = constrained ? SAFE_SOURCE_HEIGHT : Math.min(MAX_SOURCE_HEIGHT, Math.max(DEFAULT_SOURCE_HEIGHT, height));
     if (this.#mixer && this.#mixer.programId !== ZONES_SOURCE_ID) {
       const geometry = buildGeometry({ kind: "rect" }, width, height, scaleX, scaleY, "cover", targetW / targetH);
+      const manualMix = Math.max(0, Math.min(1, this.#mixer.mixRatio ?? 0));
       const elapsed = Date.now() - this.#mixer.takeAt;
       const fading =
         this.#mixer.transitionMs > 0 &&
@@ -308,7 +315,18 @@ export class VjOutputPage extends LitElement {
         elapsed >= 0 &&
         elapsed < this.#mixer.transitionMs;
       const incoming = this.#ensureOverride(this.#mixer.programId, targetW, targetH);
-      if (fading) {
+      if (manualMix > 0.01 && this.#mixer.previewId !== ZONES_SOURCE_ID && this.#mixer.previewId !== this.#mixer.programId) {
+        const previewCanvas = this.#ensureFrom(this.#mixer.previewId, targetW, targetH);
+        this.#renderer?.draw(
+          width,
+          height,
+          [
+            { source: incoming, geometry, alpha: 1 - manualMix },
+            { source: previewCanvas, geometry, alpha: manualMix },
+          ],
+          effectiveColor,
+        );
+      } else if (fading) {
         const progress = Math.min(1, Math.max(0, elapsed / this.#mixer.transitionMs));
         const outgoing = this.#ensureFrom(this.#mixer.fromId, targetW, targetH);
         this.#renderer?.draw(
@@ -318,10 +336,10 @@ export class VjOutputPage extends LitElement {
             { source: outgoing, geometry, alpha: 1 - progress },
             { source: incoming, geometry, alpha: progress },
           ],
-          this.#colorPrefs,
+          effectiveColor,
         );
       } else {
-        this.#renderer?.draw(width, height, [{ source: incoming, geometry, alpha: 1 }], this.#colorPrefs);
+        this.#renderer?.draw(width, height, [{ source: incoming, geometry, alpha: 1 }], effectiveColor);
       }
       return;
     }
@@ -331,13 +349,14 @@ export class VjOutputPage extends LitElement {
         layer.sourceHeight = targetH;
         layer.player.resize(targetW, targetH);
       }
+      layer.player.setPlaying(!this.#mixer?.freeze);
       return {
         source: layer.canvas,
         geometry: buildGeometry(layer.mapping, width, height, scaleX, scaleY, layer.fit, layer.sourceWidth / layer.sourceHeight),
         alpha: 1,
       };
     });
-    this.#renderer?.draw(width, height, items, this.#colorPrefs);
+    this.#renderer?.draw(width, height, items, effectiveColor);
   }
 
   override render() {

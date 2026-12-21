@@ -233,6 +233,31 @@ export class VjCueList extends LitElement {
     }
   }
 
+  goNext(): void {
+    this.#goNext();
+  }
+
+  #duplicate(cue: CueItem, index: number): void {
+    const copy: CueItem = { ...cue, id: `cue-${Date.now().toString(36)}`, label: `${cue.label || sourceName(cue.sourceId)} (copia)` };
+    const cues = [...this.rundown.cues];
+    cues.splice(index + 1, 0, copy);
+    void this.#commit({ ...this.rundown, cues }, `Cue "${copy.label}" duplicata.`);
+  }
+
+  #conflicts(): Set<string> {
+    const counts = new Map<string, number>();
+    for (const cue of this.rundown.cues) {
+      if (!cue.enabled || cue.triggerMode !== "clock") continue;
+      const key = `${cue.scheduledDate || todayIso()} ${cue.scheduledTime}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const dup = new Set<string>();
+    for (const [k, v] of counts) {
+      if (v > 1) dup.add(k);
+    }
+    return dup;
+  }
+
   #goPrev(): void {
     for (let i = this.currentIndex - 1; i >= 0; i--) {
       if (this.rundown.cues[i]?.enabled) {
@@ -394,32 +419,45 @@ export class VjCueList extends LitElement {
           </div>
         </div>
 
-        <div class="list">
-          ${this.rundown.cues.map((cue, idx) => {
-            const st = this.#cueState(cue, idx, armedIdx);
-            const targetName = this.nodes.find((n) => n.id === cue.targetNode)?.name ?? cue.targetNode;
-            return html`<div class="cue-row" data-state=${st}>
-              <div class="cue-top">
-                <div class="cue-info">
-                  <span class="state-chip" data-state=${st}>${this.#stateLabel(st)}</span>
-                  ${cue.triggerMode === "clock"
-                    ? html`<span class="time-chip">${cue.scheduledDate ? `${cue.scheduledDate} ` : ""}${cue.scheduledTime}</span>`
-                    : html`<span class="time-chip">${cue.triggerMode === "follow" ? `AUTO ${cue.seconds}s` : "MANUALE"}</span>`}
-                  <strong>${idx + 1}. ${cue.label || sourceName(cue.sourceId)}</strong>
-                  <span>→ ${cue.blackout ? "BLACKOUT" : sourceName(cue.sourceId)} · ${targetName}</span>
-                </div>
-                <div class="row">
-                  <vj-button variant="text" @click=${() => this.#move(idx, -1)}>↑</vj-button>
-                  <vj-button variant="text" @click=${() => this.#move(idx, 1)}>↓</vj-button>
-                  <vj-button variant="text" @click=${() => this.#toggleEnabled(cue.id)}>${cue.enabled ? "Disattiva" : "Attiva"}</vj-button>
-                  <vj-button variant="tonal" ?disabled=${!cue.enabled} @click=${() => this.#trigger(idx)}>Vai</vj-button>
-                  <vj-button variant="text" @click=${() => this.#remove(cue.id)}>Rimuovi</vj-button>
-                </div>
-              </div>
-              ${cue.notes ? html`<p class="meta">Nota: ${cue.notes}</p>` : ""}
+        ${(() => {
+          const conflicts = this.#conflicts();
+          const clockCount = this.rundown.cues.filter((c) => c.triggerMode === "clock").length;
+          return html`<p class="meta">
+              Totale: <strong>${this.rundown.cues.length}</strong> cue (${clockCount} ad orario)${conflicts.size
+                ? html` · <strong style="color:#f59e0b">⚠ ${conflicts.size} conflitto/i orario!</strong>`
+                : ""}
+            </p>
+            <div class="list">
+              ${this.rundown.cues.map((cue, idx) => {
+                const st = this.#cueState(cue, idx, armedIdx);
+                const key = `${cue.scheduledDate || todayIso()} ${cue.scheduledTime}`;
+                const hasConflict = cue.enabled && cue.triggerMode === "clock" && conflicts.has(key);
+                const targetName = this.nodes.find((n) => n.id === cue.targetNode)?.name ?? cue.targetNode;
+                return html`<div class="cue-row" data-state=${st}>
+                  <div class="cue-top">
+                    <div class="cue-info">
+                      <span class="state-chip" data-state=${st}>${this.#stateLabel(st)}</span>
+                      ${cue.triggerMode === "clock"
+                        ? html`<span class="time-chip">${cue.scheduledDate ? `${cue.scheduledDate} ` : ""}${cue.scheduledTime}</span>`
+                        : html`<span class="time-chip">${cue.triggerMode === "follow" ? `AUTO ${cue.seconds}s` : "MANUALE"}</span>`}
+                      <strong>${idx + 1}. ${cue.label || sourceName(cue.sourceId)}</strong>
+                      <span>→ ${cue.blackout ? "BLACKOUT" : sourceName(cue.sourceId)} · ${targetName}</span>
+                      ${hasConflict ? html`<span style="color:#f59e0b;font-weight:700">⚠ stesso orario</span>` : ""}
+                    </div>
+                    <div class="row">
+                      <vj-button variant="text" @click=${() => this.#move(idx, -1)}>↑</vj-button>
+                      <vj-button variant="text" @click=${() => this.#move(idx, 1)}>↓</vj-button>
+                      <vj-button variant="text" @click=${() => this.#duplicate(cue, idx)}>Duplica</vj-button>
+                      <vj-button variant="text" @click=${() => this.#toggleEnabled(cue.id)}>${cue.enabled ? "Off" : "On"}</vj-button>
+                      <vj-button variant="tonal" ?disabled=${!cue.enabled} @click=${() => this.#trigger(idx)}>Vai</vj-button>
+                      <vj-button variant="text" @click=${() => this.#remove(cue.id)}>Rimuovi</vj-button>
+                    </div>
+                  </div>
+                  ${cue.notes ? html`<p class="meta">Nota: ${cue.notes}</p>` : ""}
+                </div>`;
+              })}
             </div>`;
-          })}
-        </div>
+        })()}
         ${this.status ? html`<p class="meta" role="status">${this.status}</p>` : ""}
       </div>
     </vj-card>`;
