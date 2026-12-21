@@ -23,6 +23,7 @@ export interface AppLocation {
   readonly output?: true;
   readonly route: RouteDefinition;
   readonly selection?: StageSelection;
+  readonly section?: string;
 }
 
 const STAGE_ROUTE: RouteDefinition = { id: "stage", label: "Palco", icon: Clapperboard };
@@ -72,6 +73,10 @@ export const resolveLocation = (hash: string): AppLocation => {
     if (kind === "projectors") return stage({ kind: "projectors" });
     if (kind === "lights") return stage({ kind: "lights" });
     return stage();
+  }
+  if (head === "system") {
+    const route = ROUTES.find((candidate) => candidate.id === "system") ?? STAGE_ROUTE;
+    return kind ? { route, section: kind } : { route };
   }
   const route = ROUTES.find((candidate) => candidate.id === head);
   return route ? { route } : stage();

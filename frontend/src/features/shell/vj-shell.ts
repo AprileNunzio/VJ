@@ -95,7 +95,7 @@ export class VjShell extends LitElement {
       case "sync":
         return html`<vj-sync-page></vj-sync-page>`;
       case "system":
-        return html`<vj-system-page ?online=${online}></vj-system-page>`;
+        return html`<vj-system-page ?online=${online} section=${this.location.section ?? ""}></vj-system-page>`;
       case "controllers":
         return html`<vj-controllers-page></vj-controllers-page>`;
       case "mixer":

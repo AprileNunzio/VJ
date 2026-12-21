@@ -119,7 +119,7 @@ export const drawCalibration = (
     overlay.height = height;
   }
   g.clearRect(0, 0, width, height);
-  g.fillStyle = "#050507";
+  g.fillStyle = "#000000";
   g.fillRect(0, 0, width, height);
   const sx = width / canvasWidth;
   const sy = height / canvasHeight;
@@ -180,14 +180,7 @@ export const drawCalibration = (
     g.textAlign = "center";
     g.textBaseline = "middle";
     const text = `${layer.name} (${width}×${height})`;
-    const pad = fontSize * 0.55;
-    const tw = g.measureText(text).width + pad * 2;
-    g.fillStyle = "rgba(0,0,0,0.78)";
-    g.fillRect(cx - tw / 2, cy - fontSize * 0.85, tw, fontSize * 1.7);
-    g.strokeStyle = color;
-    g.lineWidth = Math.max(2, baseLine * 0.7);
-    g.strokeRect(cx - tw / 2, cy - fontSize * 0.85, tw, fontSize * 1.7);
-    g.fillStyle = "#ffffff";
+    g.fillStyle = color;
     g.fillText(text, cx, cy);
     g.restore();
   });
