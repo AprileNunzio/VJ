@@ -49,12 +49,18 @@ impl LedgerEntry {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MeshState {
     pub scenes: BTreeMap<String, (Hlc, Scene)>,
     pub mappings: BTreeMap<String, (Hlc, MappingProfile)>,
     pub light_patch: Option<(Hlc, LightPatch)>,
     pub blackout: Option<(Hlc, bool)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LedgerSnapshot {
+    pub head_hash: String,
+    pub state: MeshState,
 }
 
 impl MeshState {
@@ -189,6 +195,18 @@ impl Ledger {
         let drop_count = self.entries.len().saturating_sub(keep_last);
         self.entries.drain(0..drop_count);
         drop_count
+    }
+
+    #[must_use]
+    pub fn snapshot(&self) -> LedgerSnapshot {
+        LedgerSnapshot {
+            head_hash: self.head_hash().to_owned(),
+            state: self.state.clone(),
+        }
+    }
+
+    pub fn restore_snapshot(&mut self, snapshot: LedgerSnapshot) {
+        self.state = snapshot.state;
     }
 }
 

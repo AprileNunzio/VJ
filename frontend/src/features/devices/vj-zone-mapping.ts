@@ -17,6 +17,7 @@ import {
   type ZoneMapping,
 } from "../animations/show/model.ts";
 import { showStore } from "../animations/show/store.ts";
+import { TEST_PATTERNS, type TestPatternKind } from "../output/test-patterns.ts";
 import "../video/vj-corner-editor.ts";
 import { flatMesh } from "../video/vj-mesh-panel.ts";
 import { DEFAULT_CANVAS } from "./display.service.ts";
@@ -50,6 +51,7 @@ export class VjZoneMapping extends LitElement {
     height: { type: Number },
     show: { state: true },
     calibrating: { state: true },
+    pattern: { state: true },
   };
 
   static override styles = css`
@@ -139,14 +141,21 @@ export class VjZoneMapping extends LitElement {
   declare height: number;
   declare show: ShowState;
   declare calibrating: boolean;
+  declare pattern: TestPatternKind;
   #unsubscribe: (() => void) | undefined;
   #beat: number | undefined;
 
   #announce(active: boolean): void {
-    const payload = { active, zoneId: active ? this.zoneId : "", at: Date.now() };
+    const payload = { active, zoneId: active ? this.zoneId : "", pattern: this.pattern, at: Date.now() };
     apiFetch("/settings/output-guides", { method: "PUT", body: JSON.stringify(payload) }).catch((cause: unknown) =>
       errorChannel.report(cause),
     );
+  }
+
+  #setPattern(pattern: TestPatternKind): void {
+    this.pattern = pattern;
+    this.calibrating = true;
+    this.#announce(true);
   }
 
   #toggleCalibration(): void {
@@ -161,6 +170,7 @@ export class VjZoneMapping extends LitElement {
     this.height = DEFAULT_CANVAS.height;
     this.show = showStore.state;
     this.calibrating = true;
+    this.pattern = "grid";
   }
 
   override connectedCallback(): void {
@@ -236,6 +246,9 @@ export class VjZoneMapping extends LitElement {
           </div>
           <div class="group" role="group" aria-label="Adattamento contenuto">
             ${FIT_MODES.map((mode) => html`<button type="button" class="pill" aria-pressed=${mode === fit ? "true" : "false"} @click=${() => this.#fit(mode)}>${FIT_LABELS[mode]}</button>`)}
+          </div>
+          <div class="group" role="group" aria-label="Pattern di test">
+            ${TEST_PATTERNS.map((item) => html`<button type="button" class="pill" aria-pressed=${this.calibrating && this.pattern === item.id ? "true" : "false"} @click=${() => this.#setPattern(item.id)}>${item.label}</button>`)}
           </div>
           ${meshed
             ? html`<div class="grid-inputs">

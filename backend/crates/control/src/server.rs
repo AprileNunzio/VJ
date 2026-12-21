@@ -128,7 +128,8 @@ pub async fn serve(
     key: &vj_vault::MasterKey,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> ControlResult<()> {
-    let tls = tls::load_or_create(&config.state_dir, &config.tls_names, key).await?;
+    let (tls, fingerprint) = tls::load_or_create(&config.state_dir, &config.tls_names, key).await?;
+    *state.tls_fingerprint.write().await = fingerprint;
     let handle = Handle::new();
     let local = Handle::new();
     let triggers = (handle.clone(), local.clone());

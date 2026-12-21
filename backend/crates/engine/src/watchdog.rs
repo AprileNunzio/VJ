@@ -41,16 +41,24 @@ pub async fn run(state: ControlState, shutdown: impl Future<Output = ()>) {
                 if pruned > 0 {
                     tracing::info!(pruned, "removed stale discovered LAN peers");
                 }
-                let compacted = {
+                let snapshot_and_compacted = {
                     let mut ledger = state.mesh.write().await;
                     if ledger.entries().len() > MAX_LEDGER_ENTRIES {
-                        ledger.compact(KEEP_LEDGER_ENTRIES)
+                        let snap = serde_json::to_value(ledger.snapshot()).ok();
+                        let compacted = ledger.compact(KEEP_LEDGER_ENTRIES);
+                        (snap, compacted)
                     } else {
-                        0
+                        (None, 0)
                     }
                 };
-                if compacted > 0 {
-                    tracing::info!(compacted, "compacted mesh ledger for memory hygiene");
+                if let Some(value) = snapshot_and_compacted.0
+                    && let Ok(key) = vj_kernel::Identifier::parse("mesh-snapshot")
+                    && let Err(err) = state.database.set_setting(&key, &value).await
+                {
+                    tracing::warn!(error = %err, "failed to persist mesh snapshot");
+                }
+                if snapshot_and_compacted.1 > 0 {
+                    tracing::info!(compacted = snapshot_and_compacted.1, "compacted mesh ledger for memory hygiene");
                 }
                 if let Some(rss_mb) = read_rss_mb() {
                     if rss_mb >= HIGH_RSS_MB {

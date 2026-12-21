@@ -1,10 +1,13 @@
 import { LitElement, css, html } from "lit";
 import "../../design-system/components/button/vj-button.ts";
+import { AudioReactiveService } from "./audio-reactive.service.ts";
 
 export class VjBpmBar extends LitElement {
   static override properties = {
     bpm: { state: true },
     beat: { state: true },
+    micActive: { state: true },
+    bassLevel: { state: true },
   };
 
   static override styles = css`
@@ -29,17 +32,36 @@ export class VjBpmBar extends LitElement {
       font: var(--md-sys-typescale-label-large);
       font-variant-numeric: tabular-nums;
     }
+    .meter {
+      width: 3.5rem;
+      height: 0.5rem;
+      border-radius: 999px;
+      background: var(--md-sys-color-surface-container-highest);
+      overflow: hidden;
+    }
+    .meter > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #facc15, #ef4444);
+      transition: width 60ms linear;
+    }
   `;
 
   declare bpm: number;
   declare beat: boolean;
+  declare micActive: boolean;
+  declare bassLevel: number;
   #taps: number[] = [];
   #timer: number | undefined;
+  #raf = 0;
+  #audio = new AudioReactiveService();
 
   constructor() {
     super();
     this.bpm = 120;
     this.beat = false;
+    this.micActive = false;
+    this.bassLevel = 0;
   }
 
   override connectedCallback(): void {
@@ -49,6 +71,8 @@ export class VjBpmBar extends LitElement {
 
   override disconnectedCallback(): void {
     window.clearInterval(this.#timer);
+    cancelAnimationFrame(this.#raf);
+    this.#audio.stop();
     super.disconnectedCallback();
   }
 
@@ -59,6 +83,29 @@ export class VjBpmBar extends LitElement {
       this.beat = true;
       window.setTimeout(() => (this.beat = false), 90);
     }, interval);
+  }
+
+  async #toggleMic(): Promise<void> {
+    if (this.micActive) {
+      cancelAnimationFrame(this.#raf);
+      this.#audio.stop();
+      this.micActive = false;
+      this.bassLevel = 0;
+      return;
+    }
+    try {
+      await this.#audio.start();
+      this.micActive = true;
+      const sampleLoop = (): void => {
+        if (!this.micActive) return;
+        const bands = this.#audio.sample();
+        this.bassLevel = Math.min(100, Math.round(bands.bass * 100));
+        this.#raf = requestAnimationFrame(sampleLoop);
+      };
+      this.#raf = requestAnimationFrame(sampleLoop);
+    } catch {
+      this.micActive = false;
+    }
   }
 
   #tap(): void {
@@ -83,7 +130,11 @@ export class VjBpmBar extends LitElement {
   override render() {
     return html`<span class="led" data-on=${this.beat ? "true" : "false"}></span>
       <span class="bpm">${this.bpm} BPM</span>
-      <vj-button variant="tonal" @click=${() => this.#tap()}>TAP</vj-button>`;
+      <vj-button variant="tonal" @click=${() => this.#tap()}>TAP</vj-button>
+      <vj-button variant=${this.micActive ? "filled" : "outlined"} @click=${() => void this.#toggleMic()}>
+        ${this.micActive ? "Audio ON" : "Audio FFT"}
+      </vj-button>
+      ${this.micActive ? html`<span class="meter"><span style="width:${this.bassLevel}%"></span></span>` : ""}`;
   }
 }
 

@@ -9,6 +9,7 @@ import { DEFAULT_CANVAS, type OutputResolution, loadOutputResolution } from "../
 import { LIVE_MIXER_KEY, type LiveMixerState, ZONES_SOURCE_ID, sanitizeMixerState } from "../mixer/live-mixer.service.ts";
 import { drawCalibration } from "./calibration-overlay.ts";
 import { DEFAULT_OUTPUT_PREFS, OUTPUT_COLOR_KEY, type OutputColorPrefs, sanitizeOutputPrefs } from "./output-prefs.service.ts";
+import { type TestPatternKind, drawTestPattern } from "./test-patterns.ts";
 import { WarpRenderer, buildGeometry } from "./warp-renderer.ts";
 
 const DEFAULT_SOURCE_WIDTH = 1920;
@@ -34,18 +35,22 @@ interface Layer {
 interface GuideSignal {
   readonly active: boolean;
   readonly zoneId: string;
+  readonly pattern: TestPatternKind;
   readonly at: number;
 }
 
 const parseGuideSignal = (value: unknown): GuideSignal | undefined => {
   if (typeof value === "number" && Number.isFinite(value)) {
-    return { active: true, zoneId: "", at: value };
+    return { active: true, zoneId: "", pattern: "grid", at: value };
   }
   if (value && typeof value === "object" && "active" in value) {
-    const raw = value as { active: unknown; zoneId?: unknown; at?: unknown };
+    const raw = value as { active: unknown; zoneId?: unknown; pattern?: unknown; at?: unknown };
+    const p = raw.pattern;
+    const pattern: TestPatternKind = p === "checker" || p === "bars" || p === "focus" ? p : "grid";
     return {
       active: Boolean(raw.active),
       zoneId: typeof raw.zoneId === "string" ? raw.zoneId : "",
+      pattern,
       at: typeof raw.at === "number" && Number.isFinite(raw.at) ? raw.at : 0,
     };
   }
@@ -77,6 +82,7 @@ export class VjOutputPage extends LitElement {
   #frame = 0;
   #guides = false;
   #activeZoneId = "";
+  #testPattern: TestPatternKind = "grid";
   #lastGuideAt = 0;
   #lastGuideChange = 0;
   #resolution: OutputResolution | null = null;
@@ -199,6 +205,7 @@ export class VjOutputPage extends LitElement {
         return;
       }
       this.#activeZoneId = signal.zoneId;
+      this.#testPattern = signal.pattern;
       if (signal.at !== this.#lastGuideAt) {
         this.#lastGuideAt = signal.at;
         this.#lastGuideChange = performance.now();
@@ -259,15 +266,19 @@ export class VjOutputPage extends LitElement {
     if (this.#guides) {
       this.#renderer?.draw(width, height, []);
       if (overlay) {
-        drawCalibration(
-          overlay,
-          [...this.#layers.values()].map((layer) => ({ id: layer.id, name: layer.name, mapping: layer.mapping })),
-          this.#activeZoneId,
-          DEFAULT_CANVAS.width,
-          DEFAULT_CANVAS.height,
-          width,
-          height,
-        );
+        if (this.#testPattern === "grid") {
+          drawCalibration(
+            overlay,
+            [...this.#layers.values()].map((layer) => ({ id: layer.id, name: layer.name, mapping: layer.mapping })),
+            this.#activeZoneId,
+            DEFAULT_CANVAS.width,
+            DEFAULT_CANVAS.height,
+            width,
+            height,
+          );
+        } else {
+          drawTestPattern(overlay, this.#testPattern, width, height);
+        }
       }
       return;
     }

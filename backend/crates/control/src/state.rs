@@ -38,6 +38,7 @@ pub struct ControlState {
     pub mesh: Arc<tokio::sync::RwLock<vj_mesh::Ledger>>,
     pub discovery: crate::mesh_discovery::DiscoveryRegistry,
     pub node_id: String,
+    pub tls_fingerprint: Arc<tokio::sync::RwLock<String>>,
 }
 
 impl ControlState {
@@ -98,6 +99,7 @@ impl ControlState {
             mesh: Arc::new(tokio::sync::RwLock::new(vj_mesh::Ledger::new(local_node_id()))),
             discovery: crate::mesh_discovery::DiscoveryRegistry::new(),
             node_id: local_node_id(),
+            tls_fingerprint: Arc::new(tokio::sync::RwLock::new(String::new())),
         }
     }
 }

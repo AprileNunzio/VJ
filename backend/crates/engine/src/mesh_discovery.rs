@@ -48,11 +48,12 @@ pub async fn run(state: ControlState, control_port: u16, shutdown: impl Future<O
         tokio::select! {
             () = &mut shutdown => break,
             _ = ticker.tick() => {
+                let fingerprint = state.tls_fingerprint.read().await.clone();
                 let beacon = Beacon {
                     node_id: state.node_id.clone(),
                     name: state.node_id.clone(),
                     port: control_port,
-                    fingerprint: String::new(),
+                    fingerprint,
                 };
                 if let Ok(bytes) = serde_json::to_vec(&beacon) {
                     let _ = socket.send_to(&bytes, broadcast_target).await;

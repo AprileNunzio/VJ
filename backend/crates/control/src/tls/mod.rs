@@ -1,6 +1,7 @@
 use crate::error::{ControlError, ControlResult};
 use axum_server::tls_rustls::RustlsConfig;
 use rcgen::{CertificateParams, KeyPair, date_time_ymd};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::Path;
 use vj_vault::{MasterKey, read_sealed, write_sealed};
@@ -10,7 +11,26 @@ const CERT_FILE: &str = "tls-cert.pem";
 const KEY_FILE: &str = "tls-key.vault";
 const NAMES_FILE: &str = "tls-names.txt";
 
-pub async fn load_or_create(dir: &Path, names: &[String], key: &MasterKey) -> ControlResult<RustlsConfig> {
+fn fingerprint_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(digest.len().saturating_mul(2));
+    for byte in digest {
+        let hi = usize::from(byte >> 4);
+        let lo = usize::from(byte & 0x0f);
+        if let (Some(h), Some(l)) = (HEX.get(hi), HEX.get(lo)) {
+            out.push(char::from(*h));
+            out.push(char::from(*l));
+        }
+    }
+    out
+}
+
+pub async fn load_or_create(
+    dir: &Path,
+    names: &[String],
+    key: &MasterKey,
+) -> ControlResult<(RustlsConfig, String)> {
     let cert_path = dir.join(CERT_FILE);
     let key_path = dir.join(KEY_FILE);
     let names_path = dir.join(NAMES_FILE);
@@ -21,10 +41,12 @@ pub async fn load_or_create(dir: &Path, names: &[String], key: &MasterKey) -> Co
         fs::write(&names_path, wanted).map_err(vj_vault::VaultError::from)?;
     }
     let cert_pem = fs::read(&cert_path).map_err(vj_vault::VaultError::from)?;
+    let fingerprint = fingerprint_hex(&cert_pem);
     let key_pem = read_sealed(&key_path, key, SEAL_CONTEXT)?;
-    RustlsConfig::from_pem(cert_pem, key_pem.to_vec())
+    let config = RustlsConfig::from_pem(cert_pem, key_pem.to_vec())
         .await
-        .map_err(|error| ControlError::Transport(error.to_string()))
+        .map_err(|error| ControlError::Transport(error.to_string()))?;
+    Ok((config, fingerprint))
 }
 
 fn generate(cert_path: &Path, key_path: &Path, names: &[String], key: &MasterKey) -> ControlResult<()> {

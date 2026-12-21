@@ -13,6 +13,8 @@ import {
   saveLiveMixer,
 } from "./live-mixer.service.ts";
 import "./vj-bpm-bar.ts";
+import { type CueItem } from "./vj-cue-list.ts";
+import "./vj-cue-list.ts";
 
 const TRANSITIONS: readonly { readonly label: string; readonly ms: number }[] = [
   { label: "Taglio", ms: 0 },
@@ -332,6 +334,22 @@ export class VjMixerPage extends LitElement {
         ${this.#renderTile(ZONES_SOURCE_ID, "Zone Palco")}
         ${ANIMATIONS.map((anim) => this.#renderTile(anim.id, anim.name))}
       </div>
+      <vj-cue-list
+        @cuetrigger=${(e: CustomEvent<CueItem>) => {
+          const cue = e.detail;
+          void this.#update(
+            {
+              ...this.mixer,
+              fromId: this.mixer.programId,
+              programId: cue.sourceId,
+              transitionMs: cue.transitionMs,
+              takeAt: Date.now(),
+              blackout: false,
+            },
+            `Cue: ${sourceLabel(cue.sourceId)}.`,
+          );
+        }}
+      ></vj-cue-list>
       <p class="hint">Un clic seleziona l'anteprima, doppio clic manda subito in onda. ${this.status}</p>
     </vj-page>`;
   }
