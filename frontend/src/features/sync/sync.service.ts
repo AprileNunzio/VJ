@@ -51,3 +51,11 @@ export const setMeshBlackout = async (active: boolean): Promise<void> => {
     body: JSON.stringify({ active }),
   });
 };
+
+export interface PairingInfo {
+  readonly nodeId: string;
+  readonly fingerprint: string;
+  readonly pairingCode: string;
+}
+
+export const getPairingInfo = (): Promise<PairingInfo> => apiJson<PairingInfo>("/mesh/pairing-info");

@@ -6,7 +6,7 @@ import "../../design-system/components/card/vj-card.ts";
 interface SystemInfo {
   readonly version: string;
   readonly platform?: string;
-  readonly arch?: string;
+  readonly architecture?: string;
 }
 
 export class VjSystemInfoPage extends LitElement {
@@ -72,7 +72,7 @@ export class VjSystemInfoPage extends LitElement {
         </div>
         <div class="item">
           <span class="label">Architettura</span>
-          <span class="value">${this.info?.arch ?? "—"}</span>
+          <span class="value">${this.info?.architecture ?? "—"}</span>
         </div>
       </div>
       ${this.status ? html`<p role="status">${this.status}</p>` : ""}

@@ -11,6 +11,13 @@ export interface EdgeBlendPrefs {
   readonly gamma: number;
 }
 
+export interface CanvasSlicePrefs {
+  readonly cols: number;
+  readonly rows: number;
+  readonly col: number;
+  readonly row: number;
+}
+
 export interface OutputColorPrefs {
   readonly brightness: number;
   readonly contrast: number;
@@ -19,6 +26,7 @@ export interface OutputColorPrefs {
   readonly green: number;
   readonly blue: number;
   readonly edge: EdgeBlendPrefs;
+  readonly slice: CanvasSlicePrefs;
 }
 
 export const DEFAULT_OUTPUT_PREFS: OutputColorPrefs = {
@@ -29,6 +37,7 @@ export const DEFAULT_OUTPUT_PREFS: OutputColorPrefs = {
   green: 1,
   blue: 1,
   edge: { left: 0, right: 0, top: 0, bottom: 0, gamma: 2.2 },
+  slice: { cols: 1, rows: 1, col: 0, row: 0 },
 };
 
 const clamp = (value: unknown, min: number, max: number, fallback: number): number => {
@@ -40,6 +49,9 @@ export const sanitizeOutputPrefs = (raw: unknown): OutputColorPrefs => {
   if (!raw || typeof raw !== "object") return DEFAULT_OUTPUT_PREFS;
   const obj = raw as Record<string, unknown>;
   const edgeRaw = obj["edge"] && typeof obj["edge"] === "object" ? (obj["edge"] as Record<string, unknown>) : {};
+  const sliceRaw = obj["slice"] && typeof obj["slice"] === "object" ? (obj["slice"] as Record<string, unknown>) : {};
+  const cols = Math.round(clamp(sliceRaw["cols"], 1, 4, 1));
+  const rows = Math.round(clamp(sliceRaw["rows"], 1, 4, 1));
   return {
     brightness: clamp(obj["brightness"], -0.5, 0.5, 0),
     contrast: clamp(obj["contrast"], 0.5, 2.0, 1),
@@ -53,6 +65,12 @@ export const sanitizeOutputPrefs = (raw: unknown): OutputColorPrefs => {
       top: clamp(edgeRaw["top"], 0, 0.45, 0),
       bottom: clamp(edgeRaw["bottom"], 0, 0.45, 0),
       gamma: clamp(edgeRaw["gamma"], 1, 4, 2.2),
+    },
+    slice: {
+      cols,
+      rows,
+      col: Math.round(clamp(sliceRaw["col"], 0, cols - 1, 0)),
+      row: Math.round(clamp(sliceRaw["row"], 0, rows - 1, 0)),
     },
   };
 };

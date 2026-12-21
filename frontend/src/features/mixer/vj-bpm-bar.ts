@@ -100,6 +100,7 @@ export class VjBpmBar extends LitElement {
         if (!this.micActive) return;
         const bands = this.#audio.sample();
         this.bassLevel = Math.min(100, Math.round(bands.bass * 100));
+        window.dispatchEvent(new CustomEvent("vj-audio-bands", { detail: bands }));
         this.#raf = requestAnimationFrame(sampleLoop);
       };
       this.#raf = requestAnimationFrame(sampleLoop);

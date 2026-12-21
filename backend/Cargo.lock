@@ -4615,7 +4615,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vj-apcmini"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "midir",
  "thiserror 2.0.21",
@@ -4626,7 +4626,7 @@ dependencies = [
 
 [[package]]
 name = "vj-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4641,7 +4641,7 @@ dependencies = [
 
 [[package]]
 name = "vj-chromecast"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustls",
  "serde",
@@ -4653,7 +4653,7 @@ dependencies = [
 
 [[package]]
 name = "vj-control"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "axum",
@@ -4674,6 +4674,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+ "ureq",
  "vj-chromecast",
  "vj-dmx",
  "vj-fixture",
@@ -4691,7 +4692,7 @@ dependencies = [
 
 [[package]]
 name = "vj-dmx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serialport",
  "thiserror 2.0.21",
@@ -4701,7 +4702,7 @@ dependencies = [
 
 [[package]]
 name = "vj-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4722,7 +4723,7 @@ dependencies = [
 
 [[package]]
 name = "vj-fixture"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -4731,7 +4732,7 @@ dependencies = [
 
 [[package]]
 name = "vj-hardware"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "midir",
  "serde",
@@ -4742,7 +4743,7 @@ dependencies = [
 
 [[package]]
 name = "vj-headless"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "tokio",
  "tracing",
@@ -4751,7 +4752,7 @@ dependencies = [
 
 [[package]]
 name = "vj-kernel"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4763,7 +4764,7 @@ dependencies = [
 
 [[package]]
 name = "vj-library"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4778,7 +4779,7 @@ dependencies = [
 
 [[package]]
 name = "vj-matter"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures-util",
  "serde",
@@ -4793,7 +4794,7 @@ dependencies = [
 
 [[package]]
 name = "vj-mesh"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4803,7 +4804,7 @@ dependencies = [
 
 [[package]]
 name = "vj-remote"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rcgen",
  "rustls",
@@ -4817,7 +4818,7 @@ dependencies = [
 
 [[package]]
 name = "vj-schedule"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "serde",
@@ -4830,7 +4831,7 @@ dependencies = [
 
 [[package]]
 name = "vj-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "rusqlite",
@@ -4848,7 +4849,7 @@ dependencies = [
 
 [[package]]
 name = "vj-vault"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -4859,7 +4860,7 @@ dependencies = [
 
 [[package]]
 name = "vj-video"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "png",
  "serde",

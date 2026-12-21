@@ -7,22 +7,23 @@ import "../../design-system/components/card/vj-card.ts";
 interface SystemInfo {
   readonly version: string;
   readonly platform?: string;
-  readonly arch?: string;
+  readonly architecture?: string;
 }
 
-interface ReleaseInfo {
-  readonly tag_name: string;
-  readonly published_at?: string;
-  readonly html_url?: string;
+interface UpdateCheckView {
+  readonly currentVersion: string;
+  readonly latestTag: string;
+  readonly publishedAt?: string | null;
+  readonly releaseUrl?: string | null;
+  readonly updateAvailable: boolean;
 }
 
-const RELEASE_URL = "https://api.github.com/repos/AprileNunzio/VJ/releases/latest";
 const UPDATE_CMD = "curl -fsSL https://github.com/AprileNunzio/VJ/releases/latest/download/install.sh | sudo VJ_FORCE=1 bash";
 
 export class VjUpdatesPage extends LitElement {
   static override properties = {
     current: { state: true },
-    latest: { state: true },
+    checkResult: { state: true },
     checking: { state: true },
     status: { state: true },
   };
@@ -72,14 +73,14 @@ export class VjUpdatesPage extends LitElement {
   `;
 
   declare current: SystemInfo | undefined;
-  declare latest: ReleaseInfo | undefined;
+  declare checkResult: UpdateCheckView | undefined;
   declare checking: boolean;
   declare status: string;
 
   constructor() {
     super();
     this.current = undefined;
-    this.latest = undefined;
+    this.checkResult = undefined;
     this.checking = false;
     this.status = "";
   }
@@ -99,38 +100,35 @@ export class VjUpdatesPage extends LitElement {
 
   async #check(): Promise<void> {
     this.checking = true;
-    this.status = "Controllo aggiornamenti in corso...";
+    this.status = "Controllo aggiornamenti tramite il motore...";
     try {
-      await this.#loadCurrent();
-      const response = await fetch(RELEASE_URL, { headers: { Accept: "application/vnd.github+json" } });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const release = (await response.json()) as ReleaseInfo;
-      this.latest = release;
-      const dateLabel = release.published_at ? new Date(release.published_at).toLocaleString("it-IT") : "";
+      const result = await apiJson<UpdateCheckView>("/updates/check");
+      this.checkResult = result;
+      const dateLabel = result.publishedAt ? new Date(result.publishedAt).toLocaleString("it-IT") : "";
       this.status = dateLabel
-        ? `Ultima release pubblicata: ${release.tag_name} (${dateLabel}).`
-        : `Ultima release pubblicata: ${release.tag_name}.`;
+        ? `Ultima release disponibile: ${result.latestTag} (${dateLabel}).`
+        : `Ultima release disponibile: ${result.latestTag}.`;
     } catch (cause) {
-      this.status = `Impossibile verificare ora: ${errorChannel.report(cause).message}`;
+      this.status = `Impossibile verificare ora dal server: ${errorChannel.report(cause).message}`;
     } finally {
       this.checking = false;
     }
   }
 
   override render() {
-    const installed = this.current?.version ?? "—";
-    const remoteTag = this.latest?.tag_name;
-    const isDifferent = Boolean(remoteTag && this.current?.version && !remoteTag.includes(this.current.version));
+    const installed = this.checkResult?.currentVersion ?? this.current?.version ?? "—";
+    const remoteTag = this.checkResult?.latestTag;
+    const hasUpdate = this.checkResult?.updateAvailable ?? false;
     return html`<vj-card>
         <div class="body">
           <div class="row">
             <div>
               <strong>Versione installata: ${installed}</strong>
-              <p class="meta">Auto-aggiornamento automatico attivo ogni 6 ore tramite timer di sistema.</p>
+              <p class="meta">Auto-aggiornamento automatico attivo ogni 6 ore con rollback di sicurezza e pulizia cache.</p>
             </div>
             ${remoteTag
-              ? html`<span class="badge" data-state=${isDifferent ? "update" : "ok"}>
-                  ${isDifferent ? `Disponibile: ${remoteTag}` : "Aggiornato"}
+              ? html`<span class="badge" data-state=${hasUpdate ? "update" : "ok"}>
+                  ${hasUpdate ? `Disponibile: ${remoteTag}` : "Aggiornato"}
                 </span>`
               : ""}
           </div>

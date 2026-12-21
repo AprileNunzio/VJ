@@ -267,6 +267,36 @@ pub const ENDPOINTS: &[Endpoint] = &[
         "read",
         "Live node diagnostics: memory RSS, CPU temperature, mesh hash, discovered peers",
     ),
+    endpoint(
+        "GET",
+        "/updates/check",
+        "read",
+        "Check latest GitHub release server-side without browser CORS/CSP issues",
+    ),
+    endpoint(
+        "POST",
+        "/dmx/{id}/merge",
+        "control",
+        "Merge multiple DMX sources with priority and HTP/LTP mode plus emergency blackout",
+    ),
+    endpoint(
+        "GET",
+        "/mesh/pairing-info",
+        "read",
+        "Local node ID, real SHA-256 TLS fingerprint, and 6-digit verification code",
+    ),
+    endpoint(
+        "GET",
+        "/mesh/media-index",
+        "read",
+        "List local media files available for P2P mesh sync",
+    ),
+    endpoint(
+        "POST",
+        "/mesh/trigger",
+        "control",
+        "Schedule a synchronized multi-node scene trigger with executeAtMs",
+    ),
 ];
 
 pub async fn list(Extension(principal): Extension<Principal>) -> ControlResult<Json<&'static [Endpoint]>> {

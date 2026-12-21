@@ -8,8 +8,10 @@ import "../../design-system/components/text-field/vj-text-field.ts";
 import {
   type DiscoveredPeer,
   type MeshStateSummary,
+  type PairingInfo,
   acceptDiscoveredPeer,
   getMeshState,
+  getPairingInfo,
   listDiscoveredPeers,
   rejectDiscoveredPeer,
   setMeshBlackout,
@@ -28,6 +30,7 @@ export class VjSyncPage extends LitElement {
   static override properties = {
     peers: { state: true },
     mesh: { state: true },
+    pairing: { state: true },
     status: { state: true },
     busy: { state: true },
   };
@@ -85,6 +88,7 @@ export class VjSyncPage extends LitElement {
 
   declare peers: readonly DiscoveredPeer[];
   declare mesh: MeshStateSummary | undefined;
+  declare pairing: PairingInfo | undefined;
   declare status: string;
   declare busy: boolean;
   #timer: number | undefined;
@@ -94,6 +98,7 @@ export class VjSyncPage extends LitElement {
     super();
     this.peers = [];
     this.mesh = undefined;
+    this.pairing = undefined;
     this.status = "";
     this.busy = false;
   }
@@ -111,9 +116,14 @@ export class VjSyncPage extends LitElement {
 
   async #refresh(): Promise<void> {
     try {
-      const [peers, mesh] = await Promise.all([listDiscoveredPeers(), getMeshState()]);
+      const [peers, mesh, pairing] = await Promise.all([
+        listDiscoveredPeers(),
+        getMeshState(),
+        getPairingInfo().catch(() => undefined),
+      ]);
       this.peers = peers;
       this.mesh = mesh;
+      this.pairing = pairing;
     } catch (cause) {
       this.status = errorChannel.report(cause).message;
     }
@@ -210,6 +220,9 @@ export class VjSyncPage extends LitElement {
             <div class="meta">
               <strong>Registro condiviso (Mesh)</strong>
               <span>Operazioni: ${this.mesh?.entryCount ?? 0} · Hash: <code>${this.mesh?.headHash ?? "genesis"}</code></span>
+              ${this.pairing
+                ? html`<span>Codice pairing questo nodo: <strong>${this.pairing.pairingCode}</strong> (<code>${this.pairing.nodeId}</code>)</span>`
+                : ""}
             </div>
             <div class="row">
               <vj-button variant="filled" ?disabled=${this.busy} @click=${() => void this.#syncNow()}>Sincronizza ora</vj-button>

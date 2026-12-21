@@ -113,6 +113,14 @@ export class VjCalibrationPage extends LitElement {
           ${this.#slider("Curva Edge Blend", p.edge.gamma, 1, 4, 0.05, (gamma) => void this.#apply({ ...p, edge: { ...p.edge, gamma } }))}
         </div>
       </vj-card>
+      <vj-card>
+        <div class="grid">
+          ${this.#slider("Colonne Wall (proiettori)", p.slice.cols, 1, 4, 1, (cols) => void this.#apply({ ...p, slice: { ...p.slice, cols: Math.round(cols), col: Math.min(p.slice.col, Math.round(cols) - 1) } }))}
+          ${this.#slider("Righe Wall (proiettori)", p.slice.rows, 1, 4, 1, (rows) => void this.#apply({ ...p, slice: { ...p.slice, rows: Math.round(rows), row: Math.min(p.slice.row, Math.round(rows) - 1) } }))}
+          ${this.#slider("Indice Colonna (0..N)", p.slice.col, 0, Math.max(0, p.slice.cols - 1), 1, (col) => void this.#apply({ ...p, slice: { ...p.slice, col: Math.round(col) } }))}
+          ${this.#slider("Indice Riga (0..N)", p.slice.row, 0, Math.max(0, p.slice.rows - 1), 1, (row) => void this.#apply({ ...p, slice: { ...p.slice, row: Math.round(row) } }))}
+        </div>
+      </vj-card>
       <div class="row">
         <vj-button variant="outlined" @click=${() => void this.#apply(DEFAULT_OUTPUT_PREFS, "Valori predefiniti ripristinati.")}>
           Ripristina valori

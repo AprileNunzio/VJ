@@ -10,6 +10,7 @@ mod library;
 pub mod logs;
 mod mappings;
 pub mod mesh;
+mod mesh_p2p;
 mod mesh_peers;
 mod modules;
 mod nodes;
@@ -17,6 +18,7 @@ mod schedules;
 mod session;
 mod settings;
 mod tokens;
+mod updates;
 mod video;
 mod zones;
 
@@ -64,6 +66,8 @@ pub fn routes() -> Router<ControlState> {
         .route("/video/jobs/{id}/mixer", post(video::mixer_command))
         .route("/video/jobs/{id}/preview", get(video::mixer_preview))
         .route("/dmx/{id}/frame", post(dmx::frame))
+        .route("/dmx/{id}/merge", post(dmx::merge))
+        .route("/updates/check", get(updates::check))
         .route("/fixtures", get(fixtures::list))
         .route("/fixtures/profiles", get(fixtures::profiles))
         .route("/fixtures/surface", get(fixtures::surface))
@@ -114,4 +118,7 @@ pub fn routes() -> Router<ControlState> {
         .route("/mesh/discovered", get(mesh_peers::list_discovered))
         .route("/mesh/discovered/{id}/accept", post(mesh_peers::accept_peer))
         .route("/mesh/discovered/{id}/reject", post(mesh_peers::reject_peer))
+        .route("/mesh/pairing-info", get(mesh_p2p::pairing_info))
+        .route("/mesh/media-index", get(mesh_p2p::media_index))
+        .route("/mesh/trigger", post(mesh_p2p::trigger_scene))
 }
