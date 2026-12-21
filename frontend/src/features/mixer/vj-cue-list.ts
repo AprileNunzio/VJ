@@ -4,7 +4,17 @@ import "../../design-system/components/button/vj-button.ts";
 import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/switch/vj-switch.ts";
 import { ANIMATIONS, findAnimation } from "../animations/catalog.ts";
-import { ALL_NODES_ID, LOCAL_NODE_ID, type MixerTargetNode, ZONES_SOURCE_ID } from "./live-mixer.service.ts";
+import { type LibraryItem } from "../library/library.service.ts";
+import { displayTitle } from "../library/media-url.ts";
+import {
+  ALL_NODES_ID,
+  LOCAL_NODE_ID,
+  type MixerTargetNode,
+  ZONES_SOURCE_ID,
+  isMediaSource,
+  mediaSourceId,
+  mediaSourceName,
+} from "./live-mixer.service.ts";
 import { rundownStyles } from "./rundown-styles.ts";
 import {
   type CueItem,
@@ -29,11 +39,20 @@ const MODE_LABELS: Readonly<Record<CueTriggerMode, string>> = {
   clock: "Orario preciso",
 };
 
-const sourceName = (id: string): string => (id === ZONES_SOURCE_ID ? "Zone Palco" : (findAnimation(id)?.name ?? id));
+const sourceName = (id: string, media: readonly LibraryItem[] = []): string => {
+  if (id === ZONES_SOURCE_ID) return "Zone Palco";
+  if (isMediaSource(id)) {
+    const name = mediaSourceName(id);
+    const found = media.find((m) => m.name === name);
+    return displayTitle(found?.title ?? "", name);
+  }
+  return findAnimation(id)?.name ?? id;
+};
 
 export class VjCueList extends LitElement {
   static override properties = {
     nodes: { attribute: false },
+    media: { attribute: false },
     rundown: { state: true },
     currentIndex: { state: true },
     playing: { state: true },
@@ -55,6 +74,7 @@ export class VjCueList extends LitElement {
   static override styles = rundownStyles;
 
   declare nodes: readonly MixerTargetNode[];
+  declare media: readonly LibraryItem[];
   declare rundown: ShowRundown;
   declare currentIndex: number;
   declare playing: boolean;
@@ -81,6 +101,7 @@ export class VjCueList extends LitElement {
       { id: LOCAL_NODE_ID, name: "Questo nodo" },
       { id: ALL_NODES_ID, name: "Tutti i nodi (sync)" },
     ];
+    this.media = [];
     this.rundown = DEFAULT_RUNDOWN;
     this.currentIndex = -1;
     this.playing = false;
@@ -379,7 +400,12 @@ export class VjCueList extends LitElement {
           <label class="field">Contenuto
             <select .value=${this.newSource} @change=${(e: Event) => (this.newSource = (e.target as HTMLSelectElement).value)}>
               <option value=${ZONES_SOURCE_ID}>Zone Palco</option>
-              ${ANIMATIONS.map((anim) => html`<option value=${anim.id}>${anim.name}</option>`)}
+              <optgroup label="Animazioni Cinema">
+                ${ANIMATIONS.map((anim) => html`<option value=${anim.id}>${anim.name}</option>`)}
+              </optgroup>
+              ${this.media.length
+                ? html`<optgroup label="Foto & Video caricati">${this.media.map((m) => html`<option value=${mediaSourceId(m.name)}>${displayTitle(m.title, m.name)}</option>`)}</optgroup>`
+                : ""}
             </select>
           </label>
           <label class="field">Modalità trigger
@@ -440,8 +466,8 @@ export class VjCueList extends LitElement {
                       ${cue.triggerMode === "clock"
                         ? html`<span class="time-chip">${cue.scheduledDate ? `${cue.scheduledDate} ` : ""}${cue.scheduledTime}</span>`
                         : html`<span class="time-chip">${cue.triggerMode === "follow" ? `AUTO ${cue.seconds}s` : "MANUALE"}</span>`}
-                      <strong>${idx + 1}. ${cue.label || sourceName(cue.sourceId)}</strong>
-                      <span>→ ${cue.blackout ? "BLACKOUT" : sourceName(cue.sourceId)} · ${targetName}</span>
+                      <strong>${idx + 1}. ${cue.label || sourceName(cue.sourceId, this.media)}</strong>
+                      <span>→ ${cue.blackout ? "BLACKOUT" : sourceName(cue.sourceId, this.media)} · ${targetName}</span>
                       ${hasConflict ? html`<span style="color:#f59e0b;font-weight:700">⚠ stesso orario</span>` : ""}
                     </div>
                     <div class="row">

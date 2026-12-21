@@ -1,12 +1,27 @@
 import { AppError } from "../../core/errors/app-error.ts";
 import { apiFetch, apiJson } from "../../core/ipc/http-bridge.ts";
+import { MEDIA_ENTRY, type PlaylistEntry } from "../animations/show/model.ts";
 import { listNodes } from "../nodes/nodes.service.ts";
 
 export const ZONES_SOURCE_ID = "zones";
+export const MEDIA_SOURCE_PREFIX = "media:";
 export const LIVE_MIXER_KEY = "live-mixer";
 export const LOCAL_NODE_ID = "local";
 export const ALL_NODES_ID = "all";
 export const ALL_DEVICES_ID = "all";
+
+export const isMediaSource = (id: string): boolean => id.startsWith(MEDIA_SOURCE_PREFIX);
+export const mediaSourceId = (name: string): string => `${MEDIA_SOURCE_PREFIX}${name}`;
+export const mediaSourceName = (id: string): string => id.slice(MEDIA_SOURCE_PREFIX.length);
+
+export const toPlaylistEntries = (id: string): readonly PlaylistEntry[] => {
+  if (!id || id === ZONES_SOURCE_ID) return [];
+  if (isMediaSource(id)) {
+    const name = mediaSourceName(id);
+    return name ? [{ animation: MEDIA_ENTRY, media: name, repeatMedia: true, seconds: 3600 }] : [];
+  }
+  return [{ animation: id, seconds: 3600 }];
+};
 
 export interface LiveMixerState {
   readonly programId: string;

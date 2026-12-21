@@ -5,6 +5,8 @@ import "../../design-system/components/card/vj-card.ts";
 import "../../design-system/components/page/vj-page.ts";
 import { ANIMATIONS, findAnimation } from "../animations/catalog.ts";
 import { ZonePlayer } from "../animations/engine/zone-player.ts";
+import { type LibraryItem, listItems } from "../library/library.service.ts";
+import { displayTitle } from "../library/media-url.ts";
 import { mixerPageStyles } from "./mixer-styles.ts";
 import {
   ALL_DEVICES_ID,
@@ -15,10 +17,14 @@ import {
   type MixerTargetDevice,
   type MixerTargetNode,
   ZONES_SOURCE_ID,
+  isMediaSource,
   listMixerDevices,
   listMixerNodes,
   loadLiveMixer,
+  mediaSourceId,
+  mediaSourceName,
   saveLiveMixer,
+  toPlaylistEntries,
 } from "./live-mixer.service.ts";
 import "./vj-bpm-bar.ts";
 import { type CueItem, type VjCueList } from "./vj-cue-list.ts";
@@ -34,8 +40,13 @@ const TRANSITIONS: readonly { readonly label: string; readonly ms: number }[] = 
   { label: "Dissolvenza 2 s", ms: 2000 },
 ];
 
-const sourceLabel = (id: string): string => {
+const sourceLabel = (id: string, media: readonly LibraryItem[] = []): string => {
   if (id === ZONES_SOURCE_ID) return "Zone Palco";
+  if (isMediaSource(id)) {
+    const name = mediaSourceName(id);
+    const found = media.find((m) => m.name === name);
+    return displayTitle(found?.title ?? "", name);
+  }
   return findAnimation(id)?.name ?? id;
 };
 
@@ -48,6 +59,7 @@ export class VjMixerPage extends LitElement {
     targetNode: { state: true },
     targetDevice: { state: true },
     logs: { state: true },
+    media: { state: true },
   };
 
   static override styles = mixerPageStyles;
@@ -59,6 +71,7 @@ export class VjMixerPage extends LitElement {
   declare targetNode: string;
   declare targetDevice: string;
   declare logs: readonly RegiaLogEntry[];
+  declare media: readonly LibraryItem[];
   #previewPlayer: ZonePlayer | undefined;
   #programPlayer: ZonePlayer | undefined;
   #lastPreview = "";
@@ -93,6 +106,7 @@ export class VjMixerPage extends LitElement {
     this.targetNode = LOCAL_NODE_ID;
     this.targetDevice = ALL_DEVICES_ID;
     this.logs = [];
+    this.media = [];
   }
 
   override firstUpdated(): void {
@@ -140,26 +154,26 @@ export class VjMixerPage extends LitElement {
   #syncPlayers(): void {
     if (this.#previewPlayer && this.mixer.previewId !== this.#lastPreview) {
       this.#lastPreview = this.mixer.previewId;
-      const entries = this.#lastPreview === ZONES_SOURCE_ID ? [] : [{ animation: this.#lastPreview, seconds: 3600 }];
-      this.#previewPlayer.configure({ entries, loop: "entry", audio: false });
+      this.#previewPlayer.configure({ entries: toPlaylistEntries(this.#lastPreview), loop: "entry", audio: false });
     }
     if (this.#programPlayer && this.mixer.programId !== this.#lastProgram) {
       this.#lastProgram = this.mixer.programId;
-      const entries = this.#lastProgram === ZONES_SOURCE_ID ? [] : [{ animation: this.#lastProgram, seconds: 3600 }];
-      this.#programPlayer.configure({ entries, loop: "entry", audio: false });
+      this.#programPlayer.configure({ entries: toPlaylistEntries(this.#lastProgram), loop: "entry", audio: false });
     }
   }
 
   async #load(): Promise<void> {
     try {
-      const [nodes, devices, mixer] = await Promise.all([
+      const [nodes, devices, mixer, media] = await Promise.all([
         listMixerNodes(),
         listMixerDevices(this.targetNode),
         loadLiveMixer(this.targetNode),
+        listItems().catch(() => [] as LibraryItem[]),
       ]);
       this.nodes = nodes;
       this.devices = devices;
       this.mixer = mixer;
+      this.media = media;
       this.targetDevice = mixer.targetDeviceId ?? ALL_DEVICES_ID;
       this.#syncPlayers();
     } catch (cause) {
@@ -282,7 +296,7 @@ export class VjMixerPage extends LitElement {
         <div class="monitor-wrap">
           <div class="monitor-label">
             <span class="badge" data-role="preview">ANTEPRIMA</span>
-            <span>${sourceLabel(this.mixer.previewId)}</span>
+            <span>${sourceLabel(this.mixer.previewId, this.media)}</span>
           </div>
           <div class="screen" data-role="preview">
             <canvas id="preview-canvas"></canvas>
@@ -292,7 +306,7 @@ export class VjMixerPage extends LitElement {
         <div class="monitor-wrap">
           <div class="monitor-label">
             <span class="badge" data-role="program">PROGRAMMA</span>
-            <span>${this.mixer.blackout ? "BLACKOUT" : sourceLabel(this.mixer.programId)}</span>
+            <span>${this.mixer.blackout ? "BLACKOUT" : sourceLabel(this.mixer.programId, this.media)}</span>
           </div>
           <div class="screen" data-role="program">
             <canvas id="program-canvas"></canvas>
@@ -339,9 +353,16 @@ export class VjMixerPage extends LitElement {
       <div class="tiles" role="group" aria-label="Sorgenti mixer">
         ${this.#renderTile(ZONES_SOURCE_ID, "Zone Palco")}
         ${ANIMATIONS.map((anim) => this.#renderTile(anim.id, anim.name))}
+        ${this.media.map((item) =>
+          this.#renderTile(
+            mediaSourceId(item.name),
+            `${item.kind === "video" ? "🎬 " : "🖼 "}${displayTitle(item.title, item.name)}`,
+          ),
+        )}
       </div>
       <vj-cue-list
         .nodes=${this.nodes}
+        .media=${this.media}
         @cuetrigger=${(e: CustomEvent<CueItem>) => {
           const cue = e.detail;
           const nextNode = cue.targetNode || this.targetNode;
@@ -357,7 +378,7 @@ export class VjMixerPage extends LitElement {
           };
           this.mixer = state;
           this.#syncPlayers();
-          const msg = `Cue: ${cue.label || sourceLabel(cue.sourceId)} → ${this.#nodeName(nextNode)}.`;
+          const msg = `Cue: ${cue.label || sourceLabel(cue.sourceId, this.media)} → ${this.#nodeName(nextNode)}.`;
           this.#pushLog(msg);
           void saveLiveMixer(state, nextNode)
             .then(() => {

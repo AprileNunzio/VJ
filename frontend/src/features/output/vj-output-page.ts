@@ -7,7 +7,7 @@ import type { ContentFit, ShowState, ZoneMapping } from "../animations/show/mode
 import { showStore } from "../animations/show/store.ts";
 import { ZONE_COMMAND_EVENT, type ZoneCommandDetail } from "../animations/show/sync.ts";
 import { DEFAULT_CANVAS, type OutputResolution, loadOutputResolution } from "../devices/display.service.ts";
-import { LIVE_MIXER_KEY, type LiveMixerState, ZONES_SOURCE_ID, sanitizeMixerState } from "../mixer/live-mixer.service.ts";
+import { LIVE_MIXER_KEY, type LiveMixerState, ZONES_SOURCE_ID, sanitizeMixerState, toPlaylistEntries } from "../mixer/live-mixer.service.ts";
 import { drawCalibration } from "./calibration-overlay.ts";
 import { DEFAULT_OUTPUT_PREFS, OUTPUT_COLOR_KEY, type OutputColorPrefs, sanitizeOutputPrefs } from "./output-prefs.service.ts";
 import { type TestPatternKind, drawTestPattern } from "./test-patterns.ts";
@@ -233,7 +233,7 @@ export class VjOutputPage extends LitElement {
     }
     if (this.#lastOverrideId !== id) {
       this.#lastOverrideId = id;
-      this.#overridePlayer.configure({ entries: [{ animation: id, seconds: 3600 }], loop: "entry", audio: false });
+      this.#overridePlayer.configure({ entries: toPlaylistEntries(id), loop: "entry", audio: false });
     }
     return this.#overrideCanvas;
   }
@@ -252,7 +252,7 @@ export class VjOutputPage extends LitElement {
     }
     if (this.#lastFromId !== id) {
       this.#lastFromId = id;
-      this.#fromPlayer.configure({ entries: [{ animation: id, seconds: 3600 }], loop: "entry", audio: false });
+      this.#fromPlayer.configure({ entries: toPlaylistEntries(id), loop: "entry", audio: false });
     }
     return this.#fromCanvas;
   }
