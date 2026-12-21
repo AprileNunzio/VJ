@@ -10,7 +10,7 @@ mod library;
 pub mod logs;
 mod mappings;
 pub mod mesh;
-mod mesh_p2p;
+pub mod mesh_p2p;
 mod mesh_peers;
 mod modules;
 mod nodes;
@@ -121,6 +121,7 @@ pub fn routes() -> Router<ControlState> {
         .route("/mesh/discovered/{id}/reject", post(mesh_peers::reject_peer))
         .route("/mesh/pairing-info", get(mesh_p2p::pairing_info))
         .route("/mesh/media-index", get(mesh_p2p::media_index))
+        .route("/mesh/media-sync", post(mesh_p2p::sync_media_now))
         .route("/mesh/trigger", post(mesh_p2p::trigger_scene))
         .route("/wifi/status", get(wifi::status))
         .route("/wifi/scan", get(wifi::scan))

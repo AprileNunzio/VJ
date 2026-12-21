@@ -1,8 +1,12 @@
 import { AppError } from "../../core/errors/app-error.ts";
 import { apiFetch, apiJson } from "../../core/ipc/http-bridge.ts";
+import { listNodes } from "../nodes/nodes.service.ts";
 
 export const ZONES_SOURCE_ID = "zones";
 export const LIVE_MIXER_KEY = "live-mixer";
+export const LOCAL_NODE_ID = "local";
+export const ALL_NODES_ID = "all";
+export const ALL_DEVICES_ID = "all";
 
 export interface LiveMixerState {
   readonly programId: string;
@@ -11,6 +15,17 @@ export interface LiveMixerState {
   readonly transitionMs: number;
   readonly takeAt: number;
   readonly blackout: boolean;
+  readonly targetDeviceId?: string;
+}
+
+export interface MixerTargetDevice {
+  readonly id: string;
+  readonly label: string;
+}
+
+export interface MixerTargetNode {
+  readonly id: string;
+  readonly name: string;
 }
 
 export const DEFAULT_MIXER_STATE: LiveMixerState = {
@@ -20,6 +35,7 @@ export const DEFAULT_MIXER_STATE: LiveMixerState = {
   transitionMs: 500,
   takeAt: 0,
   blackout: false,
+  targetDeviceId: ALL_DEVICES_ID,
 };
 
 const isString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
@@ -36,12 +52,75 @@ export const sanitizeMixerState = (value: unknown): LiveMixerState => {
     transitionMs,
     takeAt: isNumber(raw["takeAt"]) ? raw["takeAt"] : 0,
     blackout: raw["blackout"] === true,
+    targetDeviceId: isString(raw["targetDeviceId"]) ? raw["targetDeviceId"] : ALL_DEVICES_ID,
   };
 };
 
-export const loadLiveMixer = async (): Promise<LiveMixerState> => {
+const nodePath = (nodeId: string, suffix: string): string =>
+  nodeId === LOCAL_NODE_ID ? suffix : `/nodes/${encodeURIComponent(nodeId)}/proxy${suffix}`;
+
+export const listMixerNodes = async (): Promise<MixerTargetNode[]> => {
+  const nodes: MixerTargetNode[] = [
+    { id: LOCAL_NODE_ID, name: "Questo nodo" },
+    { id: ALL_NODES_ID, name: "Tutti i nodi (sync)" },
+  ];
   try {
-    const raw = await apiJson<unknown>(`/settings/${LIVE_MIXER_KEY}`);
+    const remotes = await listNodes();
+    for (const remote of remotes) {
+      nodes.push({ id: remote.id, name: remote.name });
+    }
+  } catch {
+    return nodes;
+  }
+  return nodes;
+};
+
+interface RawDisplay {
+  readonly id?: unknown;
+  readonly name?: unknown;
+  readonly connector?: unknown;
+  readonly width?: unknown;
+  readonly height?: unknown;
+}
+
+interface RawDevice {
+  readonly id?: unknown;
+  readonly name?: unknown;
+  readonly kind?: unknown;
+}
+
+export const listMixerDevices = async (nodeId: string): Promise<MixerTargetDevice[]> => {
+  const list: MixerTargetDevice[] = [{ id: ALL_DEVICES_ID, label: "Tutte le uscite del nodo" }];
+  if (nodeId === ALL_NODES_ID) return list;
+  try {
+    const displays = await apiJson<RawDisplay[]>(nodePath(nodeId, "/displays"));
+    for (const item of displays) {
+      const id = isString(item.id) ? item.id : isString(item.connector) ? item.connector : "";
+      if (!id) continue;
+      const base = isString(item.name) ? item.name : id;
+      const res = isNumber(item.width) && isNumber(item.height) ? ` · ${item.width}×${item.height}` : "";
+      list.push({ id: `display:${id}`, label: `Schermo ${base}${res}` });
+    }
+  } catch {
+    void 0;
+  }
+  try {
+    const devices = await apiJson<RawDevice[]>(nodePath(nodeId, "/devices"));
+    for (const dev of devices) {
+      if (!isString(dev.id) || dev.kind === "node") continue;
+      const label = isString(dev.name) ? dev.name : dev.id;
+      list.push({ id: `device:${dev.id}`, label: `${label}${isString(dev.kind) ? ` (${dev.kind})` : ""}` });
+    }
+  } catch {
+    void 0;
+  }
+  return list;
+};
+
+export const loadLiveMixer = async (nodeId = LOCAL_NODE_ID): Promise<LiveMixerState> => {
+  const target = nodeId === ALL_NODES_ID ? LOCAL_NODE_ID : nodeId;
+  try {
+    const raw = await apiJson<unknown>(nodePath(target, `/settings/${LIVE_MIXER_KEY}`));
     return sanitizeMixerState(raw);
   } catch (cause) {
     if (AppError.from(cause).code === "not_found") return DEFAULT_MIXER_STATE;
@@ -49,10 +128,16 @@ export const loadLiveMixer = async (): Promise<LiveMixerState> => {
   }
 };
 
-export const saveLiveMixer = async (state: LiveMixerState): Promise<LiveMixerState> => {
-  await apiFetch(`/settings/${LIVE_MIXER_KEY}`, {
-    method: "PUT",
-    body: JSON.stringify(state),
-  });
+export const saveLiveMixer = async (state: LiveMixerState, nodeId = LOCAL_NODE_ID): Promise<LiveMixerState> => {
+  const body = JSON.stringify(state);
+  if (nodeId === ALL_NODES_ID) {
+    const nodes = await listMixerNodes();
+    const targets = nodes.filter((n) => n.id !== ALL_NODES_ID);
+    await Promise.allSettled(
+      targets.map((target) => apiFetch(nodePath(target.id, `/settings/${LIVE_MIXER_KEY}`), { method: "PUT", body })),
+    );
+    return state;
+  }
+  await apiFetch(nodePath(nodeId, `/settings/${LIVE_MIXER_KEY}`), { method: "PUT", body });
   return state;
 };

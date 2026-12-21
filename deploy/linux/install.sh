@@ -113,10 +113,10 @@ install_runtime_libraries() {
 
 install_video_stack() {
   [[ "${VJ_SKIP_VIDEO:-0}" == "1" ]] && return 0
-  apt-get update -qq && apt-get install -y -qq gstreamer1.0-tools gstreamer1.0-plugins-base \
+  apt-get update -qq && apt-get install -y -qq ffmpeg gstreamer1.0-tools gstreamer1.0-plugins-base \
     gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
     python3-gi gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 \
-    || printf 'avviso: GStreamer non installato, uscite video non disponibili\n' >&2
+    || printf 'avviso: GStreamer/ffmpeg non installato, uscite video non disponibili\n' >&2
   apt-get install -y -qq gstreamer1.0-plugins-rs >/dev/null 2>&1 \
     || printf 'avviso: plugin GStreamer Rust (WebRTC WHIP, NDI) non disponibile in questa Debian\n' >&2
   printf 'NDI: installa il runtime NDI e il plugin gst-plugin-ndi accettando la licenza di NDI, poi riavvia vj-headless\n'

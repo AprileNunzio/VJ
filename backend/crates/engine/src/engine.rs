@@ -1,5 +1,8 @@
 use crate::config::EngineConfig;
-use crate::{autoconnect, executor, lighting, matter, mesh_discovery, mesh_sync, watchdog, wifi_failover};
+use crate::{
+    autoconnect, executor, lighting, matter, mesh_discovery, mesh_media_sync, mesh_sync, watchdog,
+    wifi_failover,
+};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -149,11 +152,10 @@ async fn finish(name: &str, task: JoinHandle<()>) {
     }
 }
 
-async fn finish_mesh_tasks(tasks: (JoinHandle<()>, JoinHandle<()>, JoinHandle<()>, JoinHandle<()>)) {
-    finish("mesh_discovery", tasks.0).await;
-    finish("mesh_sync", tasks.1).await;
-    finish("watchdog", tasks.2).await;
-    finish("wifi_failover", tasks.3).await;
+async fn finish_mesh_tasks(tasks: Vec<(&'static str, JoinHandle<()>)>) {
+    for (name, task) in tasks {
+        finish(name, task).await;
+    }
 }
 
 async fn wait_for_stop(mut stopped: watch::Receiver<bool>) {
@@ -166,14 +168,34 @@ fn spawn_mesh_tasks(
     state: ControlState,
     control_port: u16,
     stopped: watch::Receiver<bool>,
-) -> (JoinHandle<()>, JoinHandle<()>, JoinHandle<()>, JoinHandle<()>) {
-    let discovering = tokio::spawn(mesh_discovery::run(
-        state.clone(),
-        control_port,
-        wait_for_stop(stopped.clone()),
-    ));
-    let syncing = tokio::spawn(mesh_sync::run(state.clone(), wait_for_stop(stopped.clone())));
-    let watching = tokio::spawn(watchdog::run(state.clone(), wait_for_stop(stopped.clone())));
-    let failing_over = tokio::spawn(wifi_failover::run(state, wait_for_stop(stopped)));
-    (discovering, syncing, watching, failing_over)
+) -> Vec<(&'static str, JoinHandle<()>)> {
+    vec![
+        (
+            "mesh_discovery",
+            tokio::spawn(mesh_discovery::run(
+                state.clone(),
+                control_port,
+                wait_for_stop(stopped.clone()),
+            )),
+        ),
+        (
+            "mesh_sync",
+            tokio::spawn(mesh_sync::run(state.clone(), wait_for_stop(stopped.clone()))),
+        ),
+        (
+            "mesh_media_sync",
+            tokio::spawn(mesh_media_sync::run(
+                state.clone(),
+                wait_for_stop(stopped.clone()),
+            )),
+        ),
+        (
+            "watchdog",
+            tokio::spawn(watchdog::run(state.clone(), wait_for_stop(stopped.clone()))),
+        ),
+        (
+            "wifi_failover",
+            tokio::spawn(wifi_failover::run(state, wait_for_stop(stopped))),
+        ),
+    ]
 }

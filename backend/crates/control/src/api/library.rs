@@ -28,7 +28,49 @@ pub async fn items(
     Extension(principal): Extension<Principal>,
 ) -> ControlResult<Json<Vec<Item>>> {
     principal.require(Scope::Read)?;
-    Ok(Json(library(&state)?.items().await))
+    let mut list = match state.library.as_ref() {
+        Some(lib) => lib.items().await,
+        None => Vec::new(),
+    };
+    if let Some(video) = state.video.as_ref() {
+        let mut seen: std::collections::HashSet<String> = list.iter().map(|i| i.name.clone()).collect();
+        if let Ok(files) = video.media().list().await {
+            for file in files {
+                if seen.insert(file.name.clone()) {
+                    let kind = if is_image_name(&file.name) {
+                        "image"
+                    } else {
+                        "video"
+                    };
+                    let title = file
+                        .name
+                        .rsplit_once('.')
+                        .map_or(file.name.as_str(), |(stem, _)| stem)
+                        .replace(['-', '_'], " ");
+                    list.push(Item {
+                        name: file.name,
+                        title,
+                        author: "Utente".to_owned(),
+                        license: "Caricato (sync mesh)".to_owned(),
+                        source_url: String::new(),
+                        kind: kind.to_owned(),
+                        bytes: file.bytes,
+                    });
+                }
+            }
+        }
+    }
+    list.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(Json(list))
+}
+
+fn is_image_name(name: &str) -> bool {
+    matches!(
+        name.rsplit_once('.')
+            .map(|(_, ext)| ext.to_ascii_lowercase())
+            .as_deref(),
+        Some("png" | "jpg" | "jpeg" | "webp" | "svg")
+    )
 }
 
 pub async fn status(
@@ -56,7 +98,16 @@ pub async fn remove(
     Path(name): Path<String>,
 ) -> ControlResult<StatusCode> {
     principal.require(Scope::Control)?;
-    library(&state)?.remove(&name).await?;
+    let removed_from_library = match state.library.as_ref() {
+        Some(lib) => lib.remove(&name).await.is_ok(),
+        None => false,
+    };
+    if !removed_from_library {
+        let Some(video) = state.video.as_ref() else {
+            return Err(ControlError::NotFound);
+        };
+        video.media().remove(&name).await?;
+    }
     audit::record(&state, &principal, "library.remove", &name).await;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -2,7 +2,7 @@ import { mediaUrl } from "../../library/media-url.ts";
 import { errorChannel } from "../../../core/errors/error-channel.ts";
 import type { AnimationInstance } from "./types.ts";
 
-const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "webm", "mov", "mkv", "ogv"]);
+const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "webm", "mov", "mkv", "ogv", "avi", "ts"]);
 
 export interface MediaOptions {
   readonly name: string;

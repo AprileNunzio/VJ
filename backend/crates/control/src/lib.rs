@@ -9,6 +9,7 @@ pub mod hls;
 pub mod lights;
 pub mod logs;
 pub mod mcp;
+mod media_transcode;
 pub mod mesh_discovery;
 pub mod ops;
 pub mod server;
@@ -18,6 +19,7 @@ pub mod wifi;
 mod wifi_scan;
 
 pub use api::mesh::{PeerSyncOutcome, sync_all_peers};
+pub use api::mesh_p2p::{MediaSyncOutcome, sync_all_media};
 pub use config::ControlConfig;
 pub use error::{ControlError, ControlResult};
 pub use logs::{LogBuffer, LogLayer};

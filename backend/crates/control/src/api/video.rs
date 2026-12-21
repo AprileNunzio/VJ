@@ -50,6 +50,9 @@ pub async fn media_upload(
         }
     }
     upload.finish().await?;
+    if let Some(video) = state.video.as_ref() {
+        crate::media_transcode::spawn_if_needed(video.media().dir(), &name);
+    }
     audit::record(&state, &principal, "video.media.upload", &name).await;
     Ok(StatusCode::CREATED)
 }

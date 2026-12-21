@@ -6,6 +6,7 @@ pub mod lighting;
 mod logging;
 mod matter;
 mod mesh_discovery;
+mod mesh_media_sync;
 mod mesh_sync;
 mod watchdog;
 mod wifi_failover;

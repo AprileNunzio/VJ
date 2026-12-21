@@ -6,9 +6,16 @@ import "../../design-system/components/page/vj-page.ts";
 import { ANIMATIONS, findAnimation } from "../animations/catalog.ts";
 import { ZonePlayer } from "../animations/engine/zone-player.ts";
 import {
+  ALL_DEVICES_ID,
+  ALL_NODES_ID,
   DEFAULT_MIXER_STATE,
+  LOCAL_NODE_ID,
   type LiveMixerState,
+  type MixerTargetDevice,
+  type MixerTargetNode,
   ZONES_SOURCE_ID,
+  listMixerDevices,
+  listMixerNodes,
   loadLiveMixer,
   saveLiveMixer,
 } from "./live-mixer.service.ts";
@@ -32,6 +39,10 @@ export class VjMixerPage extends LitElement {
   static override properties = {
     mixer: { state: true },
     status: { state: true },
+    nodes: { state: true },
+    devices: { state: true },
+    targetNode: { state: true },
+    targetDevice: { state: true },
   };
 
   static override styles = css`
@@ -171,6 +182,10 @@ export class VjMixerPage extends LitElement {
 
   declare mixer: LiveMixerState;
   declare status: string;
+  declare nodes: readonly MixerTargetNode[];
+  declare devices: readonly MixerTargetDevice[];
+  declare targetNode: string;
+  declare targetDevice: string;
   #previewPlayer: ZonePlayer | undefined;
   #programPlayer: ZonePlayer | undefined;
   #lastPreview = "";
@@ -180,6 +195,10 @@ export class VjMixerPage extends LitElement {
     super();
     this.mixer = DEFAULT_MIXER_STATE;
     this.status = "";
+    this.nodes = [{ id: LOCAL_NODE_ID, name: "Questo nodo" }];
+    this.devices = [{ id: ALL_DEVICES_ID, label: "Tutte le uscite del nodo" }];
+    this.targetNode = LOCAL_NODE_ID;
+    this.targetDevice = ALL_DEVICES_ID;
   }
 
   override firstUpdated(): void {
@@ -219,18 +238,52 @@ export class VjMixerPage extends LitElement {
 
   async #load(): Promise<void> {
     try {
-      this.mixer = await loadLiveMixer();
+      const [nodes, devices, mixer] = await Promise.all([
+        listMixerNodes(),
+        listMixerDevices(this.targetNode),
+        loadLiveMixer(this.targetNode),
+      ]);
+      this.nodes = nodes;
+      this.devices = devices;
+      this.mixer = mixer;
+      this.targetDevice = mixer.targetDeviceId ?? ALL_DEVICES_ID;
       this.#syncPlayers();
     } catch (cause) {
       this.status = errorChannel.report(cause).message;
     }
   }
 
+  async #selectNode(nodeId: string): Promise<void> {
+    this.targetNode = nodeId;
+    this.devices = await listMixerDevices(nodeId);
+    const mixer = await loadLiveMixer(nodeId).catch(() => DEFAULT_MIXER_STATE);
+    this.mixer = mixer;
+    this.targetDevice = this.devices.some((d) => d.id === mixer.targetDeviceId)
+      ? (mixer.targetDeviceId ?? ALL_DEVICES_ID)
+      : ALL_DEVICES_ID;
+    this.#syncPlayers();
+    this.status = nodeId === ALL_NODES_ID ? "Regia sincronizzata su tutti i nodi." : `Regia su: ${this.#nodeName(nodeId)}.`;
+  }
+
+  #selectDevice(deviceId: string): void {
+    this.targetDevice = deviceId;
+    void this.#update({ ...this.mixer, targetDeviceId: deviceId }, `Dispositivo selezionato: ${this.#deviceName(deviceId)}.`);
+  }
+
+  #nodeName(id: string): string {
+    return this.nodes.find((n) => n.id === id)?.name ?? id;
+  }
+
+  #deviceName(id: string): string {
+    return this.devices.find((d) => d.id === id)?.label ?? id;
+  }
+
   async #update(next: LiveMixerState, message = ""): Promise<void> {
-    this.mixer = next;
+    const withTarget = { ...next, targetDeviceId: this.targetDevice };
+    this.mixer = withTarget;
     this.#syncPlayers();
     try {
-      await saveLiveMixer(next);
+      await saveLiveMixer(withTarget, this.targetNode);
       this.status = message;
     } catch (cause) {
       this.status = errorChannel.report(cause).message;
@@ -292,6 +345,22 @@ export class VjMixerPage extends LitElement {
 
   override render() {
     return html`<vj-page stack heading="Mixer live" subtitle="Regia collegata direttamente al proiettore HDMI: anteprima, programma e blackout istantaneo.">
+      <vj-card>
+        <div class="controls">
+          <label>Nodo
+            <select .value=${this.targetNode} @change=${(e: Event) => void this.#selectNode((e.target as HTMLSelectElement).value)}>
+              ${this.nodes.map((node) => html`<option value=${node.id} ?selected=${node.id === this.targetNode}>${node.name}</option>`)}
+            </select>
+          </label>
+          <label>Dispositivo / Uscita
+            <select .value=${this.targetDevice} @change=${(e: Event) => this.#selectDevice((e.target as HTMLSelectElement).value)}>
+              ${this.devices.map((dev) => html`<option value=${dev.id} ?selected=${dev.id === this.targetDevice}>${dev.label}</option>`)}
+            </select>
+          </label>
+          <vj-button variant="tonal" @click=${() => void this.#load()}>Aggiorna lista</vj-button>
+        </div>
+      </vj-card>
+
       <div class="monitors">
         <div class="monitor-wrap">
           <div class="monitor-label">

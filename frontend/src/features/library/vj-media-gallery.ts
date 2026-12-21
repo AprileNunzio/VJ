@@ -9,6 +9,7 @@ import { type LibraryItem, listItems, removeItem } from "./library.service.ts";
 import { displayTitle, forgetMedia, formatBytes } from "./media-url.ts";
 import { formStyles } from "../../design-system/components/form/form-styles.ts";
 import "./vj-media-thumb.ts";
+import "./vj-media-uploader.ts";
 
 export class VjMediaGallery extends LitElement {
   static override properties = {
@@ -139,11 +140,13 @@ export class VjMediaGallery extends LitElement {
   }
 
   override render() {
+    const uploader = html`<vj-media-uploader @uploaded=${() => void this.refresh()}></vj-media-uploader>`;
     if (!this.items.length) {
-      return html`<vj-empty-state headline="Nessuna immagine o video" supporting="Apri Aggiungi contenuti per scaricarne di liberi."></vj-empty-state>${this.status ? html`<p role="status">${this.status}</p>` : ""}`;
+      return html`${uploader}<vj-empty-state headline="Nessuna immagine o video" supporting="Carica un file da PC o smartphone qui sopra, oppure apri Aggiungi contenuti."></vj-empty-state>${this.status ? html`<p role="status">${this.status}</p>` : ""}`;
     }
     const current = this.items.find((item) => item.name === this.selected);
-    return html`${current ? this.#preview(current) : ""}
+    return html`${uploader}
+      ${current ? this.#preview(current) : ""}
       <div class="grid">
         ${this.items.map(
           (item) => html`<button class="tile" type="button" aria-pressed=${item.name === this.selected ? "true" : "false"} @click=${() => (this.selected = item.name)}>
