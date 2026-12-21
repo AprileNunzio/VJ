@@ -6,6 +6,7 @@ import type { ContentFit, ShowState, ZoneMapping } from "../animations/show/mode
 import { showStore } from "../animations/show/store.ts";
 import { ZONE_COMMAND_EVENT, type ZoneCommandDetail } from "../animations/show/sync.ts";
 import { DEFAULT_CANVAS, type OutputResolution, loadOutputResolution } from "../devices/display.service.ts";
+import { LIVE_MIXER_KEY, type LiveMixerState, ZONES_SOURCE_ID, sanitizeMixerState } from "../mixer/live-mixer.service.ts";
 import { drawCalibration } from "./calibration-overlay.ts";
 import { WarpRenderer, buildGeometry } from "./warp-renderer.ts";
 
@@ -78,6 +79,10 @@ export class VjOutputPage extends LitElement {
   #lastGuideAt = 0;
   #lastGuideChange = 0;
   #resolution: OutputResolution | null = null;
+  #mixer: LiveMixerState | undefined;
+  #overridePlayer: ZonePlayer | undefined;
+  #overrideCanvas: HTMLCanvasElement | undefined;
+  #lastOverrideId = "";
   #pollTimer: number | undefined;
   #unsubscribe: (() => void) | undefined;
 
@@ -117,6 +122,7 @@ export class VjOutputPage extends LitElement {
     window.clearInterval(this.#pollTimer);
     window.removeEventListener(ZONE_COMMAND_EVENT, this.#onCommand);
     this.#unsubscribe?.();
+    this.#overridePlayer?.dispose();
     this.#layers.forEach((layer) => layer.player.dispose());
     this.#layers.clear();
     super.disconnectedCallback();
@@ -162,11 +168,15 @@ export class VjOutputPage extends LitElement {
 
   async #pollGuides(): Promise<void> {
     try {
-      const [rawGuide, resolution] = await Promise.all([
-        apiJson<unknown>(`/settings/${GUIDE_KEY}`),
+      const [rawGuide, resolution, rawMixer] = await Promise.all([
+        apiJson<unknown>(`/settings/${GUIDE_KEY}`).catch(() => undefined),
         loadOutputResolution("local").catch(() => null),
+        apiJson<unknown>(`/settings/${LIVE_MIXER_KEY}`).catch(() => undefined),
       ]);
       this.#resolution = resolution;
+      if (rawMixer !== undefined) {
+        this.#mixer = sanitizeMixerState(rawMixer);
+      }
       const signal = parseGuideSignal(rawGuide);
       if (!signal) {
         this.#guides = false;
@@ -187,6 +197,25 @@ export class VjOutputPage extends LitElement {
     } catch {
       this.#guides = false;
     }
+  }
+
+  #ensureOverride(id: string, width: number, height: number): HTMLCanvasElement {
+    if (!this.#overrideCanvas || !this.#overridePlayer) {
+      const canvas = document.createElement("canvas");
+      const player = new ZonePlayer(canvas, () => undefined);
+      player.resize(width, height);
+      player.start();
+      this.#overrideCanvas = canvas;
+      this.#overridePlayer = player;
+    }
+    if (this.#overrideCanvas.width !== width || this.#overrideCanvas.height !== height) {
+      this.#overridePlayer.resize(width, height);
+    }
+    if (this.#lastOverrideId !== id) {
+      this.#lastOverrideId = id;
+      this.#overridePlayer.configure({ entries: [{ animation: id, seconds: 3600 }], loop: "entry", audio: false });
+    }
+    return this.#overrideCanvas;
   }
 
   #paint(stage: HTMLCanvasElement): void {
@@ -217,10 +246,24 @@ export class VjOutputPage extends LitElement {
       const g = overlay.getContext("2d");
       if (g) g.clearRect(0, 0, overlay.width, overlay.height);
     }
+    if (this.#mixer?.blackout) {
+      this.#renderer?.draw(width, height, []);
+      return;
+    }
     const scaleX = width / DEFAULT_CANVAS.width;
     const scaleY = height / DEFAULT_CANVAS.height;
     const targetW = Math.min(MAX_SOURCE_WIDTH, Math.max(DEFAULT_SOURCE_WIDTH, width));
     const targetH = Math.min(MAX_SOURCE_HEIGHT, Math.max(DEFAULT_SOURCE_HEIGHT, height));
+    if (this.#mixer && this.#mixer.programId !== ZONES_SOURCE_ID) {
+      const canvas = this.#ensureOverride(this.#mixer.programId, targetW, targetH);
+      this.#renderer?.draw(width, height, [
+        {
+          source: canvas,
+          geometry: buildGeometry({ kind: "rect" }, width, height, scaleX, scaleY, "cover", targetW / targetH),
+        },
+      ]);
+      return;
+    }
     const items = [...this.#layers.values()].map((layer) => {
       if (layer.sourceWidth !== targetW || layer.sourceHeight !== targetH) {
         layer.sourceWidth = targetW;
