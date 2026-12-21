@@ -1,5 +1,5 @@
 use crate::config::EngineConfig;
-use crate::{autoconnect, executor, lighting, matter};
+use crate::{autoconnect, executor, lighting, matter, mesh_sync};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -105,6 +105,8 @@ impl Engine {
             wait_for_stop(stopped.clone()),
         ));
 
+        let mesh_syncing = tokio::spawn(mesh_sync::run(state.clone(), wait_for_stop(stopped.clone())));
+
         let hls_directory = vj_video::hls_root(&config.control.state_dir.join("media"));
         tokio::fs::create_dir_all(&hls_directory)
             .await
@@ -126,6 +128,7 @@ impl Engine {
             tracing::debug!("all shutdown listeners already stopped");
         }
         finish("hls", hls).await;
+        finish("mesh_sync", mesh_syncing).await;
         finish("autoconnect", autoconnecting).await;
         finish("lighting", lighting).await;
         finish("scheduler", scheduling).await;

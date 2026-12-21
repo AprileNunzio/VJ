@@ -186,18 +186,14 @@ pub async fn blackout(
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PeerSyncOutcome {
-    node_id: String,
-    pulled: usize,
-    pushed: bool,
-    error: Option<String>,
+    pub node_id: String,
+    pub pulled: usize,
+    pub pushed: bool,
+    pub error: Option<String>,
 }
 
-pub async fn sync_peers(
-    State(state): State<ControlState>,
-    Extension(principal): Extension<Principal>,
-) -> ControlResult<Json<Vec<PeerSyncOutcome>>> {
-    principal.require(Scope::Control)?;
-    ensure_loaded(&state).await?;
+pub async fn sync_all_peers(state: &ControlState) -> ControlResult<Vec<PeerSyncOutcome>> {
+    ensure_loaded(state).await?;
     let peers: Vec<_> = state
         .database
         .list_devices()
@@ -208,7 +204,7 @@ pub async fn sync_peers(
     let mut outcomes = Vec::with_capacity(peers.len());
     for peer in peers {
         let node_id = peer.id.as_str().to_owned();
-        let outcome = sync_single_peer(&state, &peer.id).await;
+        let outcome = sync_single_peer(state, &peer.id).await;
         outcomes.push(PeerSyncOutcome {
             node_id,
             pulled: outcome.0,
@@ -216,7 +212,16 @@ pub async fn sync_peers(
             error: outcome.2,
         });
     }
-    let _ = persist(&state).await?;
+    let _ = persist(state).await?;
+    Ok(outcomes)
+}
+
+pub async fn sync_peers(
+    State(state): State<ControlState>,
+    Extension(principal): Extension<Principal>,
+) -> ControlResult<Json<Vec<PeerSyncOutcome>>> {
+    principal.require(Scope::Control)?;
+    let outcomes = sync_all_peers(&state).await?;
     audit::record(&state, &principal, "mesh.sync", &outcomes.len().to_string()).await;
     Ok(Json(outcomes))
 }

@@ -8,7 +8,7 @@ mod hardware;
 mod library;
 pub mod logs;
 mod mappings;
-mod mesh;
+pub mod mesh;
 mod modules;
 mod nodes;
 mod schedules;

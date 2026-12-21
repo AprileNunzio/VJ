@@ -5,6 +5,7 @@ mod executor;
 pub mod lighting;
 mod logging;
 mod matter;
+mod mesh_sync;
 
 pub use config::{DESKTOP_LOOPBACK_PORT, EngineConfig};
 pub use engine::Engine;

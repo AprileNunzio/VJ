@@ -14,6 +14,7 @@ pub mod server;
 pub mod state;
 pub mod tls;
 
+pub use api::mesh::{PeerSyncOutcome, sync_all_peers};
 pub use config::ControlConfig;
 pub use error::{ControlError, ControlResult};
 pub use logs::{LogBuffer, LogLayer};
