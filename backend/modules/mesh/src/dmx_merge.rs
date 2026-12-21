@@ -24,10 +24,7 @@ pub fn merge_universe(
         return Ok(output);
     }
     let max_priority = sources.iter().map(|s| s.priority).max().unwrap_or(0);
-    let mut active: Vec<&DmxSourceFrame> = sources
-        .iter()
-        .filter(|s| s.priority == max_priority)
-        .collect();
+    let mut active: Vec<&DmxSourceFrame> = sources.iter().filter(|s| s.priority == max_priority).collect();
     for frame in &active {
         if frame.data.len() > DMX_UNIVERSE_LEN {
             return Err(MeshError::InvalidUniverseSize(frame.data.len()));

@@ -93,9 +93,7 @@ impl ControlState {
             logs: crate::logs::LogBuffer::global(),
             usb_dmx: Arc::default(),
             desk: Arc::default(),
-            mesh: Arc::new(tokio::sync::RwLock::new(vj_mesh::Ledger::new(
-                local_node_id(),
-            ))),
+            mesh: Arc::new(tokio::sync::RwLock::new(vj_mesh::Ledger::new(local_node_id()))),
         }
     }
 }

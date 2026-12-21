@@ -10,6 +10,6 @@ pub use error::{MeshError, MeshResult};
 pub use ledger::{Ledger, LedgerEntry, MeshOp, MeshState};
 pub use model::{
     BlendMode, EdgeBlend, EffectNode, FixturePatch, Layer, LayerSource, LightPatch, LightProtocol,
-    MappingProfile, MergeMode, PeerStatus, Point2D, Scene, SceneTarget, Surface, Transition,
-    TransitionKind, UniversePatch, WarpGeometry, elect_coordinator,
+    MappingProfile, MergeMode, PeerStatus, Point2D, Scene, SceneTarget, Surface, Transition, TransitionKind,
+    UniversePatch, WarpGeometry, elect_coordinator,
 };

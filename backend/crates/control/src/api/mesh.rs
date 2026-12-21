@@ -30,8 +30,8 @@ async fn ensure_loaded(state: &ControlState) -> ControlResult<()> {
     let Some(raw) = state.database.get_setting(&key).await? else {
         return Ok(());
     };
-    let entries: Vec<LedgerEntry> = serde_json::from_value(raw)
-        .map_err(|_| ControlError::BadRequest("invalid stored mesh ledger"))?;
+    let entries: Vec<LedgerEntry> =
+        serde_json::from_value(raw).map_err(|_| ControlError::BadRequest("invalid stored mesh ledger"))?;
     let mut ledger = state.mesh.write().await;
     if ledger.entries().is_empty() {
         let _ = ledger.merge_remote(&entries, now_ms())?;
@@ -114,7 +114,11 @@ pub async fn append_op(
 ) -> ControlResult<Json<serde_json::Value>> {
     principal.require(Scope::Control)?;
     ensure_loaded(&state).await?;
-    let entry = state.mesh.write().await.append(request.id, now_ms(), request.op)?;
+    let entry = state
+        .mesh
+        .write()
+        .await
+        .append(request.id, now_ms(), request.op)?;
     let head_hash = persist(&state).await?;
     state.events.publish(KernelEvent::MeshChanged {
         head_hash: head_hash.clone(),
@@ -166,11 +170,13 @@ pub async fn blackout(
     ensure_loaded(&state).await?;
     let ts = now_ms();
     let id = format!("blackout-{ts}");
-    let entry = state
-        .mesh
-        .write()
-        .await
-        .append(id, ts, MeshOp::EmergencyBlackout { active: request.active })?;
+    let entry = state.mesh.write().await.append(
+        id,
+        ts,
+        MeshOp::EmergencyBlackout {
+            active: request.active,
+        },
+    )?;
     let head_hash = persist(&state).await?;
     state.events.publish(KernelEvent::MeshChanged {
         head_hash: head_hash.clone(),

@@ -1,7 +1,7 @@
 use vj_mesh::{
-    DMX_UNIVERSE_LEN, DmxSourceFrame, EdgeBlend, Ledger, MappingProfile, MergeMode, MeshError,
-    MeshOp, PeerStatus, Point2D, Scene, Surface, Transition, TransitionKind, WarpGeometry,
-    elect_coordinator, merge_universe,
+    DMX_UNIVERSE_LEN, DmxSourceFrame, EdgeBlend, Ledger, MappingProfile, MergeMode, MeshError, MeshOp,
+    PeerStatus, Point2D, Scene, Surface, Transition, TransitionKind, WarpGeometry, elect_coordinator,
+    merge_universe,
 };
 
 fn sample_scene(id: &str, name: &str) -> Scene {
@@ -96,16 +96,8 @@ fn ledger_merges_divergent_peers_with_hlc_lww() -> Result<(), MeshError> {
     assert_eq!(node_a.merge_remote(&b_entries, 1600)?, 1);
     assert_eq!(node_b.merge_remote(&a_entries, 1600)?, 1);
 
-    let name_a = node_a
-        .state()
-        .scenes
-        .get("sc-1")
-        .map(|(_, s)| s.name.as_str());
-    let name_b = node_b
-        .state()
-        .scenes
-        .get("sc-1")
-        .map(|(_, s)| s.name.as_str());
+    let name_a = node_a.state().scenes.get("sc-1").map(|(_, s)| s.name.as_str());
+    let name_b = node_b.state().scenes.get("sc-1").map(|(_, s)| s.name.as_str());
     assert_eq!(name_a, Some("Nuovo"));
     assert_eq!(name_b, Some("Nuovo"));
     Ok(())

@@ -33,18 +33,15 @@ impl LedgerEntry {
         author_node: &str,
         op: &MeshOp,
     ) -> MeshResult<String> {
-        let encoded =
-            serde_json::to_vec(&(id, prev_hash, hlc, author_node, op)).map_err(|err| {
-                MeshError::Serialization(err.to_string())
-            })?;
+        let encoded = serde_json::to_vec(&(id, prev_hash, hlc, author_node, op))
+            .map_err(|err| MeshError::Serialization(err.to_string()))?;
         let mut hasher = Sha256::new();
         hasher.update(encoded);
         Ok(hex_encode(&hasher.finalize()))
     }
 
     pub fn verify_hash(&self) -> MeshResult<()> {
-        let expected =
-            Self::compute_hash(&self.id, &self.prev_hash, &self.hlc, &self.author_node, &self.op)?;
+        let expected = Self::compute_hash(&self.id, &self.prev_hash, &self.hlc, &self.author_node, &self.op)?;
         if self.hash != expected {
             return Err(MeshError::HashMismatch(self.id.clone()));
         }
@@ -64,20 +61,14 @@ impl MeshState {
     pub fn apply(&mut self, entry: &LedgerEntry) {
         match &entry.op {
             MeshOp::UpsertScene(scene) => {
-                let replace = self
-                    .scenes
-                    .get(&scene.id)
-                    .is_none_or(|(hlc, _)| entry.hlc > *hlc);
+                let replace = self.scenes.get(&scene.id).is_none_or(|(hlc, _)| entry.hlc > *hlc);
                 if replace {
                     self.scenes
                         .insert(scene.id.clone(), (entry.hlc.clone(), (**scene).clone()));
                 }
             }
             MeshOp::DeleteScene { scene_id } => {
-                let remove = self
-                    .scenes
-                    .get(scene_id)
-                    .is_none_or(|(hlc, _)| entry.hlc > *hlc);
+                let remove = self.scenes.get(scene_id).is_none_or(|(hlc, _)| entry.hlc > *hlc);
                 if remove {
                     self.scenes.remove(scene_id);
                 }
@@ -93,19 +84,13 @@ impl MeshState {
                 }
             }
             MeshOp::UpsertLightPatch(patch) => {
-                let replace = self
-                    .light_patch
-                    .as_ref()
-                    .is_none_or(|(hlc, _)| entry.hlc > *hlc);
+                let replace = self.light_patch.as_ref().is_none_or(|(hlc, _)| entry.hlc > *hlc);
                 if replace {
                     self.light_patch = Some((entry.hlc.clone(), (**patch).clone()));
                 }
             }
             MeshOp::EmergencyBlackout { active } => {
-                let replace = self
-                    .blackout
-                    .as_ref()
-                    .is_none_or(|(hlc, _)| entry.hlc > *hlc);
+                let replace = self.blackout.as_ref().is_none_or(|(hlc, _)| entry.hlc > *hlc);
                 if replace {
                     self.blackout = Some((entry.hlc.clone(), *active));
                 }
@@ -136,9 +121,7 @@ impl Ledger {
 
     #[must_use]
     pub fn head_hash(&self) -> &str {
-        self.entries
-            .last()
-            .map_or("genesis", |entry| entry.hash.as_str())
+        self.entries.last().map_or("genesis", |entry| entry.hash.as_str())
     }
 
     #[must_use]
