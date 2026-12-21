@@ -35,6 +35,7 @@ pub struct ControlState {
     pub logs: Arc<crate::logs::LogBuffer>,
     pub usb_dmx: Arc<vj_dmx::UsbDmxHub>,
     pub desk: Arc<crate::lights::LightDesk>,
+    pub mesh: Arc<tokio::sync::RwLock<vj_mesh::Ledger>>,
 }
 
 impl ControlState {
@@ -92,8 +93,19 @@ impl ControlState {
             logs: crate::logs::LogBuffer::global(),
             usb_dmx: Arc::default(),
             desk: Arc::default(),
+            mesh: Arc::new(tokio::sync::RwLock::new(vj_mesh::Ledger::new(
+                local_node_id(),
+            ))),
         }
     }
+}
+
+fn local_node_id() -> String {
+    std::env::var("VJ_NODE_ID")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .ok()
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or_else(|| "local-node".to_owned())
 }
 
 fn create_private_dir(dir: &Path) -> ControlResult<()> {

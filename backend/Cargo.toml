@@ -25,6 +25,7 @@ vj-apcmini = { path = "modules/apcmini" }
 vj-video = { path = "modules/video" }
 vj-hardware = { path = "modules/hardware" }
 vj-library = { path = "modules/library" }
+vj-mesh = { path = "modules/mesh" }
 tokio = { version = "1.54", features = ["sync", "rt-multi-thread", "macros", "time"] }
 thiserror = "2.0"
 serde = { version = "1.0", features = ["derive"] }

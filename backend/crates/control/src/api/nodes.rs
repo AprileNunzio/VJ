@@ -18,13 +18,13 @@ const NODE_KIND: &str = "node";
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeView {
-    id: Identifier,
+    pub(crate) id: Identifier,
     name: Label,
     url: String,
     fingerprint: String,
 }
 
-fn view(device: DeviceRecord) -> Option<NodeView> {
+pub(crate) fn view(device: DeviceRecord) -> Option<NodeView> {
     if device.kind.as_str() != NODE_KIND {
         return None;
     }
@@ -115,7 +115,7 @@ pub async fn delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn connect(state: &ControlState, id: &Identifier) -> ControlResult<RemoteNode> {
+pub(crate) async fn connect(state: &ControlState, id: &Identifier) -> ControlResult<RemoteNode> {
     let device = state
         .database
         .get_device(id)

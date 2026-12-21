@@ -217,6 +217,12 @@ pub const ENDPOINTS: &[Endpoint] = &[
     endpoint("GET", "/tokens", "admin", "Access tokens"),
     endpoint("POST", "/tokens", "admin", "Issue an access token"),
     endpoint("DELETE", "/tokens/{id}", "admin", "Revoke an access token"),
+    endpoint("GET", "/mesh/state", "read", "Materialized mesh state"),
+    endpoint("GET", "/mesh/ledger", "read", "Hash-chained mesh operation log"),
+    endpoint("POST", "/mesh/ops", "control", "Append an operation to the mesh ledger"),
+    endpoint("POST", "/mesh/merge", "control", "Merge remote peer ledger entries"),
+    endpoint("POST", "/mesh/blackout", "control", "Toggle emergency blackout across the mesh"),
+    endpoint("POST", "/mesh/sync", "control", "Pull and push mesh ledger with all paired peers"),
 ];
 
 pub async fn list(Extension(principal): Extension<Principal>) -> ControlResult<Json<&'static [Endpoint]>> {

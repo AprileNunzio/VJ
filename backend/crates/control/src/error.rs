@@ -37,6 +37,8 @@ pub enum ControlError {
     Dmx(#[from] vj_dmx::DmxError),
     #[error("light failure: {0}")]
     Fixture(#[from] vj_fixture::FixtureError),
+    #[error("mesh failure: {0}")]
+    Mesh(#[from] vj_mesh::MeshError),
     #[error("transport failure: {0}")]
     Transport(String),
 }
@@ -83,7 +85,14 @@ impl ControlError {
             | Self::Video(vj_video::VideoError::GstreamerMissing | vj_video::VideoError::HelperMissing) => {
                 StatusCode::SERVICE_UNAVAILABLE
             }
-            Self::Video(vj_video::VideoError::Invalid(_)) => StatusCode::BAD_REQUEST,
+            Self::Video(vj_video::VideoError::Invalid(_))
+            | Self::Mesh(
+                vj_mesh::MeshError::InvalidId(_)
+                | vj_mesh::MeshError::OutOfRange(_)
+                | vj_mesh::MeshError::BrokenChain(_)
+                | vj_mesh::MeshError::HashMismatch(_)
+                | vj_mesh::MeshError::InvalidUniverseSize(_),
+            ) => StatusCode::BAD_REQUEST,
             Self::Kernel(KernelError::ModuleFailure { .. })
             | Self::Remote(_)
             | Self::Cast(_)
@@ -95,6 +104,7 @@ impl ControlError {
             | Self::Transport(_)
             | Self::Database(_)
             | Self::Library(_)
+            | Self::Mesh(vj_mesh::MeshError::Serialization(_))
             | Self::Video(vj_video::VideoError::Io(_)) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -114,6 +124,7 @@ impl ControlError {
             Self::Dmx(vj_dmx::DmxError::PortMissing) => "dmx_port_missing",
             Self::Dmx(_) => "dmx_failure",
             Self::Fixture(_) => "invalid_light",
+            Self::Mesh(_) => "mesh_failure",
             Self::Cast(_) => "chromecast_failure",
             Self::Library(_) => "library_failure",
             Self::Video(_) => "video_failure",

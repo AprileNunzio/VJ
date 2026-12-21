@@ -126,10 +126,16 @@ install_matter_server() {
 
 install_output_display() {
   [[ "${VJ_SKIP_KIOSK:-0}" == "1" ]] && return 0
-  apt-get update -qq && apt-get install -y -qq cage seatd chromium openssl \
-    || { printf 'avviso: uscita HDMI automatica non installata (cage/chromium non disponibili)\n' >&2; return 0; }
+  if ! apt-get update -qq || ! apt-get install -y -qq cage seatd openssl kbd; then
+    printf 'avviso: dipendenze HDMI (cage/seatd) non installate correttamente\n' >&2
+    return 0
+  fi
+  if ! apt-get install -y -qq chromium >/dev/null 2>&1; then
+    apt-get install -y -qq chromium-browser >/dev/null 2>&1 \
+      || { printf 'avviso: chromium/chromium-browser non disponibile\n' >&2; return 0; }
+  fi
   local group
-  for group in video render seat _seatd input; do
+  for group in video render seat _seatd input tty; do
     getent group "${group}" >/dev/null && usermod -aG "${group}" "${SERVICE_USER}" 2>/dev/null || true
   done
   install -d -m 0755 /usr/local/lib/vj
@@ -138,14 +144,30 @@ install_output_display() {
 set -Eeuo pipefail
 umask 077
 state="/var/lib/vj"
+runtime="${XDG_RUNTIME_DIR:-/run/vj-output}"
+mkdir -p "${runtime}"
+chmod 0700 "${runtime}"
+export XDG_RUNTIME_DIR="${runtime}"
+export HOME="${HOME:-${state}}"
+browser=""
+for candidate in chromium chromium-browser; do
+  if command -v "${candidate}" >/dev/null 2>&1; then
+    browser="${candidate}"
+    break
+  fi
+done
+if [[ -z "${browser}" ]]; then
+  printf 'errore: nessun binario chromium trovato\n' >&2
+  exit 1
+fi
 for _ in $(seq 1 60); do
   [[ -s "${state}/bootstrap-admin-token" && -s "${state}/tls-cert.pem" ]] && break
   sleep 1
 done
 token="$(tr -d '[:space:]' <"${state}/bootstrap-admin-token")"
 pin="$(openssl x509 -in "${state}/tls-cert.pem" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"
-exec cage -s -- chromium --kiosk --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
-  --ozone-platform=wayland --user-data-dir=/var/lib/vj/kiosk-profile \
+exec cage -s -- "${browser}" --kiosk --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
+  --ozone-platform=wayland --user-data-dir="${state}/kiosk-profile" \
   --ignore-certificate-errors-spki-list="${pin}" --autoplay-policy=no-user-gesture-required \
   "https://localhost:8443/?token=${token}#/output"
 START
@@ -154,7 +176,7 @@ START
 [Unit]
 Description=Uscita video VJ su HDMI
 After=vj-headless.service systemd-user-sessions.service seatd.service
-Wants=vj-headless.service
+Wants=vj-headless.service seatd.service
 
 [Service]
 User=vj
@@ -166,17 +188,23 @@ TTYReset=yes
 TTYVHangup=yes
 UtmpIdentifier=tty7
 UtmpMode=user
+RuntimeDirectory=vj-output
+RuntimeDirectoryMode=0700
 Environment=XDG_SESSION_TYPE=wayland
+Environment=XDG_RUNTIME_DIR=/run/vj-output
+Environment=HOME=/var/lib/vj
+Environment=WLR_LIBINPUT_NO_DEVICES=1
+ExecStartPre=+/bin/sh -c 'command -v chvt >/dev/null 2>&1 && chvt 7 || true'
 ExecStart=/usr/local/lib/vj/vj-output-start
 Restart=always
-RestartSec=10
+RestartSec=5
 NoNewPrivileges=yes
 ProtectProc=invisible
 ProcSubset=pid
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/vj
+ReadWritePaths=/var/lib/vj /run/vj-output
 LockPersonality=yes
 RestrictSUIDSGID=yes
 
@@ -184,12 +212,12 @@ RestrictSUIDSGID=yes
 WantedBy=graphical.target multi-user.target
 UNIT
   systemctl daemon-reload
-  systemctl enable seatd.service vj-output.service >/dev/null 2>&1 || true
+  systemctl enable seatd.service vj-output.service \
+    || printf 'avviso: impossibile abilitare seatd/vj-output\n' >&2
 }
 
 install_auto_upgrades() {
   [[ "${VJ_SKIP_AUTO_UPGRADE:-0}" == "1" ]] && return 0
-  is_dietpi && return 0
   if apt-get update -qq && apt-get install -y -qq unattended-upgrades; then
     cat >/etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
 APT::Periodic::Update-Package-Lists "1";
@@ -197,9 +225,42 @@ APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 CONF
     systemctl enable --now unattended-upgrades >/dev/null 2>&1 || true
-  else
-    printf 'avviso: aggiornamenti automatici di Debian non attivati\n' >&2
+    return 0
   fi
+  cat >/usr/local/sbin/vj-os-upgrade <<'OSUP'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" upgrade
+apt-get -y autoremove --purge
+OSUP
+  chmod 0755 /usr/local/sbin/vj-os-upgrade
+  cat >/etc/systemd/system/vj-os-upgrade.service <<'UNIT'
+[Unit]
+Description=Aggiornamento automatico pacchetti di sistema
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vj-os-upgrade
+UNIT
+  cat >/etc/systemd/system/vj-os-upgrade.timer <<'UNIT'
+[Unit]
+Description=Esecuzione giornaliera aggiornamento pacchetti di sistema
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now vj-os-upgrade.timer >/dev/null 2>&1 \
+    || printf 'avviso: timer aggiornamento sistema non attivato\n' >&2
 }
 
 install_self_updater() {
@@ -213,12 +274,16 @@ trap 'rm -rf "${work}"' EXIT
 curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${work}/install.sh" "${base}/install.sh"
 curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "${work}/SHA256SUMS" "${base}/SHA256SUMS"
 (cd "${work}" && grep -F " install.sh" SHA256SUMS | sha256sum --check --strict -)
-VJ_SKIP_MATTER=1 VJ_SKIP_VIDEO=1 VJ_SKIP_AUTO_UPGRADE=1 bash "${work}/install.sh"
+VJ_SKIP_MATTER=1 bash "${work}/install.sh"
+systemctl is-active --quiet vj-headless.service || systemctl restart vj-headless.service
+if systemctl is-enabled --quiet vj-output.service 2>/dev/null; then
+  systemctl restart vj-output.service || true
+fi
 UPDATER
   chmod 0755 /usr/local/sbin/vj-update
   cat >/etc/systemd/system/vj-update.service <<'UNIT'
 [Unit]
-Description=Aggiornamento di VJ
+Description=Aggiornamento automatico di VJ
 After=network-online.target
 Wants=network-online.target
 
@@ -228,11 +293,12 @@ ExecStart=/usr/local/sbin/vj-update
 UNIT
   cat >/etc/systemd/system/vj-update.timer <<'UNIT'
 [Unit]
-Description=Controllo giornaliero degli aggiornamenti di VJ
+Description=Controllo automatico periodico degli aggiornamenti di VJ
 
 [Timer]
-OnCalendar=*-*-* 03:30:00
-RandomizedDelaySec=1h
+OnBootSec=5m
+OnUnitActiveSec=6h
+RandomizedDelaySec=15m
 Persistent=true
 
 [Install]

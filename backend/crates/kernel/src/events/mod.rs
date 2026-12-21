@@ -63,6 +63,9 @@ pub enum KernelEvent {
         command: ZoneCommand,
     },
     ZonesChanged,
+    MeshChanged {
+        head_hash: String,
+    },
 }
 
 #[derive(Debug, Clone)]

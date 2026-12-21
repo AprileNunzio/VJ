@@ -8,6 +8,7 @@ mod hardware;
 mod library;
 pub mod logs;
 mod mappings;
+mod mesh;
 mod modules;
 mod nodes;
 mod schedules;
@@ -101,4 +102,10 @@ pub fn routes() -> Router<ControlState> {
         .route("/auth/password", get(session::status).put(session::change))
         .route("/tokens", get(tokens::list).post(tokens::issue))
         .route("/tokens/{id}", delete(tokens::revoke))
+        .route("/mesh/state", get(mesh::state_view))
+        .route("/mesh/ledger", get(mesh::ledger))
+        .route("/mesh/ops", post(mesh::append_op))
+        .route("/mesh/merge", post(mesh::merge))
+        .route("/mesh/blackout", post(mesh::blackout))
+        .route("/mesh/sync", post(mesh::sync_peers))
 }

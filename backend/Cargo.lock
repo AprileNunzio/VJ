@@ -4680,6 +4680,7 @@ dependencies = [
  "vj-hardware",
  "vj-kernel",
  "vj-library",
+ "vj-mesh",
  "vj-remote",
  "vj-schedule",
  "vj-store",
@@ -4787,6 +4788,16 @@ dependencies = [
  "tracing",
  "vj-kernel",
  "zeroize",
+]
+
+[[package]]
+name = "vj-mesh"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
