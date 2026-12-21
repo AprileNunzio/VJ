@@ -188,16 +188,15 @@ export class VjProjectorInspector extends LitElement {
     return html`<vj-zone-list .selected=${this.zoneId} @select=${(event: CustomEvent<string>) => (this.zoneId = event.detail)}></vj-zone-list>`;
   }
 
-  #content(projector: ProjectorView | undefined) {
-    const canvas = projector?.display ?? DEFAULT_CANVAS;
+  #content(_projector: ProjectorView | undefined) {
     switch (this.tab) {
       case "zones":
         return html`<div class="panes split">
           ${this.#zones()}
           <vj-zone-mapping
             .zoneId=${this.zoneId}
-            .width=${canvas.width}
-            .height=${canvas.height}
+            .width=${DEFAULT_CANVAS.width}
+            .height=${DEFAULT_CANVAS.height}
             @next=${() => (globalThis.location.hash = projectorHash(this.projectorId, "show"))}
           ></vj-zone-mapping>
         </div>`;
