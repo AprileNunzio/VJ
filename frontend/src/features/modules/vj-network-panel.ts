@@ -11,6 +11,7 @@ import {
   removeDevice,
   saveDevice,
 } from "./devices.service.ts";
+import "./vj-wifi-panel.ts";
 
 const KINDS: readonly { readonly value: NetworkKind; readonly label: string }[] = [
   { value: "artnet", label: "Luci Art-Net" },
@@ -126,6 +127,7 @@ export class VjNetworkPanel extends LitElement {
 
   override render() {
     return html`<section>
+      <vj-wifi-panel></vj-wifi-panel>
       ${this.devices.length
         ? html`<div class="grid">${this.devices.map(
             (device) => html`<vj-card>

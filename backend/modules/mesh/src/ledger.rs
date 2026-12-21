@@ -1,6 +1,6 @@
 use crate::clock::Hlc;
 use crate::error::{MeshError, MeshResult};
-use crate::model::{LightPatch, MappingProfile, Scene};
+use crate::model::{LightPatch, MappingProfile, Scene, WifiConfig};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -13,6 +13,7 @@ pub enum MeshOp {
     UpsertMapping(Box<MappingProfile>),
     UpsertLightPatch(Box<LightPatch>),
     EmergencyBlackout { active: bool },
+    UpsertWifiConfig(Box<WifiConfig>),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -55,6 +56,8 @@ pub struct MeshState {
     pub mappings: BTreeMap<String, (Hlc, MappingProfile)>,
     pub light_patch: Option<(Hlc, LightPatch)>,
     pub blackout: Option<(Hlc, bool)>,
+    #[serde(default)]
+    pub wifi: Option<(Hlc, WifiConfig)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -99,6 +102,12 @@ impl MeshState {
                 let replace = self.blackout.as_ref().is_none_or(|(hlc, _)| entry.hlc > *hlc);
                 if replace {
                     self.blackout = Some((entry.hlc.clone(), *active));
+                }
+            }
+            MeshOp::UpsertWifiConfig(config) => {
+                let replace = self.wifi.as_ref().is_none_or(|(hlc, _)| entry.hlc > *hlc);
+                if replace {
+                    self.wifi = Some((entry.hlc.clone(), (**config).clone()));
                 }
             }
         }

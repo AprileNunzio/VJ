@@ -11,5 +11,5 @@ pub use ledger::{Ledger, LedgerEntry, LedgerSnapshot, MeshOp, MeshState};
 pub use model::{
     BlendMode, EdgeBlend, EffectNode, FixturePatch, Layer, LayerSource, LightPatch, LightProtocol,
     MappingProfile, MergeMode, PeerStatus, Point2D, Scene, SceneTarget, Surface, Transition, TransitionKind,
-    UniversePatch, WarpGeometry, elect_coordinator,
+    UniversePatch, WarpGeometry, WifiConfig, WifiProfile, WifiSecurity, elect_coordinator,
 };

@@ -1,5 +1,5 @@
 use crate::config::EngineConfig;
-use crate::{autoconnect, executor, lighting, matter, mesh_discovery, mesh_sync, watchdog};
+use crate::{autoconnect, executor, lighting, matter, mesh_discovery, mesh_sync, watchdog, wifi_failover};
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -128,9 +128,7 @@ impl Engine {
             tracing::debug!("all shutdown listeners already stopped");
         }
         finish("hls", hls).await;
-        finish("mesh_discovery", mesh_tasks.0).await;
-        finish("mesh_sync", mesh_tasks.1).await;
-        finish("watchdog", mesh_tasks.2).await;
+        finish_mesh_tasks(mesh_tasks).await;
         finish("autoconnect", autoconnecting).await;
         finish("lighting", lighting).await;
         finish("scheduler", scheduling).await;
@@ -151,6 +149,13 @@ async fn finish(name: &str, task: JoinHandle<()>) {
     }
 }
 
+async fn finish_mesh_tasks(tasks: (JoinHandle<()>, JoinHandle<()>, JoinHandle<()>, JoinHandle<()>)) {
+    finish("mesh_discovery", tasks.0).await;
+    finish("mesh_sync", tasks.1).await;
+    finish("watchdog", tasks.2).await;
+    finish("wifi_failover", tasks.3).await;
+}
+
 async fn wait_for_stop(mut stopped: watch::Receiver<bool>) {
     if stopped.wait_for(|value| *value).await.is_err() {
         tracing::debug!("shutdown channel dropped");
@@ -161,13 +166,14 @@ fn spawn_mesh_tasks(
     state: ControlState,
     control_port: u16,
     stopped: watch::Receiver<bool>,
-) -> (JoinHandle<()>, JoinHandle<()>, JoinHandle<()>) {
+) -> (JoinHandle<()>, JoinHandle<()>, JoinHandle<()>, JoinHandle<()>) {
     let discovering = tokio::spawn(mesh_discovery::run(
         state.clone(),
         control_port,
         wait_for_stop(stopped.clone()),
     ));
     let syncing = tokio::spawn(mesh_sync::run(state.clone(), wait_for_stop(stopped.clone())));
-    let watching = tokio::spawn(watchdog::run(state, wait_for_stop(stopped)));
-    (discovering, syncing, watching)
+    let watching = tokio::spawn(watchdog::run(state.clone(), wait_for_stop(stopped.clone())));
+    let failing_over = tokio::spawn(wifi_failover::run(state, wait_for_stop(stopped)));
+    (discovering, syncing, watching, failing_over)
 }

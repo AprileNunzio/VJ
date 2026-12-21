@@ -3,6 +3,41 @@ import { drawGlow, glowSprite } from "./glow.ts";
 const bokehCache = new Map<string, HTMLCanvasElement>();
 const vignetteCache = new Map<string, HTMLCanvasElement>();
 let grainTile: HTMLCanvasElement | undefined;
+let grainPattern: CanvasPattern | null | undefined;
+let constrainedCache: boolean | undefined;
+
+export const isConstrainedGpu = (): boolean => {
+  if (constrainedCache !== undefined) return constrainedCache;
+  let result = false;
+  try {
+    const cores = navigator.hardwareConcurrency || 4;
+    const ua = navigator.userAgent.toLowerCase();
+    const isArmLinux = ua.includes("linux") && (ua.includes("arm") || ua.includes("aarch64"));
+    const probe = document.createElement("canvas");
+    const gl = probe.getContext("webgl") ?? probe.getContext("experimental-webgl");
+    if (gl && "getExtension" in gl) {
+      const ctx = gl as WebGLRenderingContext;
+      const ext = ctx.getExtension("WEBGL_debug_renderer_info");
+      if (ext) {
+        const renderer = String(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? "").toLowerCase();
+        if (
+          renderer.includes("v3d") ||
+          renderer.includes("vc4") ||
+          renderer.includes("videocore") ||
+          renderer.includes("swiftshader") ||
+          renderer.includes("llvmpipe")
+        ) {
+          result = true;
+        }
+      }
+    }
+    if (isArmLinux && cores <= 4) result = true;
+  } catch {
+    result = false;
+  }
+  constrainedCache = result;
+  return result;
+};
 
 const ensureGrainTile = (): HTMLCanvasElement => {
   if (grainTile) return grainTile;
@@ -165,21 +200,20 @@ export const drawVignette = (g: CanvasRenderingContext2D, w: number, h: number, 
 };
 
 export const drawFilmGrain = (g: CanvasRenderingContext2D, w: number, h: number, clock: number, alpha = 0.032): void => {
-  if (alpha <= 0.001) return;
+  if (alpha <= 0.001 || isConstrainedGpu()) return;
   const tile = ensureGrainTile();
+  if (grainPattern === undefined) grainPattern = g.createPattern(tile, "repeat");
+  if (!grainPattern) return;
   const prev = g.globalCompositeOperation;
   g.globalCompositeOperation = "overlay";
   g.globalAlpha = alpha;
   const ox = -Math.floor((clock * 97) % 128);
   const oy = -Math.floor((clock * 131) % 128);
-  const pattern = g.createPattern(tile, "repeat");
-  if (pattern) {
-    g.save();
-    g.translate(ox, oy);
-    g.fillStyle = pattern;
-    g.fillRect(-ox, -oy, w, h);
-    g.restore();
-  }
+  g.save();
+  g.translate(ox, oy);
+  g.fillStyle = grainPattern;
+  g.fillRect(-ox, -oy, w, h);
+  g.restore();
   g.globalAlpha = 1;
   g.globalCompositeOperation = prev;
 };

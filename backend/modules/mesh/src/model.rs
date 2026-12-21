@@ -180,3 +180,61 @@ pub fn elect_coordinator(peers: &[PeerStatus]) -> Option<&str> {
         })
         .map(|peer| peer.node_id.as_str())
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum WifiSecurity {
+    #[default]
+    Wpa2,
+    Wpa3,
+    Open,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WifiProfile {
+    pub id: String,
+    pub ssid: String,
+    #[serde(default)]
+    pub psk: String,
+    #[serde(default)]
+    pub priority: i32,
+    #[serde(default)]
+    pub hidden: bool,
+    #[serde(default = "default_true")]
+    pub auto_connect: bool,
+    #[serde(default)]
+    pub security: WifiSecurity,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WifiConfig {
+    #[serde(default = "default_true")]
+    pub failover_enabled: bool,
+    #[serde(default = "default_true")]
+    pub prefer_ethernet: bool,
+    #[serde(default = "default_country")]
+    pub country: String,
+    #[serde(default)]
+    pub profiles: Vec<WifiProfile>,
+}
+
+impl Default for WifiConfig {
+    fn default() -> Self {
+        Self {
+            failover_enabled: true,
+            prefer_ethernet: true,
+            country: default_country(),
+            profiles: Vec::new(),
+        }
+    }
+}
+
+const fn default_true() -> bool {
+    true
+}
+
+fn default_country() -> String {
+    "IT".to_owned()
+}

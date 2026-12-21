@@ -20,6 +20,7 @@ mod settings;
 mod tokens;
 mod updates;
 mod video;
+pub mod wifi;
 mod zones;
 
 use crate::state::ControlState;
@@ -121,4 +122,10 @@ pub fn routes() -> Router<ControlState> {
         .route("/mesh/pairing-info", get(mesh_p2p::pairing_info))
         .route("/mesh/media-index", get(mesh_p2p::media_index))
         .route("/mesh/trigger", post(mesh_p2p::trigger_scene))
+        .route("/wifi/status", get(wifi::status))
+        .route("/wifi/scan", get(wifi::scan))
+        .route("/wifi/config", axum::routing::put(wifi::put_config))
+        .route("/wifi/connect", post(wifi::connect))
+        .route("/wifi/apply", post(wifi::apply))
+        .route("/wifi/profiles/{id}", delete(wifi::delete_profile))
 }

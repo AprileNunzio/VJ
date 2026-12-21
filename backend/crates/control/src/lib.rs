@@ -14,6 +14,8 @@ pub mod ops;
 pub mod server;
 pub mod state;
 pub mod tls;
+pub mod wifi;
+mod wifi_scan;
 
 pub use api::mesh::{PeerSyncOutcome, sync_all_peers};
 pub use config::ControlConfig;

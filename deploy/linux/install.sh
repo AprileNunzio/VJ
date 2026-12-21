@@ -88,6 +88,16 @@ prepare_raspberry_pi() {
 }
 
 install_graphics_stack() {
+  local hw_script="/usr/local/lib/vj/hw-detect.sh"
+  if [[ -f "${WORK_DIR}/hw/detect.sh" ]]; then
+    install -m 0755 -o root -g root "${WORK_DIR}/hw/detect.sh" "${hw_script}"
+  elif curl --proto '=https' --tlsv1.2 -fsSL --retry 2 -o "${hw_script}" "https://raw.githubusercontent.com/${REPO}/main/deploy/linux/hw/detect.sh"; then
+    chmod 0755 "${hw_script}"
+  fi
+  if [[ -x "${hw_script}" ]]; then
+    "${hw_script}" || printf 'avviso: rilevamento GPU automatico non riuscito, uso stack base\n' >&2
+    return 0
+  fi
   apt-get update -qq && apt-get install -y -qq libgl1-mesa-dri libegl1 libgles2 libgbm1 libpam-systemd mesa-vulkan-drivers \
     || printf 'avviso: librerie grafiche non installate, il WebGL potrebbe non funzionare\n' >&2
 }
@@ -173,12 +183,21 @@ rm -rf "${state}/kiosk-profile/Default/Cache" \
   "${state}/kiosk-profile/Default/Code Cache" \
   "${state}/kiosk-profile/Default/GPUCache" \
   "${state}/kiosk-profile/Default/Service Worker/CacheStorage"
+if [[ -r /etc/vj/gpu.env ]]; then
+  # shellcheck disable=SC1091
+  source /etc/vj/gpu.env
+fi
+read -r -a gpu_flags <<<"${VJ_CHROMIUM_GPU_FLAGS:---ignore-gpu-blocklist --enable-webgl --enable-gpu-rasterization --enable-zero-copy --disable-gpu-sandbox --use-gl=angle --use-angle=gles}"
+if [[ "${VJ_SOFTWARE_GL:-0}" == "1" ]]; then
+  gpu_flags=(--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --disable-gpu-sandbox)
+fi
 exec cage -s -- "${browser}" --kiosk --start-fullscreen --window-position=0,0 \
   --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
   --disable-translate --disable-features=Translate,TranslateUI --lang=it \
   --disable-session-crashed-bubble --disable-component-update \
   --check-for-update-interval=31536000 \
   --ozone-platform=wayland --user-data-dir="${state}/kiosk-profile" \
+  "${gpu_flags[@]}" \
   --ignore-certificate-errors-spki-list="${pin}" --autoplay-policy=no-user-gesture-required \
   "https://localhost:8443/?token=${token}#/output"
 START

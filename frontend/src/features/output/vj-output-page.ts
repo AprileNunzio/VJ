@@ -1,6 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { errorChannel } from "../../core/errors/error-channel.ts";
 import { apiJson } from "../../core/ipc/http-bridge.ts";
+import { isConstrainedGpu } from "../animations/engine/cinema.ts";
 import { ZonePlayer } from "../animations/engine/zone-player.ts";
 import type { ContentFit, ShowState, ZoneMapping } from "../animations/show/model.ts";
 import { showStore } from "../animations/show/store.ts";
@@ -14,6 +15,8 @@ import { WarpRenderer, buildGeometry } from "./warp-renderer.ts";
 
 const DEFAULT_SOURCE_WIDTH = 1920;
 const DEFAULT_SOURCE_HEIGHT = 1080;
+const SAFE_SOURCE_WIDTH = 1280;
+const SAFE_SOURCE_HEIGHT = 720;
 const MAX_SOURCE_WIDTH = 3840;
 const MAX_SOURCE_HEIGHT = 2160;
 const GUIDE_POLL_MS = 600;
@@ -292,8 +295,9 @@ export class VjOutputPage extends LitElement {
     }
     const scaleX = width / DEFAULT_CANVAS.width;
     const scaleY = height / DEFAULT_CANVAS.height;
-    const targetW = Math.min(MAX_SOURCE_WIDTH, Math.max(DEFAULT_SOURCE_WIDTH, width));
-    const targetH = Math.min(MAX_SOURCE_HEIGHT, Math.max(DEFAULT_SOURCE_HEIGHT, height));
+    const constrained = isConstrainedGpu();
+    const targetW = constrained ? SAFE_SOURCE_WIDTH : Math.min(MAX_SOURCE_WIDTH, Math.max(DEFAULT_SOURCE_WIDTH, width));
+    const targetH = constrained ? SAFE_SOURCE_HEIGHT : Math.min(MAX_SOURCE_HEIGHT, Math.max(DEFAULT_SOURCE_HEIGHT, height));
     if (this.#mixer && this.#mixer.programId !== ZONES_SOURCE_ID) {
       const geometry = buildGeometry({ kind: "rect" }, width, height, scaleX, scaleY, "cover", targetW / targetH);
       const elapsed = Date.now() - this.#mixer.takeAt;
