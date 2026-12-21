@@ -10,6 +10,7 @@ import "../modules/vj-modules-page.ts";
 import "../modules/vj-network-panel.ts";
 import "../nodes/vj-nodes-page.ts";
 import { SYSTEM_CARDS, type SystemCardDef, type SystemSection, isSystemSection } from "./system-apps.ts";
+import "./vj-diagnostics-page.ts";
 import "./vj-system-info-page.ts";
 import "./vj-updates-page.ts";
 
@@ -133,6 +134,9 @@ export class VjSystemPage extends LitElement {
     switch (section) {
       case "updates":
         content = html`<vj-updates-page></vj-updates-page>`;
+        break;
+      case "diagnostics":
+        content = html`<vj-diagnostics-page></vj-diagnostics-page>`;
         break;
       case "hardware":
         content = this.online ? html`<vj-pane heading="Hardware collegato"><vj-hardware-panel></vj-hardware-panel></vj-pane>` : "";

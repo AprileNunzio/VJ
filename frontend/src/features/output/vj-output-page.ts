@@ -83,6 +83,9 @@ export class VjOutputPage extends LitElement {
   #overridePlayer: ZonePlayer | undefined;
   #overrideCanvas: HTMLCanvasElement | undefined;
   #lastOverrideId = "";
+  #fromPlayer: ZonePlayer | undefined;
+  #fromCanvas: HTMLCanvasElement | undefined;
+  #lastFromId = "";
   #pollTimer: number | undefined;
   #unsubscribe: (() => void) | undefined;
 
@@ -123,6 +126,7 @@ export class VjOutputPage extends LitElement {
     window.removeEventListener(ZONE_COMMAND_EVENT, this.#onCommand);
     this.#unsubscribe?.();
     this.#overridePlayer?.dispose();
+    this.#fromPlayer?.dispose();
     this.#layers.forEach((layer) => layer.player.dispose());
     this.#layers.clear();
     super.disconnectedCallback();
@@ -218,6 +222,25 @@ export class VjOutputPage extends LitElement {
     return this.#overrideCanvas;
   }
 
+  #ensureFrom(id: string, width: number, height: number): HTMLCanvasElement {
+    if (!this.#fromCanvas || !this.#fromPlayer) {
+      const canvas = document.createElement("canvas");
+      const player = new ZonePlayer(canvas, () => undefined);
+      player.resize(width, height);
+      player.start();
+      this.#fromCanvas = canvas;
+      this.#fromPlayer = player;
+    }
+    if (this.#fromCanvas.width !== width || this.#fromCanvas.height !== height) {
+      this.#fromPlayer.resize(width, height);
+    }
+    if (this.#lastFromId !== id) {
+      this.#lastFromId = id;
+      this.#fromPlayer.configure({ entries: [{ animation: id, seconds: 3600 }], loop: "entry", audio: false });
+    }
+    return this.#fromCanvas;
+  }
+
   #paint(stage: HTMLCanvasElement): void {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     const width = Math.min(MAX_SOURCE_WIDTH, this.#resolution?.width ?? Math.max(1, Math.round(stage.clientWidth * ratio)));
@@ -255,13 +278,25 @@ export class VjOutputPage extends LitElement {
     const targetW = Math.min(MAX_SOURCE_WIDTH, Math.max(DEFAULT_SOURCE_WIDTH, width));
     const targetH = Math.min(MAX_SOURCE_HEIGHT, Math.max(DEFAULT_SOURCE_HEIGHT, height));
     if (this.#mixer && this.#mixer.programId !== ZONES_SOURCE_ID) {
-      const canvas = this.#ensureOverride(this.#mixer.programId, targetW, targetH);
-      this.#renderer?.draw(width, height, [
-        {
-          source: canvas,
-          geometry: buildGeometry({ kind: "rect" }, width, height, scaleX, scaleY, "cover", targetW / targetH),
-        },
-      ]);
+      const geometry = buildGeometry({ kind: "rect" }, width, height, scaleX, scaleY, "cover", targetW / targetH);
+      const elapsed = Date.now() - this.#mixer.takeAt;
+      const fading =
+        this.#mixer.transitionMs > 0 &&
+        this.#mixer.fromId !== ZONES_SOURCE_ID &&
+        this.#mixer.fromId !== this.#mixer.programId &&
+        elapsed >= 0 &&
+        elapsed < this.#mixer.transitionMs;
+      const incoming = this.#ensureOverride(this.#mixer.programId, targetW, targetH);
+      if (fading) {
+        const progress = Math.min(1, Math.max(0, elapsed / this.#mixer.transitionMs));
+        const outgoing = this.#ensureFrom(this.#mixer.fromId, targetW, targetH);
+        this.#renderer?.draw(width, height, [
+          { source: outgoing, geometry, alpha: 1 - progress },
+          { source: incoming, geometry, alpha: progress },
+        ]);
+      } else {
+        this.#renderer?.draw(width, height, [{ source: incoming, geometry, alpha: 1 }]);
+      }
       return;
     }
     const items = [...this.#layers.values()].map((layer) => {
@@ -273,6 +308,7 @@ export class VjOutputPage extends LitElement {
       return {
         source: layer.canvas,
         geometry: buildGeometry(layer.mapping, width, height, scaleX, scaleY, layer.fit, layer.sourceWidth / layer.sourceHeight),
+        alpha: 1,
       };
     });
     this.#renderer?.draw(width, height, items);

@@ -1,7 +1,7 @@
 import type { ContentFit, MapPoint, ZoneMapping } from "../animations/show/model.ts";
 
 const VERTEX = `attribute vec2 position;attribute vec2 uv;uniform vec2 size;varying vec2 v;void main(){v=uv;vec2 c=position/size*2.0-1.0;gl_Position=vec4(c.x,-c.y,0.0,1.0);}`;
-const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D tex;varying vec2 v;void main(){gl_FragColor=texture2D(tex,v);}`;
+const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D tex;uniform float alpha;varying vec2 v;void main(){vec4 c=texture2D(tex,v);gl_FragColor=vec4(c.rgb,c.a*alpha);}`;
 const GRID = 24;
 const CELL_SUBDIVISIONS = 6;
 
@@ -204,13 +204,20 @@ export class WarpRenderer {
     return program;
   }
 
-  draw(width: number, height: number, items: readonly { readonly source: HTMLCanvasElement; readonly geometry: Float32Array }[]): void {
+  draw(
+    width: number,
+    height: number,
+    items: readonly { readonly source: HTMLCanvasElement; readonly geometry: Float32Array; readonly alpha?: number }[],
+  ): void {
     const gl = this.#gl;
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(this.#program);
     gl.uniform2f(gl.getUniformLocation(this.#program, "size"), width, height);
+    const alphaLoc = gl.getUniformLocation(this.#program, "alpha");
     gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
     const position = gl.getAttribLocation(this.#program, "position");
     const uv = gl.getAttribLocation(this.#program, "uv");
@@ -221,6 +228,7 @@ export class WarpRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.#texture);
     for (const item of items) {
       if (!item.geometry.length || !item.source.width || !item.source.height) continue;
+      gl.uniform1f(alphaLoc, Math.min(1, Math.max(0, item.alpha ?? 1)));
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, item.source);
       gl.bufferData(gl.ARRAY_BUFFER, item.geometry, gl.DYNAMIC_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, item.geometry.length / 4);

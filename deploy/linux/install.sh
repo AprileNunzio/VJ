@@ -41,6 +41,9 @@ if [[ "${VJ_FORCE:-0}" != "1" && -r "${STATE_FILE}" && "$(cat "${STATE_FILE}")" 
 fi
 
 tar -xzf "${WORK_DIR}/${ARCHIVE}" -C "${WORK_DIR}" vj-headless vj-headless.service 99-vj.rules vj-gst-run.py ui
+if [[ -x "${BIN_DIR}/vj-headless" ]]; then
+  cp -p "${BIN_DIR}/vj-headless" "${BIN_DIR}/vj-headless.prev"
+fi
 install -m 0755 -o root -g root "${WORK_DIR}/vj-headless" "${BIN_DIR}/vj-headless"
 install -m 0644 -o root -g root "${WORK_DIR}/vj-headless.service" "${UNIT_PATH}"
 install -m 0644 -o root -g root "${WORK_DIR}/99-vj.rules" /etc/udev/rules.d/99-vj.rules
@@ -342,10 +345,19 @@ rm -rf /var/lib/vj/kiosk-profile/Default/Cache \
 apt-get -y clean >/dev/null 2>&1 || true
 systemctl daemon-reload
 systemctl restart vj-headless.service
+healthy=0
 for _ in $(seq 1 30); do
-  curl -kfsS https://127.0.0.1:8443/api/v1/health >/dev/null 2>&1 && break
+  if curl -kfsS https://127.0.0.1:8443/api/v1/health >/dev/null 2>&1; then
+    healthy=1
+    break
+  fi
   sleep 0.5
 done
+if [[ "${healthy}" != "1" && -x /usr/local/bin/vj-headless.prev ]]; then
+  printf 'avviso: health check fallito, ripristino versione precedente\n' >&2
+  cp -f /usr/local/bin/vj-headless.prev /usr/local/bin/vj-headless
+  systemctl restart vj-headless.service
+fi
 if systemctl is-enabled --quiet vj-output.service 2>/dev/null; then
   systemctl restart vj-output.service || true
 fi

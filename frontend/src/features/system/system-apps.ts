@@ -1,6 +1,6 @@
-import { Cpu, Download, Info, Lightbulb, Network, RefreshCw, Usb, Wifi, type IconNode } from "lucide";
+import { Activity, Cpu, Download, Info, Lightbulb, Network, RefreshCw, Usb, Wifi, type IconNode } from "lucide";
 
-export type SystemSection = "updates" | "hardware" | "dmx" | "network" | "engine" | "nodes" | "info";
+export type SystemSection = "updates" | "diagnostics" | "hardware" | "dmx" | "network" | "engine" | "nodes" | "info";
 
 export interface SystemCardDef {
   readonly id: SystemSection | "sync";
@@ -18,6 +18,13 @@ export const SYSTEM_CARDS: readonly SystemCardDef[] = [
     description: "Controlla nuove versioni e stato dell'auto-aggiornamento.",
     icon: Download,
     gradient: "linear-gradient(135deg, #2563eb 0%, #06b6d4 100%)",
+  },
+  {
+    id: "diagnostics",
+    title: "Diagnostica",
+    description: "RAM live, temperatura CPU, nodi LAN e hash del registro.",
+    icon: Activity,
+    gradient: "linear-gradient(135deg, #10b981 0%, #0ea5e9 100%)",
   },
   {
     id: "hardware",

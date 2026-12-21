@@ -1,6 +1,7 @@
 mod cast;
 pub mod catalog;
 mod devices;
+mod diagnostics;
 mod dmx;
 mod events;
 mod fixtures;
@@ -28,6 +29,7 @@ pub use session::login;
 pub fn routes() -> Router<ControlState> {
     Router::new()
         .route("/system", get(modules::system))
+        .route("/diagnostics", get(diagnostics::summary))
         .route("/catalog", get(catalog::list))
         .route("/logs", get(logs::list))
         .route("/modules", get(modules::list))

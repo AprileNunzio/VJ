@@ -261,6 +261,12 @@ pub const ENDPOINTS: &[Endpoint] = &[
         "admin",
         "Reject a discovered LAN node",
     ),
+    endpoint(
+        "GET",
+        "/diagnostics",
+        "read",
+        "Live node diagnostics: memory RSS, CPU temperature, mesh hash, discovered peers",
+    ),
 ];
 
 pub async fn list(Extension(principal): Extension<Principal>) -> ControlResult<Json<&'static [Endpoint]>> {
