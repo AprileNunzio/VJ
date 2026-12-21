@@ -90,6 +90,8 @@ export class ZonePlayer {
     this.#canvas.width = Math.round(this.#width * ratio);
     this.#canvas.height = Math.round(this.#height * ratio);
     this.#g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.#g.imageSmoothingEnabled = true;
+    this.#g.imageSmoothingQuality = "high";
     this.#instance?.resize(this.#width, this.#height);
   }
 
