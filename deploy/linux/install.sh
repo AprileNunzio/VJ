@@ -233,6 +233,43 @@ RestrictSUIDSGID=yes
 [Install]
 WantedBy=graphical.target multi-user.target
 UNIT
+  cat >/usr/local/lib/vj/vj-hdmi-hotplug <<'HOTPLUG'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+exec 9>/run/vj-hdmi-hotplug.lock
+flock -n 9 || exit 0
+sleep 2
+state_file="/run/vj-hdmi-last-state"
+current=""
+for status_path in /sys/class/drm/card*-HDMI-*/status /sys/class/drm/card*-DP-*/status; do
+  [[ -r "${status_path}" ]] || continue
+  if [[ "$(cat "${status_path}")" == "connected" ]]; then
+    dir="$(dirname "${status_path}")"
+    mode=""
+    [[ -r "${dir}/modes" ]] && mode="$(head -n 1 "${dir}/modes" || true)"
+    current="${current}${dir}:${mode};"
+  fi
+done
+[[ -n "${current}" ]] || exit 0
+previous=""
+[[ -r "${state_file}" ]] && previous="$(cat "${state_file}")"
+if [[ "${current}" != "${previous}" ]]; then
+  printf '%s' "${current}" >"${state_file}"
+  if systemctl is-enabled --quiet vj-output.service 2>/dev/null; then
+    systemctl restart vj-output.service || true
+  fi
+fi
+HOTPLUG
+  chmod 0755 /usr/local/lib/vj/vj-hdmi-hotplug
+  cat >/etc/systemd/system/vj-hdmi-hotplug.service <<'UNIT'
+[Unit]
+Description=Riconfigurazione automatica uscita HDMI su cambio display
+After=vj-headless.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/vj/vj-hdmi-hotplug
+UNIT
   systemctl daemon-reload
   systemctl enable seatd.service vj-output.service \
     || printf 'avviso: impossibile abilitare seatd/vj-output\n' >&2

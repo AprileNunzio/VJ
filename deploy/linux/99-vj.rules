@@ -3,3 +3,4 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6010", GROUP="dial
 SUBSYSTEM=="usb", ATTRS{idVendor}=="09e8", ATTRS{idProduct}=="0028", GROUP="audio", MODE="0660"
 SUBSYSTEM=="usb", ATTRS{idVendor}=="09e8", ATTRS{idProduct}=="004f", GROUP="audio", MODE="0660"
 SUBSYSTEM=="sound", ATTRS{idVendor}=="09e8", GROUP="audio", MODE="0660"
+SUBSYSTEM=="drm", ACTION=="change", RUN+="/usr/bin/systemctl start --no-block vj-hdmi-hotplug.service"
